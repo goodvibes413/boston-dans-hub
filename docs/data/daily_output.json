@@ -1,67 +1,50 @@
 {
-  "headline": "Patriots face massive test in Los Angeles while the Hub recovers from Friday heartbreak",
+  "headline": "Patriots head to Los Angeles on a mission to right the ship",
   "morning_brew": [
-    "I am still trying to scrub the taste of Friday night out of my mouth, and honestly, it is a miracle my blood pressure didn't just snap the thermometer. The Bruins dropped a three to one decision to Toronto, and the result is only half the misery. Losing David Pastrnak to an injury on top of that performance is a total gut punch that keeps you staring at the ceiling at three in the morning, and I am praying for some decent news on his status because this team is a different animal without him. It was a chippy, nasty game, but we lost our legs after the first period and just let the Leafs dictate the pace in our own building.",
-    "The C's didn't give me any reason to smile either, falling in a heart-stopping nail-biter to Atlanta by a single point. It was a dogfight all night, but coming up short in the NBA Cup group stage really stings. Jayson Tatum and the guys were grinding, but we just couldn't seal the deal when the lights were brightest. Neemias Queta had a monster night on the glass with twenty-two rebounds, but it is a bitter pill to swallow when you drop a winnable game like that at the Garden. We have a long road ahead, but I am gonna lose my mind if this turns into a habit.",
-    "Now all my nervous energy is aimed at the Patriots as they prep for a Sunday showdown at SoFi Stadium against the Chargers. It is a huge game with playoff positioning on the line, and the word that DJ Uiagalelei is getting the start while Justin Herbert is stuck in concussion protocol has shifted the whole narrative. We need Tommy DeVito and the offense to stay sharp and not get caught sleeping on this Chargers squad. I am already pacing a hole in my living room floor thinking about kickoff, and you can bet neighbor Rick is already deep into his dossier, calling this game a trap for the ages."
+    "Sunday is finally here, and I have been staring at the clock all morning waiting for kickoff at SoFi Stadium. The Patriots are looking to bounce back against the Chargers, and honestly, we need a win to stop this slide before it turns into a full-blown crisis. I respect the effort this group has shown, but placing A.J. Brown on injured reserve is a massive blow to the offense. We are gonna need guys like DeMario Douglas and Hunter Henry to step up and make plays if we want to leave California with a victory. It is a tall task on the road, but this team has proven they can grind out results when their backs are against the wall.",
+    "The C's are also in action later today, taking their talents to the Frost Bank Center to face the San Antonio Spurs. We are coming off that nauseating result against Atlanta, and I really hope the guys can channel that anger into a focused effort on the road. Jayson Tatum needs to be the anchor, and if we can tighten up the defensive rotations, I like our chances to get back in the win column. Every game in this league is a battle, but I have faith that the squad will respond to the challenge after that absolute heartbreaker in the last one.",
+    "To round out a busy day of Boston sports, the Bruins are back at TD Garden tonight to host Vancouver. The atmosphere should be electric, and I expect a hungry performance from the boys in black and gold after they were held in check by Toronto. We need to see more consistent puck pressure and smart decisions in the neutral zone, especially with the injury situation making depth a real concern. I will be glued to the screen for all three games, and I am crossing my fingers that we get some good news to celebrate by the time the night is over."
   ],
   "trend_watch": [
     {
       "category": "Heater",
       "player": "Neemias Queta",
-      "trend": "Pulled down a massive twenty-two rebounds and added eleven points during Friday's tight loss.",
-      "dans_take": "The man was a human vacuum on the glass, just a damn shame the rest of the squad couldn't convert that effort into a W."
-    },
-    {
-      "category": "Cold Snap",
-      "player": "Jeremy Swayman",
-      "trend": "Faced eighteen shots and stopped fifteen for a save percentage of eight hundred thirty-three in the loss.",
-      "dans_take": "He is usually our rock, but it was just one of those nights where the puck found a way through his armor."
-    },
-    {
-      "category": "Trench Report",
-      "player": "Patriots offensive line",
-      "trend": "The unit faces a critical challenge this week as they look to protect Tommy DeVito and establish the run against a tough defense.",
-      "dans_take": "If we want to walk out of SoFi with the points, the big guys up front better be ready to win the war in the trenches."
+      "trend": "Dominated the glass in the last outing, showing serious hustle against Atlanta.",
+      "dans_take": "Queta is playing like he's auditioning for a contract, and honestly, that level of intensity is exactly what we need for the rest of the year."
     }
   ],
   "news_digest": [
     {
-      "headline": "Morgan Rielly scores twice as Maple Leafs defeat Bruins, who lose David Pastrnak to injury",
-      "url": "http://www.espn.com/nhl/recap?gameId=401892795",
-      "dans_take": "Losing Pasta is a total disaster and we better hope it isn't a long-term issue or the season is in trouble."
+      "headline": "Patriots star WR A.J. Brown placed on IR in latest setback",
+      "url": "https://www.espn.com/nfl/story/_/id/50625118/patriots-star-wr-aj-brown-placed-ir-latest-setback",
+      "dans_take": "Losing a playmaker like Brown hurts, but we have to find a way to adapt and keep pushing because the season doesn't stop for anyone."
     },
     {
-      "headline": "Johnson helps Hawks close out NBA Cup group stage with 87-86 win over Celtics",
-      "url": "http://www.espn.com/nba/recap?gameId=401909330",
-      "dans_take": "That final buzzer was the most depressing sound I have heard in Boston all year."
-    },
-    {
-      "headline": "DJ Uiagalelei to start for Chargers with Justin Herbert in concussion protocol",
-      "url": "https://www.espn.com/nfl/story/_/id/50615818/qb-dj-uiagalelei-start-chargers-justin-herbert-concussion-protocol",
-      "dans_take": "Herbert being out is a lucky break for us, but this team still has to show up and execute."
+      "headline": "Canucks take losing streak into game against the Bruins",
+      "url": "http://www.espn.com/nhl/preview?gameId=401892824",
+      "dans_take": "They are struggling, but we cannot afford to take anyone lightly given our current situation, especially after that Toronto game."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Boston Celtics",
-      "away_team": "Atlanta Hawks",
-      "home_score": 86,
-      "away_score": 87,
-      "game_date": "2026-11-27",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-11-28",
+      "played": false,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Boston Bruins",
-      "away_team": "Maple Leafs",
-      "home_score": 1,
-      "away_score": 3,
-      "game_date": "2026-11-27",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-11-28",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -69,7 +52,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-11-27",
+      "game_date": "2026-11-28",
       "played": false,
       "season_type": "offseason"
     },
@@ -79,18 +62,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-11-27",
+      "game_date": "2026-11-28",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-11-27",
-      "matchup": "Atlanta Hawks at Boston Celtics",
-      "day_of_week": "Friday",
-      "time_et": "8:00 PM ET"
-    },
     {
       "date": "2026-11-29",
       "matchup": "Boston Celtics at San Antonio Spurs",
@@ -132,6 +109,18 @@
       "matchup": "Detroit Red Wings at Boston Bruins",
       "day_of_week": "Saturday",
       "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-05",
+      "matchup": "Boston Celtics at Detroit Pistons",
+      "day_of_week": "Saturday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-06",
+      "matchup": "Buffalo Bills at New England Patriots",
+      "day_of_week": "Sunday",
+      "time_et": "4:25 PM ET"
     }
   ],
   "_timings": [
@@ -139,25 +128,52 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.53,
-      "prompt_tokens": 43798,
-      "output_tokens": 1568,
+      "seconds": 3.98,
+      "prompt_tokens": 42528,
+      "output_tokens": 1218,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.75,
-      "prompt_tokens": 18892,
-      "output_tokens": 1585,
+      "seconds": 4.47,
+      "prompt_tokens": 18542,
+      "output_tokens": 1258,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "quota_exhausted",
-  "generated_at": "2026-11-28T07:54:40.042199+00:00",
+  "_grounding": "off",
+  "generated_at": "2026-11-29T07:54:46.199660+00:00",
+  "_regenerated": true,
+  "_regeneration_reason": [
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"now all my nervous energy is aimed at the patriots as they prep for a sunday showdown at sofi stadium against the chargers it is a\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"out of my mouth and honestly it is a miracle my blood pressure\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"to stay sharp and not get caught sleeping on this chargers squad\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"i am already pacing a hole in my living room floor\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"game with playoff positioning on the line and the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"i am still trying to scrub the taste of\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    }
+  ],
   "team_pulse": {
-    "as_of": "2026-11-28",
+    "as_of": "2026-11-29",
     "teams": [
       {
         "team": "celtics",
@@ -183,7 +199,7 @@
           "opponent": "San Antonio Spurs",
           "home": false,
           "season_type": "regular",
-          "is_today": false
+          "is_today": true
         }
       },
       {
@@ -210,7 +226,7 @@
           "opponent": "Vancouver Canucks",
           "home": true,
           "season_type": "regular",
-          "is_today": false
+          "is_today": true
         }
       },
       {
@@ -228,7 +244,7 @@
           "opponent": "Los Angeles Chargers",
           "home": false,
           "season_type": "regular",
-          "is_today": false
+          "is_today": true
         }
       },
       {
@@ -243,5 +259,5 @@
       }
     ]
   },
-  "date": "2026-11-28"
+  "date": "2026-11-29"
 }
