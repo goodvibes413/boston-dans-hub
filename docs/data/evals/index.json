@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-11-25",
     "2026-11-26",
     "2026-11-27",
     "2026-11-28",
-    "2026-11-29"
+    "2026-11-29",
+    "2026-11-30"
   ],
   "rules": [
     {
@@ -111,13 +111,13 @@
     "most_flagged_rules": [
       {
         "rule": 10,
-        "count": 11,
+        "count": 9,
         "title": "Voice repetition"
       },
       {
-        "rule": 7,
-        "count": 1,
-        "title": "Fabricated statistics"
+        "rule": 12,
+        "count": 2,
+        "title": "Game coverage gap"
       },
       {
         "rule": 15,

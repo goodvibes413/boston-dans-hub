@@ -1,50 +1,67 @@
 {
-  "headline": "Patriots head to Los Angeles on a mission to right the ship",
+  "headline": "Rhamondre Stevenson goes nuclear against Chargers as Bruins survive overtime thriller",
   "morning_brew": [
-    "Sunday is finally here, and I have been staring at the clock all morning waiting for kickoff at SoFi Stadium. The Patriots are looking to bounce back against the Chargers, and honestly, we need a win to stop this slide before it turns into a full-blown crisis. I respect the effort this group has shown, but placing A.J. Brown on injured reserve is a massive blow to the offense. We are gonna need guys like DeMario Douglas and Hunter Henry to step up and make plays if we want to leave California with a victory. It is a tall task on the road, but this team has proven they can grind out results when their backs are against the wall.",
-    "The C's are also in action later today, taking their talents to the Frost Bank Center to face the San Antonio Spurs. We are coming off that nauseating result against Atlanta, and I really hope the guys can channel that anger into a focused effort on the road. Jayson Tatum needs to be the anchor, and if we can tighten up the defensive rotations, I like our chances to get back in the win column. Every game in this league is a battle, but I have faith that the squad will respond to the challenge after that absolute heartbreaker in the last one.",
-    "To round out a busy day of Boston sports, the Bruins are back at TD Garden tonight to host Vancouver. The atmosphere should be electric, and I expect a hungry performance from the boys in black and gold after they were held in check by Toronto. We need to see more consistent puck pressure and smart decisions in the neutral zone, especially with the injury situation making depth a real concern. I will be glued to the screen for all three games, and I am crossing my fingers that we get some good news to celebrate by the time the night is over."
+    "I have been grinning like an idiot for three hours straight after watching the Patriots absolutely dismantle the Chargers. Rhamondre Stevenson was possessed, finding the end zone four times and reminding everyone he is the heartbeat of this offense. It was the kind of physical, smash-mouth football that makes you wanna run through a brick wall. After the absolute nightmare stretch we have been through, watching the guys put up thirty-five points on the road is the kind of medicine I needed for my blood pressure.",
+    "Switching over to the ice, I am still trying to get my heart rate back to resting levels after that Bruins game at the Garden. It was a total rollercoaster, but Morgan Geekie came through when the building was reaching a boiling point, burying that power-play goal in overtime. We held tough against the Canucks, and while it was definitely not pretty, scraping out two points after that grueling battle is a massive relief. I will take an ugly win over a loss every single day of the week, especially with how the schedule is looking right now.",
+    "Looking ahead, the Celtics are down in Dallas tonight for a massive test against the Mavericks. We are looking for a pulse after that rough result in San Antonio, and I am expecting a high-intensity effort on the floor as we try to get back to playing our style of basketball. Tip-off is at eight and I will be glued to the screen, praying we find our rhythm and steal a win on the road. We have had our share of head-scratchers this season, but this is the perfect spot to show everyone what we are actually made of."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "Neemias Queta",
-      "trend": "Dominated the glass in the last outing, showing serious hustle against Atlanta.",
-      "dans_take": "Queta is playing like he's auditioning for a contract, and honestly, that level of intensity is exactly what we need for the rest of the year."
+      "player": "Rhamondre Stevenson",
+      "trend": "Rhamondre Stevenson carried the load with one hundred nine rushing yards and three receiving yards while finding the end zone four times.",
+      "dans_take": "If he keeps running like that, the rest of the league is in for a very long winter."
+    },
+    {
+      "category": "Bullpen Watch",
+      "player": "Morgan Geekie",
+      "trend": "Morgan Geekie delivered the game-winning goal on the power play during the overtime period to cap off his night.",
+      "dans_take": "He has ice in his veins, and that goal just saved my entire weekend."
+    },
+    {
+      "category": "Cold Snap",
+      "player": "Jayson Tatum",
+      "trend": "Jayson Tatum struggled with his efficiency in the recent loss, finishing with twenty-three points on eight of eighteen shooting.",
+      "dans_take": "He needs to be a hell of a lot sharper tonight if we want to survive Dallas."
     }
   ],
   "news_digest": [
     {
-      "headline": "Patriots star WR A.J. Brown placed on IR in latest setback",
-      "url": "https://www.espn.com/nfl/story/_/id/50625118/patriots-star-wr-aj-brown-placed-ir-latest-setback",
-      "dans_take": "Losing a playmaker like Brown hurts, but we have to find a way to adapt and keep pushing because the season doesn't stop for anyone."
+      "headline": "Rhamondre Stevenson (4 TDs) helps Patriots end skid, take down Chargers",
+      "url": "https://www.espn.com/nfl/story/_/id/50641553/rhamondre-stevenson-4-tds-helps-patriots-end-skid",
+      "dans_take": "Watching Stevenson dominate like that makes me think we might finally be waking up."
     },
     {
-      "headline": "Canucks take losing streak into game against the Bruins",
-      "url": "http://www.espn.com/nhl/preview?gameId=401892824",
-      "dans_take": "They are struggling, but we cannot afford to take anyone lightly given our current situation, especially after that Toronto game."
+      "headline": "Morgan Geekie scores in OT, lifting Bruins past Canucks 4-3",
+      "url": "http://www.espn.com/nhl/recap?gameId=401892824",
+      "dans_take": "That win was absolute chaos, but I'll take two points in the bank any day."
+    },
+    {
+      "headline": "Wembanyama has 40 points, 10 rebounds, seven blocks in powering Spurs past Celtics",
+      "url": "http://www.espn.com/nba/recap?gameId=401910052",
+      "dans_take": "What are you even supposed to do against that? The guy looked like he was playing against children."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-11-28",
-      "played": false,
+      "home_team": "San Antonio Spurs",
+      "away_team": "Boston Celtics",
+      "home_score": 126,
+      "away_score": 105,
+      "game_date": "2026-11-29",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-11-28",
-      "played": false,
-      "season_type": "unknown"
+      "home_team": "Boston Bruins",
+      "away_team": "Canucks",
+      "home_score": 4,
+      "away_score": 3,
+      "game_date": "2026-11-29",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -52,40 +69,22 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-11-28",
+      "game_date": "2026-11-29",
       "played": false,
       "season_type": "offseason"
     },
     "patriots": {
       "sport": "NFL",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-11-28",
-      "played": false,
+      "home_team": "Los Angeles Chargers",
+      "away_team": "New England Patriots",
+      "home_score": 10,
+      "away_score": 35,
+      "game_date": "2026-11-29",
+      "played": true,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-11-29",
-      "matchup": "Boston Celtics at San Antonio Spurs",
-      "day_of_week": "Sunday",
-      "time_et": "4:00 PM ET"
-    },
-    {
-      "date": "2026-11-29",
-      "matchup": "New England Patriots at Los Angeles Chargers",
-      "day_of_week": "Sunday",
-      "time_et": "4:05 PM ET"
-    },
-    {
-      "date": "2026-11-29",
-      "matchup": "Vancouver Canucks at Boston Bruins",
-      "day_of_week": "Sunday",
-      "time_et": "5:00 PM ET"
-    },
     {
       "date": "2026-11-30",
       "matchup": "Boston Celtics at Dallas Mavericks",
@@ -128,52 +127,32 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.98,
-      "prompt_tokens": 42528,
-      "output_tokens": 1218,
+      "seconds": 4.49,
+      "prompt_tokens": 44900,
+      "output_tokens": 1488,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.47,
-      "prompt_tokens": 18542,
-      "output_tokens": 1258,
+      "seconds": 3.68,
+      "prompt_tokens": 18812,
+      "output_tokens": 1496,
       "thinking_tokens": null
     }
   ],
   "_grounding": "off",
-  "generated_at": "2026-11-29T07:54:46.199660+00:00",
-  "_regenerated": true,
-  "_regeneration_reason": [
+  "generated_at": "2026-11-30T07:56:01.477131+00:00",
+  "_quality_warning": true,
+  "_quality_flags": [
     {
       "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"now all my nervous energy is aimed at the patriots as they prep for a sunday showdown at sofi stadium against the chargers it is a\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"out of my mouth and honestly it is a miracle my blood pressure\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"to stay sharp and not get caught sleeping on this chargers squad\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"i am already pacing a hole in my living room floor\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"game with playoff positioning on the line and the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"i am still trying to scrub the taste of\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "repetition: number-masked sentence skeleton \"i will be glued to the screen\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-11-29",
+    "as_of": "2026-11-30",
     "teams": [
       {
         "team": "celtics",
@@ -181,22 +160,22 @@
         "sport": "NBA",
         "phase": "regular",
         "opener": false,
-        "record": "12-7",
+        "record": "12-8",
         "last": {
-          "date": "2026-11-27",
-          "day_of_week": "Friday",
-          "opponent": "Atlanta Hawks",
-          "home": true,
-          "boston_score": 86,
-          "opponent_score": 87,
+          "date": "2026-11-29",
+          "day_of_week": "Sunday",
+          "opponent": "San Antonio Spurs",
+          "home": false,
+          "boston_score": 105,
+          "opponent_score": 126,
           "result": "L",
           "season_type": "regular"
         },
         "next": {
-          "date": "2026-11-29",
-          "day_of_week": "Sunday",
-          "time_et": "4:00 PM ET",
-          "opponent": "San Antonio Spurs",
+          "date": "2026-11-30",
+          "day_of_week": "Monday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Dallas Mavericks",
           "home": false,
           "season_type": "regular",
           "is_today": true
@@ -208,25 +187,26 @@
         "sport": "NHL",
         "phase": "regular",
         "opener": false,
-        "record": "15-9",
+        "record": "16-9",
         "last": {
-          "date": "2026-11-27",
-          "day_of_week": "Friday",
-          "opponent": "Maple Leafs",
-          "home": true,
-          "boston_score": 1,
-          "opponent_score": 3,
-          "result": "L",
-          "season_type": "regular"
-        },
-        "next": {
           "date": "2026-11-29",
           "day_of_week": "Sunday",
-          "time_et": "5:00 PM ET",
-          "opponent": "Vancouver Canucks",
+          "opponent": "Canucks",
+          "home": true,
+          "boston_score": 4,
+          "opponent_score": 3,
+          "result": "W",
+          "season_type": "regular",
+          "note": "OT"
+        },
+        "next": {
+          "date": "2026-12-01",
+          "day_of_week": "Tuesday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Colorado Avalanche",
           "home": true,
           "season_type": "regular",
-          "is_today": true
+          "is_today": false
         }
       },
       {
@@ -235,16 +215,25 @@
         "sport": "NFL",
         "phase": "regular",
         "opener": false,
-        "record": "5-5",
-        "last": null,
-        "next": {
+        "record": "6-5",
+        "last": {
           "date": "2026-11-29",
           "day_of_week": "Sunday",
-          "time_et": "4:05 PM ET",
           "opponent": "Los Angeles Chargers",
           "home": false,
+          "boston_score": 35,
+          "opponent_score": 10,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-06",
+          "day_of_week": "Sunday",
+          "time_et": "4:25 PM ET",
+          "opponent": "Buffalo Bills",
+          "home": true,
           "season_type": "regular",
-          "is_today": true
+          "is_today": false
         }
       },
       {
@@ -259,5 +248,5 @@
       }
     ]
   },
-  "date": "2026-11-29"
+  "date": "2026-11-30"
 }
