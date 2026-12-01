@@ -1,0 +1,233 @@
+{
+  "date": "2026-12-01",
+  "generated_at": "2026-12-01T05:17:01.077644+00:00",
+  "headline": "Celtics look like title contenders again after dismantling the Mavericks in Dallas",
+  "morning_brew": [
+    "I haven't seen the C's move the ball like that in an age, and watching them dismantle Dallas on Monday night felt like a spiritual experience. Jayson Tatum set the tempo early and kept his foot on their throats all night long, while the bench guys like Baylor Scheierman and Jordan Walsh gave us a massive lift when the starters needed to catch their breath. We took care of business on the road with a balanced attack that took the wind out of their sails before the first quarter was even over, and honestly, it felt like the team we expect to see every single night.",
+    "It is a massive relief to see the rotation clicking after that brutal stretch, especially with the way the guys shared the rock and stayed absolutely locked in on defense. Putting up over a hundred points while holding them to barely over a hundred shows exactly what we are capable of when everyone buys in. It is only one win, but that is the kind of performance that makes me feel like the ship is finally moving in the right direction instead of spinning in circles.",
+    "The rest of the Hub is quiet while we stew on that win and wait for the Bruins to take the ice at the Garden later this week. I will be keeping an eye on the wire for any updates on the injury front, but for now, I am just gonna soak in this one and keep my fingers crossed. It has been a long year, and seeing the squad finally put it all together on the road was exactly the pick-me-up I needed."
+  ],
+  "news_digest": [
+    {
+      "headline": "Jayson Tatum helps balanced Celtics bounce back with 125-101 win over Mavericks",
+      "url": "http://www.espn.com/nba/recap?gameId=401910065",
+      "dans_take": "Finally, a night where everyone contributed and I didn't have to watch the final quarter through my fingers."
+    },
+    {
+      "headline": "Bruins place top 2 scorers David Pastrnak, Elias Lindholm on injured reserve",
+      "url": "https://www.espn.com/nhl/story/_/id/50646689/bruins-place-top-2-scorers-pastrnak-lindholm-injured-reserve",
+      "dans_take": "Losing our two best scorers is a gut punch that makes me want to scream at the friggin' sky."
+    },
+    {
+      "headline": "2026-27 MLB free agency, trade grades: Offseason analysis",
+      "url": "https://www.espn.com/mlb/story/_/id/50473334/2026-27-offseason-free-agency-trade-grades",
+      "dans_take": "I am scrolling through these tracker updates just hoping for a name that finally moves the needle."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Jayson Tatum",
+      "trend": "Poured in twenty-two points and dished out ten assists to lead the offense all night long.",
+      "dans_take": "That is the kind of superstar playmaking that makes me wanna buy him a Dunks and call it even."
+    },
+    {
+      "category": "Streak",
+      "player": "Jordan Walsh",
+      "trend": "Finished perfect from the floor by hitting all seven of his shots including a pair of threes.",
+      "dans_take": "I do not care who you are playing, that kind of efficiency is just flat-out ridiculous."
+    },
+    {
+      "category": "Bullpen Watch",
+      "player": "Baylor Scheierman",
+      "trend": "Knocked down three shots from beyond the arc and finished with a team-high nineteen points.",
+      "dans_take": "The kid has a green light and he is absolutely making the most of every single look."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": "Dallas Mavericks",
+      "away_team": "Boston Celtics",
+      "home_score": 101,
+      "away_score": 125,
+      "game_date": "2026-11-30",
+      "played": true,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-11-30",
+      "played": false,
+      "season_type": "unknown"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-11-30",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-11-30",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-11-30",
+      "matchup": "Boston Celtics at Dallas Mavericks",
+      "day_of_week": "Monday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2026-12-01",
+      "matchup": "Colorado Avalanche at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2026-12-02",
+      "matchup": "Charlotte Hornets at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-05",
+      "matchup": "Detroit Red Wings at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-05",
+      "matchup": "Boston Celtics at Detroit Pistons",
+      "day_of_week": "Saturday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-06",
+      "matchup": "Buffalo Bills at New England Patriots",
+      "day_of_week": "Sunday",
+      "time_et": "4:25 PM ET"
+    },
+    {
+      "date": "2026-12-08",
+      "matchup": "Boston Bruins at Florida Panthers",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-01",
+    "teams": [
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "16-9",
+        "last": {
+          "date": "2026-11-29",
+          "day_of_week": "Sunday",
+          "opponent": "Canucks",
+          "home": true,
+          "boston_score": 4,
+          "opponent_score": 3,
+          "result": "W",
+          "season_type": "regular",
+          "note": "OT"
+        },
+        "next": {
+          "date": "2026-12-01",
+          "day_of_week": "Tuesday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Colorado Avalanche",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "13-8",
+        "last": {
+          "date": "2026-11-30",
+          "day_of_week": "Monday",
+          "opponent": "Dallas Mavericks",
+          "home": false,
+          "boston_score": 125,
+          "opponent_score": 101,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-02",
+          "day_of_week": "Wednesday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Charlotte Hornets",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "6-5",
+        "last": {
+          "date": "2026-11-29",
+          "day_of_week": "Sunday",
+          "opponent": "Los Angeles Chargers",
+          "home": false,
+          "boston_score": 35,
+          "opponent_score": 10,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-06",
+          "day_of_week": "Sunday",
+          "time_et": "4:25 PM ET",
+          "opponent": "Buffalo Bills",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}

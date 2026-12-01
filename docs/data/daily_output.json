@@ -1,67 +1,67 @@
 {
-  "headline": "Rhamondre Stevenson goes nuclear against Chargers as Bruins survive overtime thriller",
+  "headline": "Celtics look like title contenders again after dismantling the Mavericks in Dallas",
   "morning_brew": [
-    "I have been grinning like an idiot for three hours straight after watching the Patriots absolutely dismantle the Chargers. Rhamondre Stevenson was possessed, finding the end zone four times and reminding everyone he is the heartbeat of this offense. It was the kind of physical, smash-mouth football that makes you wanna run through a brick wall. After the absolute nightmare stretch we have been through, watching the guys put up thirty-five points on the road is the kind of medicine I needed for my blood pressure.",
-    "Switching over to the ice, I am still trying to get my heart rate back to resting levels after that Bruins game at the Garden. It was a total rollercoaster, but Morgan Geekie came through when the building was reaching a boiling point, burying that power-play goal in overtime. We held tough against the Canucks, and while it was definitely not pretty, scraping out two points after that grueling battle is a massive relief. I will take an ugly win over a loss every single day of the week, especially with how the schedule is looking right now.",
-    "Looking ahead, the Celtics are down in Dallas tonight for a massive test against the Mavericks. We are looking for a pulse after that rough result in San Antonio, and I am expecting a high-intensity effort on the floor as we try to get back to playing our style of basketball. Tip-off is at eight and I will be glued to the screen, praying we find our rhythm and steal a win on the road. We have had our share of head-scratchers this season, but this is the perfect spot to show everyone what we are actually made of."
+    "I haven't seen the C's move the ball like that in an age, and watching them dismantle Dallas on Monday night felt like a spiritual experience. Jayson Tatum set the tempo early and kept his foot on their throats all night long, while the bench guys like Baylor Scheierman and Jordan Walsh gave us a massive lift when the starters needed to catch their breath. We took care of business on the road with a balanced attack that took the wind out of their sails before the first quarter was even over, and honestly, it felt like the team we expect to see every single night.",
+    "It is a massive relief to see the rotation clicking after that brutal stretch, especially with the way the guys shared the rock and stayed absolutely locked in on defense. Putting up over a hundred points while holding them to barely over a hundred shows exactly what we are capable of when everyone buys in. It is only one win, but that is the kind of performance that makes me feel like the ship is finally moving in the right direction instead of spinning in circles.",
+    "The rest of the Hub is quiet while we stew on that win and wait for the Bruins to take the ice at the Garden later this week. I will be keeping an eye on the wire for any updates on the injury front, but for now, I am just gonna soak in this one and keep my fingers crossed. It has been a long year, and seeing the squad finally put it all together on the road was exactly the pick-me-up I needed."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "Rhamondre Stevenson",
-      "trend": "Rhamondre Stevenson carried the load with one hundred nine rushing yards and three receiving yards while finding the end zone four times.",
-      "dans_take": "If he keeps running like that, the rest of the league is in for a very long winter."
+      "player": "Jayson Tatum",
+      "trend": "Poured in twenty-two points and dished out ten assists to lead the offense all night long.",
+      "dans_take": "That is the kind of superstar playmaking that makes me wanna buy him a Dunks and call it even."
+    },
+    {
+      "category": "Streak",
+      "player": "Jordan Walsh",
+      "trend": "Finished perfect from the floor by hitting all seven of his shots including a pair of threes.",
+      "dans_take": "I do not care who you are playing, that kind of efficiency is just flat-out ridiculous."
     },
     {
       "category": "Bullpen Watch",
-      "player": "Morgan Geekie",
-      "trend": "Morgan Geekie delivered the game-winning goal on the power play during the overtime period to cap off his night.",
-      "dans_take": "He has ice in his veins, and that goal just saved my entire weekend."
-    },
-    {
-      "category": "Cold Snap",
-      "player": "Jayson Tatum",
-      "trend": "Jayson Tatum struggled with his efficiency in the recent loss, finishing with twenty-three points on eight of eighteen shooting.",
-      "dans_take": "He needs to be a hell of a lot sharper tonight if we want to survive Dallas."
+      "player": "Baylor Scheierman",
+      "trend": "Knocked down three shots from beyond the arc and finished with a team-high nineteen points.",
+      "dans_take": "The kid has a green light and he is absolutely making the most of every single look."
     }
   ],
   "news_digest": [
     {
-      "headline": "Rhamondre Stevenson (4 TDs) helps Patriots end skid, take down Chargers",
-      "url": "https://www.espn.com/nfl/story/_/id/50641553/rhamondre-stevenson-4-tds-helps-patriots-end-skid",
-      "dans_take": "Watching Stevenson dominate like that makes me think we might finally be waking up."
+      "headline": "Jayson Tatum helps balanced Celtics bounce back with 125-101 win over Mavericks",
+      "url": "http://www.espn.com/nba/recap?gameId=401910065",
+      "dans_take": "Finally, a night where everyone contributed and I didn't have to watch the final quarter through my fingers."
     },
     {
-      "headline": "Morgan Geekie scores in OT, lifting Bruins past Canucks 4-3",
-      "url": "http://www.espn.com/nhl/recap?gameId=401892824",
-      "dans_take": "That win was absolute chaos, but I'll take two points in the bank any day."
+      "headline": "Bruins place top 2 scorers David Pastrnak, Elias Lindholm on injured reserve",
+      "url": "https://www.espn.com/nhl/story/_/id/50646689/bruins-place-top-2-scorers-pastrnak-lindholm-injured-reserve",
+      "dans_take": "Losing our two best scorers is a gut punch that makes me want to scream at the friggin' sky."
     },
     {
-      "headline": "Wembanyama has 40 points, 10 rebounds, seven blocks in powering Spurs past Celtics",
-      "url": "http://www.espn.com/nba/recap?gameId=401910052",
-      "dans_take": "What are you even supposed to do against that? The guy looked like he was playing against children."
+      "headline": "2026-27 MLB free agency, trade grades: Offseason analysis",
+      "url": "https://www.espn.com/mlb/story/_/id/50473334/2026-27-offseason-free-agency-trade-grades",
+      "dans_take": "I am scrolling through these tracker updates just hoping for a name that finally moves the needle."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "San Antonio Spurs",
+      "home_team": "Dallas Mavericks",
       "away_team": "Boston Celtics",
-      "home_score": 126,
-      "away_score": 105,
-      "game_date": "2026-11-29",
+      "home_score": 101,
+      "away_score": 125,
+      "game_date": "2026-11-30",
       "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Boston Bruins",
-      "away_team": "Canucks",
-      "home_score": 4,
-      "away_score": 3,
-      "game_date": "2026-11-29",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-11-30",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -69,18 +69,18 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-11-29",
+      "game_date": "2026-11-30",
       "played": false,
       "season_type": "offseason"
     },
     "patriots": {
       "sport": "NFL",
-      "home_team": "Los Angeles Chargers",
-      "away_team": "New England Patriots",
-      "home_score": 10,
-      "away_score": 35,
-      "game_date": "2026-11-29",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-11-30",
+      "played": false,
       "season_type": "regular"
     }
   },
@@ -120,6 +120,12 @@
       "matchup": "Buffalo Bills at New England Patriots",
       "day_of_week": "Sunday",
       "time_et": "4:25 PM ET"
+    },
+    {
+      "date": "2026-12-08",
+      "matchup": "Boston Bruins at Florida Panthers",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
     }
   ],
   "_timings": [
@@ -127,60 +133,37 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.49,
-      "prompt_tokens": 44900,
-      "output_tokens": 1488,
+      "seconds": 4.69,
+      "prompt_tokens": 43545,
+      "output_tokens": 1417,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.68,
-      "prompt_tokens": 18812,
-      "output_tokens": 1496,
+      "seconds": 3.52,
+      "prompt_tokens": 18766,
+      "output_tokens": 1445,
       "thinking_tokens": null
     }
   ],
   "_grounding": "off",
-  "generated_at": "2026-11-30T07:56:01.477131+00:00",
-  "_quality_warning": true,
-  "_quality_flags": [
+  "generated_at": "2026-12-01T05:17:01.077644+00:00",
+  "_regenerated": true,
+  "_regeneration_reason": [
     {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"i will be glued to the screen\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "rule": 15,
+      "detail": "The output asserts the Bruins play 'tonight' (2026-12-01) against the Avalanche, but the UPCOMING_SCHEDULE lists this game for Tuesday, 2026-12-02."
+    },
+    {
+      "rule": 15,
+      "detail": "phantom game: output claims celtics has a game today (2026-12-01); upcoming_schedule lists none (next game 2026-12-02). Sentence: Nothing else happening on the Boston sports front today, so I'll be glued to the TV at eight o'clock for the hockey game."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-11-30",
+    "as_of": "2026-12-01",
     "teams": [
-      {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "12-8",
-        "last": {
-          "date": "2026-11-29",
-          "day_of_week": "Sunday",
-          "opponent": "San Antonio Spurs",
-          "home": false,
-          "boston_score": 105,
-          "opponent_score": 126,
-          "result": "L",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-11-30",
-          "day_of_week": "Monday",
-          "time_et": "8:00 PM ET",
-          "opponent": "Dallas Mavericks",
-          "home": false,
-          "season_type": "regular",
-          "is_today": true
-        }
-      },
       {
         "team": "bruins",
         "label": "Bruins",
@@ -204,6 +187,33 @@
           "day_of_week": "Tuesday",
           "time_et": "8:00 PM ET",
           "opponent": "Colorado Avalanche",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "13-8",
+        "last": {
+          "date": "2026-11-30",
+          "day_of_week": "Monday",
+          "opponent": "Dallas Mavericks",
+          "home": false,
+          "boston_score": 125,
+          "opponent_score": 101,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-02",
+          "day_of_week": "Wednesday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Charlotte Hornets",
           "home": true,
           "season_type": "regular",
           "is_today": false
@@ -248,5 +258,5 @@
       }
     ]
   },
-  "date": "2026-11-30"
+  "date": "2026-12-01"
 }

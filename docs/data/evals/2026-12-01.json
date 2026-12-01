@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-01",
+  "generated_at": "2026-12-01T05:16:48.426731+00:00",
+  "outcome": "retry",
+  "winning_attempt": 2,
+  "total_attempts": 2,
+  "generation_seconds": 12.7,
+  "pre_pass": {
+    "repetition_check": "pass",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "flagged_phrases": []
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 15,
+          "detail": "The output asserts the Bruins play 'tonight' (2026-12-01) against the Avalanche, but the UPCOMING_SCHEDULE lists this game for Tuesday, 2026-12-02."
+        },
+        {
+          "rule": 15,
+          "detail": "phantom game: output claims celtics has a game today (2026-12-01); upcoming_schedule lists none (next game 2026-12-02). Sentence: Nothing else happening on the Boston sports front today, so I'll be glued to the TV at eight o'clock for the hockey game."
+        }
+      ],
+      "duration_seconds": 2.4
+    },
+    {
+      "attempt": 2,
+      "verdict": "PASS",
+      "severity": "low",
+      "flags": [],
+      "duration_seconds": 1.4
+    }
+  ]
+}
