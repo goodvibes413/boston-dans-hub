@@ -1,67 +1,67 @@
 {
-  "headline": "Celtics look like title contenders again after dismantling the Mavericks in Dallas",
+  "headline": "Bruins collapse against Colorado after emotional Bergeron jersey retirement night",
   "morning_brew": [
-    "I haven't seen the C's move the ball like that in an age, and watching them dismantle Dallas on Monday night felt like a spiritual experience. Jayson Tatum set the tempo early and kept his foot on their throats all night long, while the bench guys like Baylor Scheierman and Jordan Walsh gave us a massive lift when the starters needed to catch their breath. We took care of business on the road with a balanced attack that took the wind out of their sails before the first quarter was even over, and honestly, it felt like the team we expect to see every single night.",
-    "It is a massive relief to see the rotation clicking after that brutal stretch, especially with the way the guys shared the rock and stayed absolutely locked in on defense. Putting up over a hundred points while holding them to barely over a hundred shows exactly what we are capable of when everyone buys in. It is only one win, but that is the kind of performance that makes me feel like the ship is finally moving in the right direction instead of spinning in circles.",
-    "The rest of the Hub is quiet while we stew on that win and wait for the Bruins to take the ice at the Garden later this week. I will be keeping an eye on the wire for any updates on the injury front, but for now, I am just gonna soak in this one and keep my fingers crossed. It has been a long year, and seeing the squad finally put it all together on the road was exactly the pick-me-up I needed."
+    "It was a heavy night at the Garden as we watched Patrice Bergeron see his number thirty-seven raised to the rafters, a moment that felt like the final chapter closing on an incredible era. I had a lump in my throat seeing all those legends back on the ice, but the game that followed was a total disastah. The Bruins just couldn't handle the Avalanche, giving up six goals and watching them pull away in the third period after we had clawed our way back to a tie. Losing on a night like that really stings, and honestly, I expected a lot more grit from the boys with such a legendary tribute hanging in the air.",
+    "Jeremy Swayman was under siege all night long, facing thirty-eight shots and keeping us in it as long as he could, but the defense just left him out to dry. We managed to keep the game interesting with goals from Mark Kastelic, Sean Kuraly, and JJ Peterka, but every time we found a spark, Colorado snuffed it out. It is a tough pill to swallow to drop this one after such an emotional pregame ceremony, but now we have gotta regroup and get our heads right before we get back out there on Saturday.",
+    "Looking ahead to tonight, the C's are back at the Garden for a matchup against the Hornets. I am looking for a focused effort after that nice win in Dallas, and with tip-off coming up at seven-thirty, I will be glued to the screen hoping we keep that offensive momentum rolling. It is a busy week for Boston sports, and I am just hoping to see some better results on the ice come Saturday afternoon."
   ],
   "trend_watch": [
     {
+      "category": "Cold Snap",
+      "player": "Jeremy Swayman",
+      "trend": "Stopped thirty-four of thirty-eight shots during a busy night between the pipes.",
+      "dans_take": "He was the only guy on the ice who showed up ready to work, facing a firing squad all night."
+    },
+    {
       "category": "Heater",
-      "player": "Jayson Tatum",
-      "trend": "Poured in twenty-two points and dished out ten assists to lead the offense all night long.",
-      "dans_take": "That is the kind of superstar playmaking that makes me wanna buy him a Dunks and call it even."
+      "player": "Mark Kastelic",
+      "trend": "Found the back of the net once while working hard on the power play.",
+      "dans_take": "Nice to see him capitalize, but one man can't carry the whole bucket."
     },
     {
-      "category": "Streak",
-      "player": "Jordan Walsh",
-      "trend": "Finished perfect from the floor by hitting all seven of his shots including a pair of threes.",
-      "dans_take": "I do not care who you are playing, that kind of efficiency is just flat-out ridiculous."
-    },
-    {
-      "category": "Bullpen Watch",
-      "player": "Baylor Scheierman",
-      "trend": "Knocked down three shots from beyond the arc and finished with a team-high nineteen points.",
-      "dans_take": "The kid has a green light and he is absolutely making the most of every single look."
+      "category": "Heater",
+      "player": "JJ Peterka",
+      "trend": "Slipped a goal past the goalie in the third period to keep the pressure on.",
+      "dans_take": "He showed a pulse when we needed it, but it was like bringing a squirt gun to a house fire."
     }
   ],
   "news_digest": [
     {
-      "headline": "Jayson Tatum helps balanced Celtics bounce back with 125-101 win over Mavericks",
-      "url": "http://www.espn.com/nba/recap?gameId=401910065",
-      "dans_take": "Finally, a night where everyone contributed and I didn't have to watch the final quarter through my fingers."
+      "headline": "Patrice Bergeron's No. 37 lifted to rafters as Bruins greats join pregame tribute",
+      "url": "https://www.espn.com/nhl/story/_/id/50659864/patrice-bergeron-no-37-lifted-rafters-bruins-greats-join-pregame-tribute",
+      "dans_take": "Seeing that jersey go up to the rafters made me miss the captain more than my own coffee runs at Dunks."
     },
     {
-      "headline": "Bruins place top 2 scorers David Pastrnak, Elias Lindholm on injured reserve",
-      "url": "https://www.espn.com/nhl/story/_/id/50646689/bruins-place-top-2-scorers-pastrnak-lindholm-injured-reserve",
-      "dans_take": "Losing our two best scorers is a gut punch that makes me want to scream at the friggin' sky."
+      "headline": "Red Sox trade Jarren Duran to Padres for trio of prospects",
+      "url": "https://www.espn.com/mlb/story/_/id/50658424/sources-red-sox-trade-jarren-duran-padres",
+      "dans_take": "Trading away a guy like Duran makes me hope the front office actually has a plan beyond just winging it."
     },
     {
-      "headline": "2026-27 MLB free agency, trade grades: Offseason analysis",
-      "url": "https://www.espn.com/mlb/story/_/id/50473334/2026-27-offseason-free-agency-trade-grades",
-      "dans_take": "I am scrolling through these tracker updates just hoping for a name that finally moves the needle."
+      "headline": "Red Sox, looking to boost bullpen, sign Aaron Civale to 1-year deal",
+      "url": "https://www.espn.com/mlb/story/_/id/50658708/boston-red-sox-sign-aaron-civale-1-year-deal",
+      "dans_take": "We needed bullpen help badly, so adding a veteran arm like Civale is about damn time."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Dallas Mavericks",
-      "away_team": "Boston Celtics",
-      "home_score": 101,
-      "away_score": 125,
-      "game_date": "2026-11-30",
-      "played": true,
-      "season_type": "regular"
-    },
-    "bruins": {
-      "sport": "NHL",
       "home_team": null,
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-11-30",
+      "game_date": "2026-12-01",
       "played": false,
-      "season_type": "unknown"
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Boston Bruins",
+      "away_team": "Avalanche",
+      "home_score": 3,
+      "away_score": 6,
+      "game_date": "2026-12-01",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -69,7 +69,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-11-30",
+      "game_date": "2026-12-01",
       "played": false,
       "season_type": "offseason"
     },
@@ -79,24 +79,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-11-30",
+      "game_date": "2026-12-01",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-11-30",
-      "matchup": "Boston Celtics at Dallas Mavericks",
-      "day_of_week": "Monday",
-      "time_et": "8:00 PM ET"
-    },
-    {
-      "date": "2026-12-01",
-      "matchup": "Colorado Avalanche at Boston Bruins",
-      "day_of_week": "Tuesday",
-      "time_et": "8:00 PM ET"
-    },
     {
       "date": "2026-12-02",
       "matchup": "Charlotte Hornets at Boston Celtics",
@@ -133,65 +121,33 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.69,
-      "prompt_tokens": 43545,
-      "output_tokens": 1417,
+      "seconds": 4.06,
+      "prompt_tokens": 42721,
+      "output_tokens": 1503,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.52,
-      "prompt_tokens": 18766,
-      "output_tokens": 1445,
+      "seconds": 3.4,
+      "prompt_tokens": 18827,
+      "output_tokens": 1511,
       "thinking_tokens": null
     }
   ],
   "_grounding": "off",
-  "generated_at": "2026-12-01T05:17:01.077644+00:00",
+  "generated_at": "2026-12-02T05:30:29.320247+00:00",
   "_regenerated": true,
   "_regeneration_reason": [
     {
-      "rule": 15,
-      "detail": "The output asserts the Bruins play 'tonight' (2026-12-01) against the Avalanche, but the UPCOMING_SCHEDULE lists this game for Tuesday, 2026-12-02."
-    },
-    {
-      "rule": 15,
-      "detail": "phantom game: output claims celtics has a game today (2026-12-01); upcoming_schedule lists none (next game 2026-12-02). Sentence: Nothing else happening on the Boston sports front today, so I'll be glued to the TV at eight o'clock for the hockey game."
+      "rule": 12,
+      "detail": "coverage window: the bruins played Avalanche on 2026-12-01 and the morning_brew never mentions that game. Recap THAT game. Do not write up a game played today, even if you know the result."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-01",
+    "as_of": "2026-12-02",
     "teams": [
-      {
-        "team": "bruins",
-        "label": "Bruins",
-        "sport": "NHL",
-        "phase": "regular",
-        "opener": false,
-        "record": "16-9",
-        "last": {
-          "date": "2026-11-29",
-          "day_of_week": "Sunday",
-          "opponent": "Canucks",
-          "home": true,
-          "boston_score": 4,
-          "opponent_score": 3,
-          "result": "W",
-          "season_type": "regular",
-          "note": "OT"
-        },
-        "next": {
-          "date": "2026-12-01",
-          "day_of_week": "Tuesday",
-          "time_et": "8:00 PM ET",
-          "opponent": "Colorado Avalanche",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true
-        }
-      },
       {
         "team": "celtics",
         "label": "Celtics",
@@ -214,6 +170,33 @@
           "day_of_week": "Wednesday",
           "time_et": "7:30 PM ET",
           "opponent": "Charlotte Hornets",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "16-10",
+        "last": {
+          "date": "2026-12-01",
+          "day_of_week": "Tuesday",
+          "opponent": "Avalanche",
+          "home": true,
+          "boston_score": 3,
+          "opponent_score": 6,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "time_et": "1:00 PM ET",
+          "opponent": "Detroit Red Wings",
           "home": true,
           "season_type": "regular",
           "is_today": false
@@ -258,5 +241,5 @@
       }
     ]
   },
-  "date": "2026-12-01"
+  "date": "2026-12-02"
 }
