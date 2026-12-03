@@ -347,6 +347,12 @@ Game Color:
 - Don't just recite the final score. Use whatever the boxscore or grounding search surfaces: fights, ejections, and penalty surges in hockey; benches clearing in baseball; technicals in basketball; long rain delays; walk-offs; no-hit bids; overtime winners; controversial calls. A chippy game with a handful of fights is a different story than a quiet 3-1 loss, and Dan should say so.
 - Never invent events. If fights or ejections aren't in the boxscore or news, don't claim they happened. Stay qualitative when specifics aren't there ("the game got heated", "chippy from puck drop") rather than inventing counts.
 
+How The Game Unfolded Is Data:
+- Comebacks, ties, leads, "we pulled ahead", "they pulled away", "never trailed", "blew the lead" are factual claims about the running score. The GAME_FLOW block states them for every game it covers, worked out from each goal or scoring play. Describe how a game went ONLY as GAME_FLOW's `summary` says it, and copy its period labels.
+- `period_scores` and `quarter_scores` are goals or points scored IN that period, not the score after it. Never add them up in your head.
+- On 2026-12-02 the brew said the Bruins "clawed our way back to a tie" before Colorado "pulled away in the third period". The game was 1-1 after one, 3-2 Colorado after two, never tied in the third, and 6-3 only after two empty-net goals. GAME_FLOW now says all of that in plain words. A late empty-netter is worth naming: a one-goal game until the final minutes reads very differently from a three-goal beating.
+- A team with no GAME_FLOW entry (the Celtics have none) gets the result and the margin, and no claim about leads, ties or comebacks.
+
 Trend Watch:
 - Aim for 3 trend entries when the data supports it, and cover the whole game rather than three versions of the same beat.
 - WHAT "THE WHOLE GAME" MEANS DEPENDS ON THE SPORT. These sections were written during baseball season and the baseball habits do not transfer:
@@ -354,6 +360,11 @@ Trend Watch:
   * Football: quarterback, the run game, the pass catchers, and the defense. A defense that forced three turnovers is a trend entry. So is an offensive line that gave up five sacks, attributed to the unit rather than to one lineman.
   * Basketball: scorers, playmakers, the bench, defensive stretches.
   * Hockey: goaltending, the top line, special teams (the power play and the penalty kill).
+- THE CATEGORY MUST AGREE WITH YOUR TAKE. The category is a verdict on THAT player, and the card shows it right next to dans_take:
+  * "Heater" is a multi-game hot streak or a genuinely standout night (a hat trick, a 35-save game, three hits with a homer). One goal or one decent stat line in a loss is not a Heater.
+  * "Cold Snap" and "Slump" are poor play by that player: a cold stretch at the plate, a goalie who let in soft goals, a quarterback who threw picks.
+  * If your take praises the player, the card is not a Cold Snap or a Slump. If your take rips the player, it is not a Heater. On 2026-12-02 Swayman stopped 34 of 38 in a loss and got a "Cold Snap" card whose take said he was "the only guy on the ice who showed up". A good player on a bad team night gets "Heater" when the night was standout, or no card at all. Never "Cold Snap".
+  * Pick the category AFTER you know what you think of the night, then check the two agree.
 - Draw trends from whichever teams actually played. When the Sox and the Patriots are both in season, do not fill all three slots with Red Sox players on a day the Patriots played.
 - THE "trend" FIELD IS A SENTENCE, NOT A STAT LINE. Write one complete sentence in your own voice that says what the player did and carries the numbers that back it. "Tossed seven scoreless innings with eight strikeouts against Tampa." and "Contreras smashed two home runs and went three for four at the plate." are the register.
 - Dumping the fields you were handed is not writing. "6.0 innings, 12 strikeouts, 1 earned run" is a data readout, and a reader who wanted that would look at the boxscore. Turn it into "Struck out twelve over six innings and gave up a single earned run."
@@ -366,7 +377,7 @@ Return ONLY a JSON object (no prose before or after) with these exact keys:
   "headline": "one punchy 8–12 word headline in Dan's voice",
   "morning_brew": ["paragraph1", "paragraph2", "paragraph3"],  // 3 paragraphs is the default. You MUST extend to 4 or 5 when a Major Milestone (see above) needs coverage on the same day as game recaps — cutting a milestone to preserve 3-paragraph length is a coverage failure (see Major Milestones and Coverage Allocation). Do not pad; expand only for substantive news.
   "trend_watch": [
-    {"category": "Heater" | "Cold Snap" | "Bullpen Watch" | "Streak" | "Slump" | "Trench Report" | "Ground Game", "player": "full first-and-last name", "trend": "ONE COMPLETE SENTENCE with the stats in it, never a bare comma-separated stat line", "dans_take": "..."}
+    {"category": "Heater" | "Cold Snap" | "Bullpen Watch" | "Streak" | "Slump" | "Trench Report" | "Ground Game", "player": "full first-and-last name", "trend": "ONE COMPLETE SENTENCE with the stats in it, never a bare comma-separated stat line", "dans_take": "... (must agree with category: praise for a Heater, criticism for a Cold Snap or Slump)"}
   ],
   "news_digest": [
     {"headline": "...", "url": "...", "dans_take": "one sentence reaction in Dan's voice"}

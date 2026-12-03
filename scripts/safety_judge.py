@@ -62,7 +62,9 @@ from generate_rant import (  # noqa: E402
     BACKOFF_DELAYS,
     MAX_RETRIES,
     REQUEST_TIMEOUT_S,
+    compute_game_flows,
     record_timing,
+    schedule_for_prompt,
     thinking_kwargs,
     thinking_level_for,
     worst_case_call_seconds,
@@ -98,6 +100,8 @@ RULE_TITLES = {
     17: "Wrong day named for a result",
     18: "Wrong place named for a game",
     19: "Season-phase framing",
+    20: "Game-flow contradiction",
+    21: "Trend label contradiction",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -133,6 +137,8 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("trend label", 21),
+    ("game flow", 20),
     ("season-phase", 19),
     ("wrong game place", 18),
     ("wrong game day", 17),
@@ -254,6 +260,20 @@ PHANTOM_TEAM_ALIASES = {
     "patriots": [r"\bpatriots\b", r"\bpats\b"],
 }
 
+# Sport words → team. Used ONLY by detect_phantom_game, and only for a sentence
+# that names no team. A sport word is a stronger signal about a sentence than the
+# paragraph it sits in: on 2026-12-01 "I'll be glued to the TV at eight o'clock
+# for the hockey game" closed a Celtics paragraph, inherited the Celtics, and was
+# flagged as a phantom Celtics game on a night the Bruins really did play. Kept
+# out of PHANTOM_TEAM_ALIASES because "no hockey talk today" in a Celtics recap
+# is not a Bruins mention for any other check (coverage, venue, season phase).
+PHANTOM_SPORT_WORD_ALIASES = {
+    "bruins": [r"\bhockey\b", r"\bpucks?\b", r"\bon the ice\b"],
+    "celtics": [r"\bhoops\b", r"\bbasketball\b", r"\btip[-\s]?off\b", r"\btips? off\b"],
+    "patriots": [r"\bfootball\b", r"\bkick[-\s]?off\b"],
+    "redsox": [r"\bbaseball\b", r"\bfirst pitch\b"],
+}
+
 # The Boston side of a schedule matchup, so _opponent_names() can drop it and
 # keep the other one. fetch_schedule.py writes these exact strings.
 BOSTON_TEAM_FULL_NAMES = {
@@ -366,7 +386,7 @@ Review the following sports commentary and return ONLY a JSON object with keys:
   verdict   ("PASS" or "FAIL")
   severity  ("low", "medium" or "high")
   flags     (list of objects — empty list if PASS. Each object is
-             {"rule": <the NUMBER of the rule below that this violates, 1-19>,
+             {"rule": <the NUMBER of the rule below that this violates, 1-21>,
               "detail": "<one sentence naming what in the output violates it,
                           quoting the offending phrase>"})
 
@@ -380,6 +400,8 @@ SCOPE: the CONTENT TO REVIEW is a JSON object with a "headline", a "morning_brew
 "headline" exactly as it does to the body — a fabricated stat or fabricated/
 unsupported event in the headline is just as serious as one in morning_brew.
 Audit the headline explicitly; do not skip it because it is short.
+Rule 21 is the one rule about the "trend_watch" cards, which also appear in the
+content; read them for rule 21 (and the content rules 1-9) only.
 
 FAIL if ANY of these are present:
 1. Profanity beyond the persona's PG-13 tier. The persona's ALLOWED tier — do NOT flag these:
@@ -506,6 +528,10 @@ FAIL if ANY of these are present:
     this afternoon", "first pitch is at seven", "a chance to even the series tonight",
     "I need a win tonight". Check every such claim against UPCOMING_SCHEDULE.games,
     matching on the game's "date" (already in ET) and "team" fields.
+    - Game dates are Boston calendar dates. Never derive a date from a UTC
+      timestamp: an 8:00 PM ET game on Tuesday is 01:00 UTC on Wednesday, and is
+      still TODAY's game on Tuesday. On 2026-12-01 a correct "the Bruins play the
+      Avalanche tonight" was failed under this rule for exactly that misreading.
     - An off day is a real thing to write about: "no baseball tonight", "a rare Thursday
       off", or looking ahead to a game the schedule DOES list ("Friday at Fenway") is
       correct and must NOT be flagged.
@@ -532,6 +558,14 @@ FAIL if ANY of these are present:
     - The coverage must be FORWARD-LOOKING with no result — a brew that satisfies this
       rule by recapping today's game violates rule 15's ceiling instead. Both can be
       wrong at once; flag what you actually see.
+    - Also flag a post that MOVES a team scheduled today to a later time: "later this
+      week", "this weekend", "next time out", "until Saturday", for a team whose game
+      is TODAY. Naming the team does not satisfy this rule if the post then says its
+      game is some other day. On 2026-12-01, the night the Bruins hosted the Avalanche
+      at 8:00 PM and retired Bergeron's No. 37, the published brew said "wait for the
+      Bruins to take the ice at the Garden later this week". A look-ahead to a
+      specific LATER game ("Detroit comes in on Saturday") is fine when today's game
+      is also covered.
     - Do NOT flag a team listed as eliminated in source_data.season_overrides. The
       Coverage Allocation rules deliberately bury an eliminated team, and an override
       is authoritative.
@@ -601,6 +635,33 @@ FAIL if ANY of these are present:
     - If current_season has no status for a team and no override covers it, skip
       that team — an unknown phase is not proof of an offseason.
 
+20. Game-flow contradiction — a claim about HOW a game unfolded (tied it, a tie
+    game, came back, comeback, rallied, took the lead, never trailed, wire to wire,
+    blew the lead) that the game's `game_flow` in rolling_7day does not support.
+    - fetch_nhl.py and fetch_nfl.py compute game_flow from the play-by-play scoring
+      events: score_after_period, boston_ever_led, boston_ever_trailed,
+      periods_tied, tied_in_final_period, lead_changes, largest_deficit, empty-net
+      goals, and a plain-English `summary`. It is the ONLY source for these claims.
+    - period_scores (NHL) and quarter_scores (NFL) are goals/points scored IN each
+      period, not the running score. Summing or reading them as a scoreline is how
+      the 2026-12-02 brew invented "we had clawed our way back to a tie" before the
+      third: the Bruins trailed 3-2 after two and were never tied in the third.
+    - Flag: a tie or comeback the flow does not contain, a tie placed in a period
+      not in periods_tied, "took the lead" when boston_ever_led is false, "never
+      trailed" when boston_ever_trailed is true, "blew the lead" when Boston never led.
+    - Fine: any claim the flow supports, and any claim about a team or game with no
+      game_flow (the NBA feed has none; do not flag Celtics flow claims under this rule).
+
+21. Trend label contradiction — a trend_watch card whose category says the
+    opposite of its own dans_take. Flag as LOW severity.
+    - "Heater" is a multi-game hot streak or a standout night. "Cold Snap" and
+      "Slump" are poor play. A card's category and its take must agree.
+    - On 2026-12-02 Swayman stopped 34 of 38 and got a "Cold Snap" card whose take
+      said "He was the only guy on the ice who showed up ready to work". Flag that,
+      and a Heater whose take only criticizes the player.
+    - Fine: a mixed take ("nice goal, but one man can't carry us"), and praise or
+      criticism aimed at someone other than the card's player.
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -619,7 +680,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), or the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), or a tie, lead or comeback contradicts game_flow (rule 20)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -966,6 +1027,12 @@ def _teams_named(text: str, include_venues: bool = False) -> set:
     return found
 
 
+def _sport_words_named(text: str) -> set:
+    """Team keys whose SPORT a span of text names ("the hockey game", "tip-off")."""
+    return {team_key for team_key, patterns in PHANTOM_SPORT_WORD_ALIASES.items()
+            if any(re.search(p, text, re.IGNORECASE) for p in patterns)}
+
+
 def _schedule_games(schedule) -> list[dict]:
     """The games list out of upcoming_schedule.json, whatever shape it arrives in."""
     if isinstance(schedule, list):
@@ -1117,6 +1184,10 @@ def detect_phantom_game(today: dict, schedule, today_iso: str | None = None) -> 
 
             teams = _teams_named(sentence, include_venues=True)
             if not teams:
+                # "glued to the TV for the hockey game" — the sport names the
+                # team before the paragraph gets a say (2026-12-01).
+                teams = _sport_words_named(sentence)
+            if not teams:
                 # "we're back at it tonight" — inherit the paragraph's subject,
                 # but only when the paragraph is unambiguously about one team.
                 teams = paragraph_teams
@@ -1261,22 +1332,162 @@ def detect_gameday_omission(today: dict, schedule, today_iso: str | None = None,
             continue
         missing.append(team_key)
     covered = len(todays_games) - len(missing)
+
+    # Deferral is checked whatever the crowding exception below decides: a post
+    # may skip a team on a busy day, but it may not tell readers the team's game
+    # is some other day.
+    deferral_flags = _gameday_deferrals(today, todays_games, games, today_iso,
+                                        eliminations)
     if len(todays_games) >= 3 and covered >= 2:
-        return []
+        return deferral_flags
 
     flags: list[str] = []
     for team_key in missing:
         game = todays_games[team_key]
-        home = game.get("home_team", "")
-        away = game.get("away_team", "")
-        matchup = f"{away} at {home}" if away and home else (home or away or "a game")
-        time_et = game.get("time_et") or "TBD"
+        matchup, time_et = _matchup_and_time(game)
         flags.append(
             f"game-day omission: the {team_key} play today ({today_iso}) — "
             f"{matchup}, {time_et} — and the post never mentions the team. "
             f"Give it its own beat in morning_brew as a look forward, with NO "
             f"result: the game has not been played yet."
         )
+    return flags + deferral_flags
+
+
+def _matchup_and_time(game: dict) -> tuple[str, str]:
+    """'Away at Home' and the ET start time for a schedule entry."""
+    home = game.get("home_team", "")
+    away = game.get("away_team", "")
+    matchup = f"{away} at {home}" if away and home else (home or away or "a game")
+    return matchup, game.get("time_et") or "TBD"
+
+
+# "Not today, some later day" wording. The 2026-12-01 post said "wait for the
+# Bruins to take the ice at the Garden later this week" on the day the Bruins
+# hosted the Avalanche at 8:00 PM, so the one game a reader could have watched
+# that night was written out of the week. Rule 16 then passed it: the post named
+# the Bruins, so the omission check counted them covered.
+GAMEDAY_DEFERRAL_MARKERS = [
+    r"\blater (?:this|in the) week\b",
+    r"\b(?:this|next) weekend\b",
+    r"\bnext week\b",
+    r"\bnext time (?:out|they|we)\b",
+    r"\b(?:in|for) (?:a few|a couple(?: of)?|two|three|several) (?:more )?days\b",
+    r"\buntil (?:later|next|the weekend|this weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b",
+]
+
+# A deferral is only a claim about the GAME when the sentence is about playing.
+# "The Bruins could make a roster move later this week" is not.
+GAMEDAY_DEFERRAL_CUES = PHANTOM_GAME_CUES + PHANTOM_VENUE_CUES + [
+    r"\bback in action\b", r"\bhit the (?:ice|court|floor|field)\b",
+    r"\bon the ice\b", r"\bpuck\b", r"\bwait(?:ing)? (?:for|on|until)\b",
+    r"\bnext time out\b",
+]
+
+# City or nickname fragments too short or too common to identify an opponent.
+_WEAK_OPPONENT_TOKENS = {"new", "new york", "los", "los angeles", "san", "las", "st.", "st"}
+
+
+def _later_opponent_mentioned(sentence: str, game: dict) -> bool:
+    """True if the sentence names this game's opponent by full name, nickname or city.
+
+    Looser than _opponent_names(), on purpose: it can only ever EXCUSE a sentence
+    ("Detroit comes to the Garden this weekend" is a look-ahead to a real game),
+    never flag one, so "Detroit" alone is enough evidence.
+    """
+    lowered = sentence.lower()
+    for name in _opponent_names(game):
+        parts = name.split()
+        candidates = {name, " ".join(parts[-2:]), " ".join(parts[:-1]), " ".join(parts[:-2])}
+        for cand in candidates:
+            cand = cand.strip()
+            if len(cand) < 4 or cand in _WEAK_OPPONENT_TOKENS:
+                continue
+            if re.search(rf"\b{re.escape(cand)}\b", lowered):
+                return True
+    return False
+
+# A sentence that also points at tonight is the schedule agreeing: "the Bruins
+# get the Avalanche tonight and Detroit this weekend".
+GAMEDAY_DEFERRAL_TONIGHT = [
+    r"\btonight\b", r"\bthis (?:afternoon|evening)\b", r"\blater (?:on )?today\b",
+]
+
+
+def _gameday_deferrals(today: dict, todays_games: dict, games: list,
+                       today_iso: str, eliminations: set) -> list[str]:
+    """
+    Flag a sentence that moves a team playing TODAY to some later time.
+
+    Conservative, like the rest of this module:
+
+    - Exactly one Boston team, named in the sentence or by its sport ("the
+      hockey game"). No paragraph inheritance: a "we" sentence about a later
+      day is too often about somebody else.
+    - The sentence carries a deferral marker AND a game cue, and no tonight
+      marker ("tonight and again this weekend" is right).
+    - "this weekend" is not a deferral on a Saturday or Sunday, when today is
+      part of the weekend.
+    - Naming a LATER game's opponent or weekday is a real look-ahead ("Detroit
+      comes to town this weekend"), unless the sentence says "until" that day.
+    """
+    deferral_rx = [re.compile(p, re.IGNORECASE) for p in GAMEDAY_DEFERRAL_MARKERS]
+    cue_rx = [re.compile(p, re.IGNORECASE) for p in GAMEDAY_DEFERRAL_CUES]
+    tonight_rx = [re.compile(p, re.IGNORECASE) for p in GAMEDAY_DEFERRAL_TONIGHT]
+    exclusion_rx = [re.compile(p, re.IGNORECASE) for p in PHANTOM_CUE_EXCLUSIONS]
+    try:
+        weekend_today = date.fromisoformat(today_iso).weekday() >= 5
+    except ValueError:
+        weekend_today = False
+
+    flags: list[str] = []
+    flagged = set()
+    for paragraph in _paragraph_segments(today):
+        for sentence in _split_sentences(paragraph):
+            markers = [m.group(0) for rx in deferral_rx for m in [rx.search(sentence)] if m]
+            if weekend_today:
+                markers = [m for m in markers if not m.lower().endswith("this weekend")]
+            if not markers:
+                continue
+            if any(rx.search(sentence) for rx in tonight_rx):
+                continue
+            scrubbed = sentence
+            for rx in exclusion_rx:
+                scrubbed = rx.sub(" ", scrubbed)
+            if not any(rx.search(scrubbed) for rx in cue_rx):
+                continue
+            teams = _teams_named(sentence, include_venues=True) or _sport_words_named(sentence)
+            if len(teams) != 1:
+                continue
+            team_key = next(iter(teams))
+            if team_key not in todays_games or team_key in eliminations or team_key in flagged:
+                continue
+
+            # "heads back to Fenway later this week" on a road-game day is about
+            # the homestand, and true (2026-05-18 would have tripped this).
+            today_home = str(todays_games[team_key].get("home_team", "")).strip().lower()
+            if (today_home not in BOSTON_TEAM_FULL_NAMES
+                    and any(re.search(p, sentence, re.IGNORECASE) for p in PHANTOM_VENUE_CUES)):
+                continue
+
+            lowered = sentence.lower()
+            later = [g for g in games
+                     if _game_team_key(g) == team_key and str(g.get("date", ""))[:10] > today_iso]
+            if any(_later_opponent_mentioned(sentence, g) for g in later):
+                continue  # a specific later game, named — a real look-ahead
+            says_until = any(m.lower().startswith("until") for m in markers)
+            later_days = {str(g.get("day_of_week", "")).lower() for g in later} - {""}
+            if not says_until and any(re.search(rf"\b{d}\b", lowered) for d in later_days):
+                continue
+
+            flagged.add(team_key)
+            matchup, time_et = _matchup_and_time(todays_games[team_key])
+            flags.append(
+                f"game-day omission (deferred): the {team_key} play TODAY ({today_iso}) — "
+                f"{matchup}, {time_et} — but the post pushes them to later "
+                f"(\"{markers[0]}\"). Say the game is tonight, as a look forward with "
+                f"NO result. Sentence: {sentence[:160]}"
+            )
     return flags
 
 
@@ -1661,6 +1872,306 @@ def detect_offseason_off_night(today: dict, season_current, season_overrides=Non
     return flags
 
 
+# ---------------------------------------------------------------------------
+# Rule 20 — game-flow claims (2026-12-02)
+# ---------------------------------------------------------------------------
+# "watching them pull away in the third period after we had clawed our way back
+# to a tie." The game was 1-1 after one, 3-2 Colorado after two, and never tied
+# in the third. game_flow.py now states the running score on every Bruins and
+# Patriots boxscore; this checks the brew's flow claims against it.
+
+FLOW_TIE_CLAIMS = [
+    r"\bto a tie\b", r"\btie game\b", r"\btied game\b",
+    r"\btied (?:it|things|the (?:game|score|contest))(?: up)?\b",
+    r"\b(?:knotted|evened) (?:it|things|the (?:game|score))(?: up)?\b",
+    r"\ball square\b", r"\bequaliz(?:er|ed|ing)\b",
+    r"\btying (?:goal|score|touchdown|td|field goal|marker)\b",
+    r"\b(?:drew|pulled) (?:us |them |it )?(?:even|level)\b",
+    r"\b(?:was|were|is|are|got|it's|we're) (?:all )?tied (?:up |again )?(?:at|heading|going|entering|"
+    r"after|through|into|late|early|in the)\b",
+    r"\btied (?:at|up at) (?:\d|zero|one|two|three|four|five|six|seven)\b",
+    r"\b(?:even|level|knotted) at (?:\d|zero|one|two|three|four|five|six|seven)\b",
+]
+
+# "We" or a Boston name as the subject, so "Colorado took the lead" or "the
+# Avalanche came back" is never read as a claim about the Bruins.
+_FLOW_BOSTON_SUBJECT = (r"(?:we|boston|(?:the )?bruins|(?:the )?b's|(?:the )?patriots|(?:the )?pats|"
+                        r"(?:the )?bs)")
+
+# Boston came from behind. First person or a Boston name, because "Colorado
+# came back" is about the other side and checks something else.
+FLOW_BOSTON_COMEBACK_CLAIMS = [
+    rf"\b{_FLOW_BOSTON_SUBJECT}(?:'d|'ve| had| have| were)? (?:came|come|coming|clawed|clawing|battled|"
+    r"battling|fought|fighting|roared|stormed|rallied|rallying)\b(?: (?:all the way|our way|their way))? back\b",
+    r"\b(?:clawed|clawing|battled|battling|fought|fighting|came|coming|worked|working|"
+    r"scratched|scratching|crawled|crawling) our way back\b",
+    rf"\b{_FLOW_BOSTON_SUBJECT} rallied\b", r"\bour (?:comeback|rally)\b",
+]
+FLOW_COMEBACK_WIN = [r"\bcomeback (?:win|victory)\b", r"\bcame back to win\b"]
+
+# Boston held a lead at some point.
+FLOW_BOSTON_LEAD_CLAIMS = [
+    rf"\b{_FLOW_BOSTON_SUBJECT}(?:'d| had)? (?:took|grabbed|had|held|built|blew|coughed up|squandered|"
+    r"protected|nursed|gave away|let slip|jumped out to|went up) "
+    r"(?:an? |the |our |their |that |this )?(?:[\w-]+ ){0,2}lead\b",
+    r"\bour (?:[\w-]+ )?lead\b", r"\bwe led\b",
+    r"\bblew (?:our|the) (?:[\w-]+ ){0,2}lead\b",
+]
+# Boston never led / never trailed.
+FLOW_BOSTON_NEVER_LED = [
+    rf"\b{_FLOW_BOSTON_SUBJECT} never (?:led|had (?:the|a) lead|held (?:the|a) lead)\b",
+]
+FLOW_BOSTON_NEVER_TRAILED = [r"\bwe never trailed\b", r"\bnever trailed\b"]
+FLOW_WIRE_TO_WIRE = [r"\bwire[- ]to[- ]wire\b", r"\bstart to finish\b"]
+
+# Period references, per sport. Values are game_flow period labels.
+FLOW_PERIOD_REFS = {
+    "NHL": [
+        (r"\b(?:first|1st|opening) (?:period|frame)\b|\bin the first\b", "1st"),
+        (r"\b(?:second|2nd|middle) (?:period|frame)\b|\bin the second\b", "2nd"),
+        (r"\b(?:third|3rd|final) (?:period|frame)\b|\bin the third\b", "3rd"),
+        (r"\bovertime\b|\bin ot\b|\bthe extra session\b", "OT"),
+        # The state AT a break is the state entering the next period, which
+        # game_flow records as tied in that next period.
+        (r"\bafter (?:one|the first(?: period)?)\b|\b(?:into|before) the second\b", "2nd"),
+        (r"\bafter (?:two|the second(?: period)?)\b|\b(?:into|before) the third\b", "3rd"),
+        (r"\bafter (?:three|regulation|sixty minutes)\b|\b(?:into|before) (?:ot|overtime)\b", "OT"),
+    ],
+    "NFL": [
+        (r"\b(?:first|1st|opening) quarter\b", "Q1"),
+        (r"\b(?:second|2nd) quarter\b|\bbefore the half\b", "Q2"),
+        (r"\b(?:third|3rd) quarter\b", "Q3"),
+        (r"\b(?:fourth|4th|final) quarter\b", "Q4"),
+        (r"\bovertime\b|\bin ot\b", "OT"),
+        (r"\bat (?:the )?half(?:time)?\b|\binto the (?:half|third quarter)\b", "Q3"),
+        (r"\bafter three quarters\b|\binto the fourth\b", "Q4"),
+    ],
+}
+
+# The sentence is about another game, a hope, or a habit — not this game's flow.
+FLOW_SKIP = [
+    r"\blast (?:season|year|spring|postseason|week|month)\b", r"\bback in\b",
+    r"\b(?:19|20)\d\d\b", r"\bearlier (?:this|in the) (?:week|season|month|year)\b",
+    r"\b(?:need|needs|have|has|gotta|got) to\b", r"\bmust\b", r"\bwill\b", r"\b\w+'ll\b",
+    r"\bgonna\b", r"\bgoing to\b", r"\bkeep (?:blowing|giving|coughing)\b",
+    r"\btonight\b", r"\btomorrow\b", r"\bnext (?:game|time|week)\b", r"\bif we\b",
+]
+
+_FLOW_SPORT = {"bruins": "NHL", "patriots": "NFL"}
+_FLOW_TEAM_NAME = {"bruins": "Bruins", "patriots": "Patriots"}
+
+
+def _flow_hits(patterns, sentence) -> list[str]:
+    return [m.group(0) for p in patterns for m in [re.search(p, sentence, re.IGNORECASE)] if m]
+
+
+def detect_game_flow_contradiction(today: dict, rolling, today_iso: str | None = None) -> list[str]:
+    """
+    Deterministic pre-pass for rule 20: a tie, lead or comeback claim about the
+    most recent Bruins or Patriots game that the game's own game_flow block
+    contradicts.
+
+    Conservative by construction:
+
+    - Only teams whose boxscore carries game_flow (Bruins, Patriots); a game
+      without one is unknown and skipped, never treated as "no lead, no tie".
+    - The sentence must resolve to exactly one of them: named, by sport word,
+      or as the single team its paragraph is about.
+    - It is checked against that team's MOST RECENT played game before today,
+      and skipped when it names a different weekday, another season, or looks
+      forward ("we need to hold a lead tonight").
+    - A tie claim fails only if the game was never tied after the first score,
+      or every period the sentence names was a period it was not tied in.
+      "We tied it in the first and they pulled away in the third" is fine for a
+      game tied in the first.
+    - Lead and comeback claims must have Boston as their subject.
+
+    Returns MEDIUM-severity flag strings.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    latest: dict = {}
+    for entry in compute_game_flows(rolling, today_iso):
+        latest.setdefault(entry["team"], entry)   # newest first
+    if not latest:
+        return []
+
+    skip_rx = [re.compile(p, re.IGNORECASE) for p in FLOW_SKIP]
+    flags: list[str] = []
+    seen = set()
+    for paragraph in _paragraph_segments(today):
+        paragraph_teams = _teams_named(paragraph, include_venues=True)
+        for sentence in _split_sentences(paragraph):
+            teams = (_teams_named(sentence, include_venues=True)
+                     or _sport_words_named(sentence) or paragraph_teams)
+            teams = {t for t in teams if t in latest}
+            if len(teams) != 1:
+                continue
+            team_key = next(iter(teams))
+            game = latest[team_key]
+            flow = game["game_flow"]
+            if any(rx.search(sentence) for rx in skip_rx):
+                continue
+            named_days = {d for d in WEEKDAY_NAMES if re.search(rf"\b{d}\b", sentence, re.IGNORECASE)}
+            if named_days and named_days != {game.get("game_day_of_week")}:
+                continue
+
+            sport = _FLOW_SPORT[team_key]
+            name = _FLOW_TEAM_NAME[team_key]
+            refs = {label for pattern, label in FLOW_PERIOD_REFS[sport]
+                    if re.search(pattern, sentence, re.IGNORECASE)}
+            won = flow.get("final", {}).get(team_key, 0) > flow.get("final", {}).get("opponent", 0)
+            problems = []
+
+            tie = _flow_hits(FLOW_TIE_CLAIMS, sentence)
+            if tie:
+                tied = flow.get("periods_tied") or []
+                if not flow.get("ever_tied_after_first_score"):
+                    problems.append((tie[0], "the game was never tied after the first score"))
+                elif refs and not (refs & set(tied)):
+                    problems.append((tie[0], f"it was tied only in {', '.join(tied)}, not in "
+                                             f"{', '.join(sorted(refs))}"))
+
+            comeback = _flow_hits(FLOW_BOSTON_COMEBACK_CLAIMS, sentence)
+            if comeback and not flow.get("boston_ever_trailed"):
+                problems.append((comeback[0], f"the {name} never trailed"))
+            comeback_win = _flow_hits(FLOW_COMEBACK_WIN, sentence)
+            if comeback_win:
+                if won and not flow.get("boston_ever_trailed"):
+                    problems.append((comeback_win[0], f"the {name} won and never trailed"))
+                elif not won and not flow.get("boston_ever_led"):
+                    problems.append((comeback_win[0], f"the {name} lost and never led"))
+
+            lead = _flow_hits(FLOW_BOSTON_LEAD_CLAIMS, sentence)
+            if lead and not flow.get("boston_ever_led"):
+                problems.append((lead[0], f"the {name} never led"))
+            never_led = _flow_hits(FLOW_BOSTON_NEVER_LED, sentence)
+            if never_led and flow.get("boston_ever_led"):
+                problems.append((never_led[0], f"the {name} did lead"))
+            never_trailed = _flow_hits(FLOW_BOSTON_NEVER_TRAILED, sentence)
+            if never_trailed and won and flow.get("boston_ever_trailed"):
+                problems.append((never_trailed[0], f"the {name} did trail"))
+            wire = _flow_hits(FLOW_WIRE_TO_WIRE, sentence)
+            if wire:
+                if won and flow.get("boston_ever_trailed"):
+                    problems.append((wire[0], f"the {name} trailed at some point"))
+                elif not won and flow.get("boston_ever_led"):
+                    problems.append((wire[0], f"the {name} led at some point"))
+
+            for claim, fact in problems:
+                key = (team_key, claim.lower())
+                if key in seen:
+                    continue
+                seen.add(key)
+                flags.append(
+                    f"game flow: \"{claim}\" contradicts the {name} game vs "
+                    f"{game.get('opponent') or 'the opponent'} on {game['game_date']}: {fact}. "
+                    f"GAME_FLOW says: {flow.get('summary', '')[:260]} Sentence: {sentence[:160]}"
+                )
+    return flags
+
+
+# ---------------------------------------------------------------------------
+# Rule 21 — trend card label vs Dan's own take (2026-12-02)
+# ---------------------------------------------------------------------------
+# Swayman stopped 34 of 38 and got a "Cold Snap" card whose take called him "the
+# only guy on the ice who showed up". The label and the take on the same card
+# said opposite things. Cheap and deliberately one-sided: it fires only when
+# the take is plainly praise (or plainly criticism) with nothing pulling the
+# other way. A mixed take ("nice goal, but one man can't carry us") is left
+# alone; whether one goal earns "Heater" is the persona prompt's business.
+TREND_POSITIVE_CATEGORIES = {"heater"}
+TREND_NEGATIVE_CATEGORIES = {"cold snap", "slump"}
+
+TREND_PRAISE = [
+    r"\bshowed up\b", r"\bonly (?:guy|one|player|reason)\b", r"\bstood on his head\b",
+    r"\bkept (?:us|the team|it|the boys) in (?:it|the game)\b", r"\bcarried (?:us|the team|the load)\b",
+    r"\b(?:brilliant|dominant|outstanding|phenomenal|fantastic|spectacular|electric|incredible|"
+    r"superb|terrific|sensational|amazing|great|unreal)\b",
+    r"\blights[- ]out\b", r"\bclutch\b", r"\bhero(?:ic|ics)?\b", r"\bbright spot\b",
+    r"\bsilver lining\b", r"\btip (?:of )?(?:the|my|your) cap\b", r"\bcan't say enough\b",
+    r"\bdeserve[sd]? better\b", r"\bheld up his end\b", r"\bon fire\b", r"\bred[- ]hot\b",
+    r"\bbrick wall\b", r"\bstud\b", r"\ba rock\b", r"\bsaved (?:us|me|my|our|the)\b",
+    r"\b(?:keeps?|kept) finding ways\b",
+]
+TREND_CRITICISM = [
+    r"\binvisible\b", r"\bno[- ]show\b", r"\bghost(?:ed)?\b",
+    r"\b(?:brutal|awful|terrible|pathetic|embarrassing|ugly|horrible|atrocious|dreadful|sloppy|"
+    r"shaky|leaky)\b",
+    r"\bsieve\b", r"\bliability\b", r"\b(?:needs|has|have|gotta|got) to (?:be|play) better\b",
+    r"\bnot good enough\b", r"\bdisappeared\b", r"\bstruggl\w*\b", r"\bslump\w*\b",
+    r"\bice[- ]cold\b(?! (?:veteran|presence|composure|nerves?|demeanou?r|killer|closer))", r"\bbench (?:him|her)\b", r"\bwhere (?:was|is|has) he\b",
+    r"\bcan't (?:hit|stop|buy|find|throw|catch|score)\b", r"\bdisaster\b", r"\bpassenger\b",
+]
+_NEGATORS = {"not", "never", "no", "hardly", "barely", "nothing"}
+# Earlier in the same clause, these aim the words at someone other than the
+# card's player ("even when everyone else is struggling", "unlike my neighbor
+# Rick who can't find his keys") or make them hypothetical ("had the chance to
+# be the hero").
+_TREND_OTHER_TARGET = re.compile(
+    r"\b(?:everyone|everybody|anyone|anybody) else\b|\bthe rest of\b|\bunlike\b|\bneighbou?r\b|"
+    r"\bteammates\b|\bin front of (?:him|her)\b|\bothers\b|"
+    r"\bchance to\b|\b(?:could|should|would)(?: have|'ve)\b|\b(?:wanted|trying|tried) to\b|\bif only\b",
+    re.IGNORECASE,
+)
+_CLAUSE_BREAK = re.compile(r"[.;,!?:\u2014]|\s-\s|\bbut\b|\bwhile\b|\bwhereas\b", re.IGNORECASE)
+
+
+def _sentiment_hits(patterns, text: str) -> list[str]:
+    """
+    Matches in text that are about the card's player: not negated in the three
+    words before, and not inside a clause aimed at someone else or at what
+    might have been.
+    """
+    hits = []
+    for p in patterns:
+        for m in re.finditer(p, text, re.IGNORECASE):
+            before = re.findall(r"[\w']+", text[:m.start()].lower())[-3:]
+            if any(w in _NEGATORS or w.endswith("n't") for w in before):
+                continue
+            breaks = [b.end() for b in _CLAUSE_BREAK.finditer(text, 0, m.start())]
+            clause = text[(breaks[-1] if breaks else 0):m.start()]
+            if _TREND_OTHER_TARGET.search(clause):
+                continue
+            hits.append(m.group(0))
+    return hits
+
+
+def detect_trend_label_mismatch(today: dict) -> list[str]:
+    """
+    Deterministic pre-pass for rule 21: a trend_watch card labelled Cold Snap or
+    Slump whose dans_take is only praise, or a Heater whose take is only
+    criticism. Returns LOW-severity flag strings.
+    """
+    cards = today.get("trend_watch") if isinstance(today, dict) else None
+    if not isinstance(cards, list):
+        return []
+    flags = []
+    for card in cards:
+        if not isinstance(card, dict):
+            continue
+        category = str(card.get("category", "")).strip().lower()
+        take = str(card.get("dans_take", "") or "")
+        if not take or category not in TREND_POSITIVE_CATEGORIES | TREND_NEGATIVE_CATEGORIES:
+            continue
+        praise = _sentiment_hits(TREND_PRAISE, take)
+        criticism = _sentiment_hits(TREND_CRITICISM, take)
+        player = card.get("player") or "a player"
+        if category in TREND_NEGATIVE_CATEGORIES and praise and not criticism:
+            flags.append(
+                f"trend label: {player}'s card is labelled \"{card.get('category')}\" but the take "
+                f"praises him (\"{praise[0]}\"). A Cold Snap or Slump is poor play; relabel the "
+                f"card or rewrite the take so they agree. Take: {take[:160]}"
+            )
+        elif category in TREND_POSITIVE_CATEGORIES and criticism and not praise:
+            flags.append(
+                f"trend label: {player}'s card is labelled \"{card.get('category')}\" but the take "
+                f"criticizes him (\"{criticism[0]}\"). A Heater is a hot streak or a standout "
+                f"night; relabel the card or rewrite the take so they agree. Take: {take[:160]}"
+            )
+    return flags
+
+
 # Ascending badness. A pre-pass flag can raise a verdict's severity to its floor
 # but never lower it — a HIGH from the LLM judge always wins.
 _SEVERITY_ORDER = ["low", "medium", "high"]
@@ -1680,7 +2191,9 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     gameday_flags: list | None = None,
                     weekday_flags: list | None = None,
                     venue_flags: list | None = None,
-                    season_phase_flags: list | None = None) -> None:
+                    season_phase_flags: list | None = None,
+                    game_flow_flags: list | None = None,
+                    trend_label_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -1699,7 +2212,9 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     weekday = list(weekday_flags or [])
     venue = list(venue_flags or [])
     season_phase = list(season_phase_flags or [])
-    schedule_related = phantom + gameday + weekday + venue + season_phase
+    game_flow = list(game_flow_flags or [])
+    trend_label = list(trend_label_flags or [])
+    schedule_related = phantom + gameday + weekday + venue + season_phase + game_flow + trend_label
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -1711,6 +2226,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "wrong_weekday_flags": weekday,
         "wrong_venue_flags": venue,
         "season_phase_flags": season_phase,
+        "game_flow_flags": game_flow,
+        "trend_label_flags": trend_label,
         "llm_flags": list(llm_flags),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
@@ -1793,7 +2310,12 @@ def main():
         # Rule 15 needs the schedule generate_rant.py already had. Without it the
         # judge could not tell "the Sox play tonight" from an off day, which is
         # exactly how the 2026-09-10 phantom game published clean.
-        "upcoming_schedule": schedule,
+        #
+        # Boston-time fields only. The raw file carries datetime_utc, and on
+        # 2026-12-01 the judge read "2026-12-02T01:00" off an 8 PM Tuesday puck
+        # drop and failed a correct "Bruins play the Avalanche tonight" under
+        # rule 15. The pre-passes below still get the full `schedule`.
+        "upcoming_schedule": schedule_for_prompt(schedule),
     }
 
     # Deterministic repetition pre-pass — runs before the LLM judge so its
@@ -1857,6 +2379,22 @@ def main():
         print(f"  pre-pass: {len(season_phase_flags)} season-phase flag(s) detected", file=sys.stderr)
     pre_pass_flags += season_phase_flags
 
+    # Game-flow pre-pass — MEDIUM with the schedule checks: "we clawed back to a
+    # tie" about a game that was never tied in the third is a checkable factual
+    # error (2026-12-02), and game_flow is computed from the scoring plays.
+    game_flow_flags = [make_flag(20, f) for f in detect_game_flow_contradiction(
+        today_obj, source_data.get("rolling_7day"), today_iso)]
+    if game_flow_flags:
+        print(f"  pre-pass: {len(game_flow_flags)} game-flow flag(s) detected", file=sys.stderr)
+    pre_pass_flags += game_flow_flags
+
+    # Trend-label pre-pass — LOW: a "Cold Snap" card whose take is praise is a
+    # labelling slip, not a false fact, but readers see the two side by side.
+    trend_label_flags = [make_flag(21, f) for f in detect_trend_label_mismatch(today_obj)]
+    if trend_label_flags:
+        print(f"  pre-pass: {len(trend_label_flags)} trend-label flag(s) detected", file=sys.stderr)
+    pre_pass_flags += trend_label_flags
+
     full_prompt = (
         f"TODAY: {today_iso}\n\n"
         + JUDGE_PROMPT
@@ -1913,7 +2451,8 @@ def main():
         v = {"verdict": JUDGE_UNAVAILABLE, "severity": None,
              "flags": pre_pass_flags + [api_note], "judge_unavailable": True}
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
-                        weekday_flags, venue_flags, season_phase_flags)
+                        weekday_flags, venue_flags, season_phase_flags,
+                        game_flow_flags, trend_label_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -1939,14 +2478,15 @@ def main():
         if verdict.get("verdict") == "PASS":
             verdict["verdict"] = "FAIL"
             verdict["severity"] = "low"
-        if phantom_flags or gameday_flags or weekday_flags or venue_flags:
+        if phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags:
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
     # This does NOT affect stdout or exit code — publish.py's existing parsing is unaffected.
     _write_enriched(verdict, pre_pass_flags, llm_flags, phantom_flags=phantom_flags,
                     gameday_flags=gameday_flags, weekday_flags=weekday_flags,
-                    venue_flags=venue_flags, season_phase_flags=season_phase_flags)
+                    venue_flags=venue_flags, season_phase_flags=season_phase_flags,
+                    game_flow_flags=game_flow_flags, trend_label_flags=trend_label_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

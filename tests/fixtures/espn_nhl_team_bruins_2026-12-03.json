@@ -1,0 +1,185 @@
+{
+  "_fixture_notes": "Trimmed copy of https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams/1 fetched 2026-12-03. record and groups are byte-for-byte what ESPN served: note the total summary is '16-10' with no OT-loss figure and the stat is 'otLosses', not 'OTLosses'. NHL.com had the Bruins at 16-10-1.",
+  "team": {
+    "id": "1",
+    "uid": "s:70~l:90~t:1",
+    "slug": "boston-bruins",
+    "abbreviation": "BOS",
+    "displayName": "Boston Bruins",
+    "record": {
+      "items": [
+        {
+          "description": "Overall Record",
+          "stats": [
+            {
+              "name": "powerPlayOpportunities",
+              "value": 87.0
+            },
+            {
+              "name": "otWins",
+              "value": 4.0
+            },
+            {
+              "name": "losses",
+              "value": 10.0
+            },
+            {
+              "name": "points",
+              "value": 33.0
+            },
+            {
+              "name": "homeWins",
+              "value": 10.0
+            },
+            {
+              "name": "homeOtLosses",
+              "value": 0.0
+            },
+            {
+              "name": "gamesPlayed",
+              "value": 27.0
+            },
+            {
+              "name": "awayWins",
+              "value": 6.0
+            },
+            {
+              "name": "wins",
+              "value": 16.0
+            },
+            {
+              "name": "pointsFor",
+              "value": 93.0
+            },
+            {
+              "name": "awayOtLosses",
+              "value": 1.0
+            },
+            {
+              "name": "streak",
+              "value": -1.0
+            },
+            {
+              "name": "divisionLosses",
+              "value": 3.0
+            },
+            {
+              "name": "divisionWins",
+              "value": 2.0
+            },
+            {
+              "name": "avgPointsFor",
+              "value": 3.4444444
+            },
+            {
+              "name": "playoffSeed",
+              "value": 6.0
+            },
+            {
+              "name": "pointsAgainst",
+              "value": 77.0
+            },
+            {
+              "name": "gamesBehind",
+              "value": 0.0
+            },
+            {
+              "name": "avgPointsAgainst",
+              "value": 2.851852
+            },
+            {
+              "name": "shootoutWins",
+              "value": 1.0
+            },
+            {
+              "name": "ties",
+              "value": 0.0
+            },
+            {
+              "name": "otLosses",
+              "value": 1.0
+            },
+            {
+              "name": "divisionTies",
+              "value": 0.0
+            },
+            {
+              "name": "homeTies",
+              "value": 0.0
+            },
+            {
+              "name": "powerPlayGoals",
+              "value": 19.0
+            },
+            {
+              "name": "timesShortHanded",
+              "value": 93.0
+            },
+            {
+              "name": "homeLosses",
+              "value": 7.0
+            },
+            {
+              "name": "awayTies",
+              "value": 0.0
+            },
+            {
+              "name": "awayLosses",
+              "value": 3.0
+            },
+            {
+              "name": "powerPlayGoalsAgainst",
+              "value": 18.0
+            },
+            {
+              "name": "shootoutLosses",
+              "value": 0.0
+            },
+            {
+              "name": "conferenceWins",
+              "value": 6.0
+            },
+            {
+              "name": "conferenceLosses",
+              "value": 4.0
+            },
+            {
+              "name": "conferenceTies",
+              "value": 0.0
+            },
+            {
+              "name": "winPercent",
+              "value": 0.6111111
+            },
+            {
+              "name": "rotWins",
+              "value": 15.0
+            },
+            {
+              "name": "pointsDiff",
+              "value": 16.0
+            },
+            {
+              "name": "differential",
+              "value": 0.5925925
+            },
+            {
+              "name": "regulationWins",
+              "value": 12.0
+            }
+          ],
+          "summary": "16-10",
+          "type": "total"
+        }
+      ]
+    },
+    "groups": {
+      "id": "7",
+      "isConference": true,
+      "parent": {
+        "id": "32"
+      }
+    },
+    "standingSummary": "6th in Eastern Conference"
+  }
+}

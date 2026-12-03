@@ -1,0 +1,255 @@
+{
+  "_fixture_notes": "From https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873093 (Patriots 35, Chargers 10, 2026-11-29), fetched 2026-12-03: header competitors and the scoringPlays list as served.",
+  "header": {
+    "competitions": [
+      {
+        "competitors": [
+          {
+            "homeAway": "home",
+            "score": "10",
+            "team": {
+              "id": "24",
+              "abbreviation": "LAC",
+              "displayName": "Los Angeles Chargers"
+            },
+            "linescores": [
+              {
+                "displayValue": "7"
+              },
+              {
+                "displayValue": "0"
+              },
+              {
+                "displayValue": "3"
+              },
+              {
+                "displayValue": "0"
+              }
+            ]
+          },
+          {
+            "homeAway": "away",
+            "score": "35",
+            "team": {
+              "id": "17",
+              "abbreviation": "NE",
+              "displayName": "New England Patriots"
+            },
+            "linescores": [
+              {
+                "displayValue": "0"
+              },
+              {
+                "displayValue": "21"
+              },
+              {
+                "displayValue": "7"
+              },
+              {
+                "displayValue": "7"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scoringPlays": [
+    {
+      "id": "401873093717",
+      "type": {
+        "id": "68",
+        "text": "Rushing Touchdown",
+        "abbreviation": "TD"
+      },
+      "text": "Omarion Hampton 4 Yd Rush (Cameron Dicker Kick)",
+      "awayScore": 0,
+      "homeScore": 7,
+      "period": {
+        "number": 1
+      },
+      "clock": {
+        "value": 203.0,
+        "displayValue": "3:23"
+      },
+      "team": {
+        "id": "24",
+        "abbreviation": "LAC",
+        "displayName": "Los Angeles Chargers"
+      },
+      "scoringType": {
+        "name": "touchdown",
+        "displayName": "Touchdown",
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "id": "4018730931050",
+      "type": {
+        "id": "68",
+        "text": "Rushing Touchdown",
+        "abbreviation": "TD"
+      },
+      "text": "Rhamondre Stevenson 6 Yd Rush (Andy Borregales Kick)",
+      "awayScore": 7,
+      "homeScore": 7,
+      "period": {
+        "number": 2
+      },
+      "clock": {
+        "value": 896.0,
+        "displayValue": "14:56"
+      },
+      "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots"
+      },
+      "scoringType": {
+        "name": "touchdown",
+        "displayName": "Touchdown",
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "id": "4018730931258",
+      "type": {
+        "id": "67",
+        "text": "Passing Touchdown",
+        "abbreviation": "TD"
+      },
+      "text": "Rhamondre Stevenson 7 Yd pass from Tommy DeVito (Andy Borregales Kick)",
+      "awayScore": 14,
+      "homeScore": 7,
+      "period": {
+        "number": 2
+      },
+      "clock": {
+        "value": 750.0,
+        "displayValue": "12:30"
+      },
+      "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots"
+      },
+      "scoringType": {
+        "name": "touchdown",
+        "displayName": "Touchdown",
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "id": "4018730931921",
+      "type": {
+        "id": "67",
+        "text": "Passing Touchdown",
+        "abbreviation": "TD"
+      },
+      "text": "Mack Hollins 11 Yd pass from Tommy DeVito (Andy Borregales Kick)",
+      "awayScore": 21,
+      "homeScore": 7,
+      "period": {
+        "number": 2
+      },
+      "clock": {
+        "value": 106.0,
+        "displayValue": "1:46"
+      },
+      "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots"
+      },
+      "scoringType": {
+        "name": "touchdown",
+        "displayName": "Touchdown",
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "id": "4018730932427",
+      "type": {
+        "id": "68",
+        "text": "Rushing Touchdown",
+        "abbreviation": "TD"
+      },
+      "text": "Rhamondre Stevenson 15 Yd Rush (Andy Borregales Kick)",
+      "awayScore": 28,
+      "homeScore": 7,
+      "period": {
+        "number": 3
+      },
+      "clock": {
+        "value": 748.0,
+        "displayValue": "12:28"
+      },
+      "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots"
+      },
+      "scoringType": {
+        "name": "touchdown",
+        "displayName": "Touchdown",
+        "abbreviation": "TD"
+      }
+    },
+    {
+      "id": "4018730932804",
+      "type": {
+        "id": "59",
+        "text": "Field Goal Good",
+        "abbreviation": "FG"
+      },
+      "text": "Cameron Dicker 28 Yd Field Goal",
+      "awayScore": 28,
+      "homeScore": 10,
+      "period": {
+        "number": 3
+      },
+      "clock": {
+        "value": 330.0,
+        "displayValue": "5:30"
+      },
+      "team": {
+        "id": "24",
+        "abbreviation": "LAC",
+        "displayName": "Los Angeles Chargers"
+      },
+      "scoringType": {
+        "name": "field-goal",
+        "displayName": "Field Goal",
+        "abbreviation": "FG"
+      }
+    },
+    {
+      "id": "4018730933123",
+      "type": {
+        "id": "68",
+        "text": "Rushing Touchdown",
+        "abbreviation": "TD"
+      },
+      "text": "Rhamondre Stevenson 2 Yd Rush (Andy Borregales Kick)",
+      "awayScore": 35,
+      "homeScore": 10,
+      "period": {
+        "number": 4
+      },
+      "clock": {
+        "value": 895.0,
+        "displayValue": "14:55"
+      },
+      "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots"
+      },
+      "scoringType": {
+        "name": "touchdown",
+        "displayName": "Touchdown",
+        "abbreviation": "TD"
+      }
+    }
+  ]
+}

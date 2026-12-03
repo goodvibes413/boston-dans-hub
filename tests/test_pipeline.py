@@ -3921,7 +3921,7 @@ class TestSeasonPhaseFraming(unittest.TestCase):
     def test_rule_19_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[19], "Season-phase framing")
         self.assertIn("\n19. Season-phase framing", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-19", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-21", safety_judge.JUDGE_PROMPT)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("season_phase_check === 'fail') status[19]", html)
         self.assertIn('"season_phase_check"', (REPO / "scripts" / "publish.py").read_text())
@@ -4003,6 +4003,684 @@ class TestUSHolidays(unittest.TestCase):
         self.assertIn("Holiday Mode", system)
         self.assertIn('tone "respectful"', system)
         self.assertIn("holiday_games", safety_judge.JUDGE_PROMPT)
+
+
+# The 2026-12-01 slate, as upcoming_schedule.json had it that morning: Avalanche
+# at Bruins at 8:00 PM ET on Tuesday (01:00 UTC Wednesday), Celtics off until
+# Hornets on the 2nd, Bruins back on Saturday against Detroit.
+DEC1 = "2026-12-01"
+DEC1_SCHEDULE = {
+    "generated_at": "2026-12-01T05:15:58+00:00",
+    "from_date": DEC1, "to_date": "2026-12-08",
+    "games": [
+        {"sport": "NHL", "team": "bruins", "game_id": "2026020440",
+         "date": DEC1, "day_of_week": "Tuesday", "time_et": "8:00 PM ET",
+         "datetime_utc": "2026-12-02T01:00:00+00:00",
+         "home_team": "Boston Bruins", "away_team": "Colorado Avalanche",
+         "venue": "TD Garden", "status": "", "season_type": "regular",
+         "broadcast": None, "notes": {"opponent_abbrev": "COL"}},
+        {"sport": "NBA", "team": "celtics", "game_id": "401810210",
+         "date": "2026-12-02", "day_of_week": "Wednesday", "time_et": "7:30 PM ET",
+         "datetime_utc": "2026-12-03T00:30:00+00:00",
+         "home_team": "Boston Celtics", "away_team": "Charlotte Hornets",
+         "venue": "TD Garden", "status": "", "season_type": "regular",
+         "broadcast": None, "notes": {}},
+        {"sport": "NHL", "team": "bruins", "game_id": "2026020462",
+         "date": "2026-12-05", "day_of_week": "Saturday", "time_et": "1:00 PM ET",
+         "datetime_utc": "2026-12-05T18:00:00+00:00",
+         "home_team": "Boston Bruins", "away_team": "Detroit Red Wings",
+         "venue": "TD Garden", "status": "", "season_type": "regular",
+         "broadcast": None, "notes": {"opponent_abbrev": "DET"}},
+    ],
+}
+
+
+class TestJudgeScheduleIsBostonTime(unittest.TestCase):
+    """2026-12-01, cause A: the LLM judge failed "the Bruins play the Avalanche
+    tonight" under rule 15, saying the schedule listed the game for "Tuesday,
+    2026-12-02". It had read datetime_utc. 8 PM ET on Dec 1 is 01:00 UTC Dec 2."""
+
+    def test_view_drops_utc_and_keeps_the_boston_date(self):
+        view = generate_rant.schedule_for_prompt(DEC1_SCHEDULE)
+        text = json.dumps(view)
+        self.assertNotIn("datetime_utc", text)
+        self.assertNotIn("2026-12-02T01:00", text)
+        self.assertNotIn("generated_at", text)
+        bruins = view["games"][0]
+        self.assertEqual(bruins["date"], DEC1)
+        self.assertEqual(bruins["day_of_week"], "Tuesday")
+        self.assertEqual(bruins["time_et"], "8:00 PM ET")
+        self.assertEqual(bruins["matchup"], "Colorado Avalanche at Boston Bruins")
+        self.assertEqual(bruins["home_or_away"], "home")
+        self.assertEqual(bruins["team"], "bruins")
+        self.assertEqual(bruins["sport"], "NHL")
+
+    def test_judge_payload_uses_the_view(self):
+        src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn('"upcoming_schedule": schedule_for_prompt(schedule)', src)
+
+    def test_generator_prompt_has_no_utc_timestamp(self):
+        msg = generate_rant.build_user_message({}, DEC1_SCHEDULE, [], {}, today_iso=DEC1)
+        self.assertNotIn("datetime_utc", msg)
+        self.assertNotIn("2026-12-02T01:00", msg)
+        self.assertIn('"date": "2026-12-01"', msg)
+
+    def test_rule_15_says_dates_are_boston_dates(self):
+        self.assertIn("Game dates are Boston calendar dates", safety_judge.JUDGE_PROMPT)
+        self.assertIn("Never derive a date from a UTC", safety_judge.JUDGE_PROMPT)
+
+    def test_doubleheader_marker_survives(self):
+        sched = {"games": [{"sport": "MLB", "team": "redsox", "date": "2026-09-26",
+                            "home_team": "Boston Red Sox", "away_team": "Chicago Cubs",
+                            "notes": {"doubleheader": True, "game_number": 2}}]}
+        game = generate_rant.schedule_for_prompt(sched)["games"][0]
+        self.assertTrue(game["doubleheader"])
+        self.assertEqual(game["game_number"], 2)
+
+    def test_bare_list_and_junk_are_tolerated(self):
+        self.assertEqual(len(generate_rant.schedule_for_prompt(DEC1_SCHEDULE["games"])["games"]), 3)
+        self.assertEqual(generate_rant.schedule_for_prompt(None), {"games": []})
+
+
+class TestPhantomGameSportWords(unittest.TestCase):
+    """2026-12-01, cause B: "I'll be glued to the TV at eight o'clock for the hockey
+    game" closed a Celtics paragraph, named no team, inherited the Celtics, and was
+    flagged as a phantom Celtics game on the night the Bruins really played."""
+
+    CELTICS_PARAGRAPH = (
+        "I haven't seen the C's move the ball like that in an age, and watching them "
+        "dismantle Dallas on Monday night felt like a spiritual experience. Nothing "
+        "else happening on the Boston sports front today, so I'll be glued to the TV "
+        "at eight o'clock for the hockey game."
+    )
+
+    def _detect(self, *paragraphs):
+        post = {"headline": "C's roll in Dallas", "morning_brew": list(paragraphs)}
+        return safety_judge.detect_phantom_game(post, DEC1_SCHEDULE, DEC1)
+
+    def test_the_2026_12_01_hockey_sentence_is_not_a_celtics_game(self):
+        self.assertEqual(self._detect(self.CELTICS_PARAGRAPH), [])
+
+    def test_sport_words_map_to_their_team(self):
+        for text, team in (("for the hockey game", "bruins"), ("puck drop is at eight", "bruins"),
+                           ("back on the ice", "bruins"), ("basketball tonight", "celtics"),
+                           ("tip-off at 7:30", "celtics"), ("hoops", "celtics"),
+                           ("football Sunday", "patriots"), ("kickoff at one", "patriots"),
+                           ("baseball", "redsox"), ("first pitch at seven", "redsox")):
+            with self.subTest(text=text):
+                self.assertEqual(safety_judge._sport_words_named(text), {team})
+
+    def test_a_real_phantom_still_flags(self):
+        # The C's do not play on Dec 1; a basketball sentence in a Bruins
+        # paragraph is still the Celtics' claim, and still wrong.
+        flags = self._detect(
+            "The Bruins had a rough weekend. Tip-off is tonight at seven and I need a "
+            "big night from the bench.")
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("celtics", flags[0])
+
+    def test_named_team_still_beats_the_sport_word(self):
+        flags = self._detect("The C's play tonight, right after the hockey game ends.")
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("celtics", flags[0])
+
+    def test_sport_words_stay_out_of_other_checks(self):
+        self.assertNotIn("hockey", json.dumps(safety_judge.PHANTOM_TEAM_ALIASES))
+
+
+class TestGameDayDeferral(unittest.TestCase):
+    """2026-12-01, cause C: the retry published "wait for the Bruins to take the ice
+    at the Garden later this week" on the morning of Bergeron's jersey night, and
+    rule 16 passed it because the post named the Bruins."""
+
+    PUBLISHED = json.loads((REPO / "docs" / "data" / "posts" / "2026-12-01.json").read_text())
+
+    def _detect(self, *paragraphs, today=DEC1, schedule=DEC1_SCHEDULE):
+        post = {"headline": "C's roll in Dallas", "morning_brew": list(paragraphs)}
+        return safety_judge.detect_gameday_omission(post, schedule, today)
+
+    def test_the_published_2026_12_01_post_is_flagged(self):
+        flags = safety_judge.detect_gameday_omission(self.PUBLISHED, DEC1_SCHEDULE, DEC1)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("bruins", flags[0])
+        self.assertIn("later this week", flags[0])
+        self.assertIn("8:00 PM ET", flags[0])
+        self.assertEqual(safety_judge.flag_rule(flags[0]), 16)
+
+    def test_the_correct_first_draft_passes(self):
+        self.assertEqual(self._detect(
+            "The Bruins host the Avalanche tonight at the Garden, and Bergeron's "
+            "number goes to the rafters before puck drop. Colorado is rolling and "
+            "we need Swayman sharp from the jump."), [])
+
+    def test_other_deferral_wordings_flag(self):
+        for sentence in ("We will not see the Bruins take the ice until Saturday.",
+                         "The B's get back in action this weekend.",
+                         "We'll see what the Bruins have next time out.",
+                         "Hockey fans wait for the Bruins next week."):
+            with self.subTest(sentence=sentence):
+                flags = self._detect(sentence)
+                self.assertEqual(len(flags), 1, flags)
+                self.assertIn("deferred", flags[0])
+
+    def test_tonight_plus_a_later_game_is_fine(self):
+        self.assertEqual(self._detect(
+            "The Bruins get the Avalanche tonight and then play again this weekend."), [])
+
+    def test_a_named_later_game_is_a_real_look_ahead(self):
+        self.assertEqual(self._detect(
+            "The Bruins host the Avalanche tonight at eight. Detroit comes to the "
+            "Garden this weekend, and the Bruins will need every point."), [])
+        self.assertEqual(self._detect(
+            "Bergeron night is tonight. After that the Bruins see Detroit on Saturday "
+            "afternoon at the Garden, and later this week we find out who sticks."), [])
+
+    def test_non_game_news_later_this_week_is_fine(self):
+        self.assertEqual(self._detect(
+            "The Bruins play the Avalanche tonight. The Bruins could make a roster "
+            "decision later this week."), [])
+
+    def test_a_team_not_playing_today_can_be_deferred(self):
+        # The Celtics really are off until the 2nd.
+        self.assertEqual(self._detect(
+            "The Bruins host Colorado tonight. The C's take the floor later this week."), [])
+
+    def test_heading_home_later_is_fine_on_a_road_day(self):
+        sched = {"games": [{"sport": "MLB", "team": "redsox", "date": "2026-05-18",
+                            "time_et": "7:10 PM ET", "home_team": "Detroit Tigers",
+                            "away_team": "Boston Red Sox"}]}
+        self.assertEqual(self._detect(
+            "The Sox are in Detroit tonight. We are searching for some consistency "
+            "before the Red Sox head back to Fenway later this week.",
+            today="2026-05-18", schedule=sched), [])
+
+    def test_this_weekend_is_today_on_a_saturday(self):
+        self.assertEqual(self._detect(
+            "The Bruins finally take the ice this weekend.", today="2026-12-05"), [])
+
+    def test_deferral_flags_even_on_a_crowded_day(self):
+        sched = {"games": DEC1_SCHEDULE["games"] + [
+            {"sport": "NBA", "team": "celtics", "date": DEC1, "time_et": "7:30 PM ET",
+             "home_team": "Boston Celtics", "away_team": "Charlotte Hornets"},
+            {"sport": "NFL", "team": "patriots", "date": DEC1, "time_et": "8:15 PM ET",
+             "home_team": "New England Patriots", "away_team": "Buffalo Bills"}]}
+        flags = self._detect(
+            "The C's host Charlotte tonight. The Pats and Bills kick off tonight too. "
+            "We wait for the Bruins to take the ice later this week.", schedule=sched)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("bruins", flags[0])
+
+    def test_rule_16_prompt_covers_deferral_text(self):
+        self.assertIn("next time out", safety_judge.JUDGE_PROMPT)
+
+    def test_rule_16_prompt_covers_deferral(self):
+        self.assertIn("MOVES a team scheduled today to a later time", safety_judge.JUDGE_PROMPT)
+        self.assertIn("later this week", safety_judge.JUDGE_PROMPT)
+
+
+FIXTURES = REPO / "tests" / "fixtures"
+
+
+class TestNhlRecordKeepsOvertimeLosses(unittest.TestCase):
+    """2026-12-02: the scoreboard said the Bruins were 16-10. NHL.com had 16-10-1.
+    ESPN's summary string is "16-10" and its stat is "otLosses"; the parser asked
+    for "OTLosses" and then preferred the summary anyway."""
+
+    ESPN = json.loads((FIXTURES / "espn_nhl_team_bruins_2026-12-03.json").read_text())
+
+    def test_fixture_is_the_shape_that_broke(self):
+        total = self.ESPN["team"]["record"]["items"][0]
+        self.assertEqual(total["summary"], "16-10")
+        names = {s["name"] for s in total["stats"]}
+        self.assertIn("otLosses", names)
+        self.assertNotIn("OTLosses", names)
+
+    def test_parser_renders_w_l_otl(self):
+        rec = fetch_season_memory.parse_team_record(self.ESPN, "hockey")
+        self.assertEqual(rec["summary"], "16-10-1")
+        self.assertEqual((rec["wins"], rec["losses"], rec["ot_losses"]), (16, 10, 1))
+        self.assertNotIn("ties", rec)
+
+    def test_zero_ot_losses_still_renders_three_numbers(self):
+        data = json.loads(json.dumps(self.ESPN))
+        for s in data["team"]["record"]["items"][0]["stats"]:
+            if s["name"] == "otLosses":
+                s["value"] = 0.0
+        self.assertEqual(fetch_season_memory.parse_team_record(data, "hockey")["summary"], "16-10-0")
+
+    def test_missing_stat_is_derived_from_games_played(self):
+        data = json.loads(json.dumps(self.ESPN))
+        total = data["team"]["record"]["items"][0]
+        total["stats"] = [s for s in total["stats"] if s["name"] != "otLosses"]
+        self.assertEqual(fetch_season_memory.parse_team_record(data, "hockey")["ot_losses"], 1)
+
+    def test_other_sports_keep_espns_summary(self):
+        data = json.loads(json.dumps(self.ESPN))
+        rec = fetch_season_memory.parse_team_record(data, "basketball")
+        self.assertEqual(rec["summary"], "16-10")
+        self.assertNotIn("ot_losses", rec)
+
+    def test_build_team_entry_carries_the_record(self):
+        orig = fetch_season_memory.fetch_json
+        fetch_season_memory.fetch_json = lambda url: self.ESPN
+        try:
+            entry = fetch_season_memory.build_team_entry(
+                "bruins", "hockey", "nhl", "1", datetime(2026, 12, 2, tzinfo=timezone.utc))
+        finally:
+            fetch_season_memory.fetch_json = orig
+        self.assertEqual(entry["status"], "regular_season")
+        self.assertEqual(entry["summary"], "16-10-1")
+        self.assertEqual(entry["ot_losses"], 1)
+
+    def test_scoreboard_renders_nhl_w_l_otl_even_from_an_old_summary(self):
+        # A season_current.json written before this fix: summary "16-10".
+        old = {"status": "regular_season", "wins": 16, "losses": 10, "summary": "16-10"}
+        self.assertEqual(publish._pulse_record(old, "NHL"), "16-10-0")
+        self.assertEqual(publish._pulse_record({**old, "ot_losses": 1}, "NHL"), "16-10-1")
+        self.assertEqual(publish._pulse_record({"status": "regular_season", "summary": "13-8",
+                                                "wins": 13, "losses": 8}, "NBA"), "13-8")
+
+    def test_team_pulse_row_uses_it(self):
+        pulse = publish.build_team_pulse(
+            {"days": []}, {"games": []},
+            {"bruins": {"status": "regular_season", "wins": 16, "losses": 10,
+                        "ot_losses": 1, "summary": "16-10"}},
+            date(2026, 12, 2))
+        row = next(t for t in pulse["teams"] if t["team"] == "bruins")
+        self.assertEqual(row["record"], "16-10-1")
+
+
+class TestPastPostsKeepTheirWidgets(unittest.TestCase):
+    """2026-12-02: today's post file had box scores, schedule, trends and team pulse;
+    every earlier day's had only headline, brew and news. publish_evals_to_docs()
+    rewrote each past docs/data/posts/<date>.json every morning from the slim
+    continuity copy in data/dan_archive."""
+
+    FULL = {"date": "2026-12-01", "generated_at": "2026-12-01T05:16:48+00:00",
+            "headline": "C's roll", "morning_brew": ["p1"], "news_digest": [],
+            "trend_watch": [{"player": "Jayson Tatum"}], "box_scores": {"celtics": {}},
+            "schedule": [{"date": "2026-12-01"}], "team_pulse": {"teams": []},
+            "playoff_race": None, "_stale": None, "_fallback": None}
+    SLIM = {"generated_at": "2026-12-01T05:16:48+00:00", "headline": "C's roll",
+            "morning_brew": ["p1"], "news_digest": []}
+
+    def test_existing_full_snapshot_wins(self):
+        merged = publish.merge_past_post_snapshot(self.SLIM, self.FULL, "2026-12-01")
+        for key in ("trend_watch", "box_scores", "schedule", "team_pulse"):
+            self.assertIn(key, merged)
+        self.assertEqual(merged["date"], "2026-12-01")
+
+    def test_no_existing_snapshot_writes_the_slim_copy(self):
+        merged = publish.merge_past_post_snapshot(self.SLIM, None, "2026-12-01")
+        self.assertEqual(set(merged), set(self.SLIM) | {"date"})
+
+    def test_a_stale_snapshot_is_replaced_by_the_fresh_archive(self):
+        stale = {**self.FULL, "headline": "yesterday's", "_stale": True}
+        merged = publish.merge_past_post_snapshot(self.SLIM, stale, "2026-12-01")
+        self.assertEqual(merged["headline"], "C's roll")
+        self.assertNotIn("trend_watch", merged)
+
+    def test_a_snapshot_for_another_day_is_ignored(self):
+        merged = publish.merge_past_post_snapshot(
+            self.SLIM, {**self.FULL, "date": "2026-11-30"}, "2026-12-01")
+        self.assertNotIn("trend_watch", merged)
+
+    def test_the_next_morning_no_longer_strips_the_day_before(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            archive, posts, evals = tmp / "archive", tmp / "posts", tmp / "evals"
+            archive.mkdir()
+            out = tmp / "daily_output.json"
+            saved = (publish.DOCS_POSTS_DIR, publish.DOCS_EVALS_DIR, publish.PUBLISHED_OUTPUT_PATH)
+            publish.DOCS_POSTS_DIR, publish.DOCS_EVALS_DIR, publish.PUBLISHED_OUTPUT_PATH = posts, evals, out
+            try:
+                # Day 1: Dec 1 publishes. Its full snapshot is written as today's.
+                os.environ[pipeline_dates.AS_OF_ENV] = "2026-12-01"
+                out.write_text(json.dumps(self.FULL))
+                publish.archive_dan_output(dict(self.FULL), archive_dir=archive)
+                publish.publish_evals_to_docs(archive_dir=archive)
+                # Day 2: Dec 2 publishes. Dec 1 is now a past day.
+                os.environ[pipeline_dates.AS_OF_ENV] = "2026-12-02"
+                out.write_text(json.dumps({**self.FULL, "date": "2026-12-02", "headline": "B's lose"}))
+                publish.publish_evals_to_docs(archive_dir=archive)
+            finally:
+                publish.DOCS_POSTS_DIR, publish.DOCS_EVALS_DIR, publish.PUBLISHED_OUTPUT_PATH = saved
+                os.environ.pop(pipeline_dates.AS_OF_ENV, None)
+            dec1 = json.loads((posts / "2026-12-01.json").read_text())
+            self.assertEqual(dec1["trend_watch"], [{"player": "Jayson Tatum"}])
+            self.assertIn("team_pulse", dec1)
+            self.assertEqual(dec1["date"], "2026-12-01")
+            # The continuity archive stays slim.
+            self.assertNotIn("trend_watch", json.loads((archive / "2026-12-01.json").read_text()))
+
+    def test_archive_picker_redraws_from_the_chosen_post(self):
+        html = (REPO / "docs" / "index.html").read_text()
+        start = html.index("async function switchToDate(date)")
+        body = html[start:html.index("function attachInteractions()", start)]
+        self.assertIn("render(postData, evalsData, window.__evalsIndex, date)", body)
+        # Builders draw nothing for a field a slim past post lacks, rather than
+        # leaving today's widget in place.
+        for builder in ("buildScheduleSection(schedule)", "buildTrendPulseWidget(trends)",
+                        "buildNewsPulseWidget(news)", "buildScoreboardWidget(boxScores)"):
+            fn = html[html.index(f"function {builder}"):][:200]
+            self.assertIn("return '';", fn, builder)
+
+
+import game_flow  # noqa: E402
+
+NHL_DEC1 = json.loads((FIXTURES / "nhl_score_2026-12-01_col_at_bos.json").read_text())["games"][0]
+NFL_NOV29 = json.loads((FIXTURES / "espn_nfl_summary_2026-11-29_ne_at_lac.json").read_text())
+
+
+def _flow_rolling(bruins_flow=None, patriots_flow=None):
+    """rolling_7day as update_store builds it, with the fetchers' flat boxscores."""
+    days = [{"date": "2026-11-30", "patriots": {"boxscore": {
+        "game_date": "2026-11-29", "played": True, "home": False,
+        "opponent": "Los Angeles Chargers", "patriots_score": 35, "opponent_score": 10,
+        **({"game_flow": patriots_flow} if patriots_flow else {})}}},
+            {"date": "2026-12-02", "bruins": {"boxscore": {
+        "game_date": "2026-12-01", "played": True, "home": True,
+        "opponent": "Colorado Avalanche", "bruins_score": 3, "opponent_score": 6,
+        "period_scores": {"1": {"bruins": 1, "opponent": 1}, "2": {"bruins": 1, "opponent": 2},
+                          "3": {"bruins": 1, "opponent": 3}},
+        **({"game_flow": bruins_flow} if bruins_flow else {})}}}]
+    return {"days": days}
+
+
+class TestGameFlowFromScoringPlays(unittest.TestCase):
+    """2026-12-02: the brew said the Bruins "clawed our way back to a tie" before
+    Colorado "pulled away in the third". NHL.com: 1-1 after one, 3-2 Colorado after
+    two, never tied in the third, 6-3 only after two empty-net goals. The model had
+    per-period goal counts and summed them into a story."""
+
+    def test_avalanche_game_states_what_really_happened(self):
+        flow = game_flow.nhl_game_flow(NHL_DEC1)
+        self.assertEqual(
+            [(p["label"], p["bruins"], p["opponent"]) for p in flow["score_after_period"]],
+            [("1st", 1, 1), ("2nd", 2, 3), ("3rd", 3, 6)])
+        self.assertEqual(flow["final"], {"bruins": 3, "opponent": 6})
+        self.assertFalse(flow["boston_ever_led"])
+        self.assertTrue(flow["boston_ever_trailed"])
+        self.assertEqual(flow["periods_tied"], ["1st", "2nd"])
+        self.assertFalse(flow["tied_in_final_period"])
+        self.assertEqual(flow["largest_deficit"], 3)
+        self.assertEqual(flow["empty_net_goals"], {"bruins": 0, "opponent": 2})
+        self.assertEqual(flow["score_without_empty_net_goals"], {"bruins": 3, "opponent": 4})
+        self.assertEqual(flow["decided_in"], "regulation")
+        self.assertIn("The Bruins never led.", flow["summary"])
+        self.assertIn("was NOT tied at any point in the 3rd period", flow["summary"])
+        self.assertIn("2 empty-net goals", flow["summary"])
+        self.assertNotIn("—", flow["summary"])  # it reaches Dan's prompt verbatim
+
+    def test_patriots_chargers_game(self):
+        flow = game_flow.nfl_game_flow(NFL_NOV29, "NE")
+        self.assertEqual(
+            [(p["label"], p["patriots"], p["opponent"]) for p in flow["score_after_period"]],
+            [("Q1", 0, 7), ("Q2", 21, 7), ("Q3", 28, 10), ("Q4", 35, 10)])
+        self.assertTrue(flow["boston_ever_led"])
+        self.assertTrue(flow["boston_ever_trailed"])
+        self.assertEqual(flow["periods_tied"], ["Q2"])
+        self.assertEqual(flow["lead_changes"], 1)
+        self.assertEqual(flow["largest_deficit"], 7)
+        self.assertEqual(flow["largest_boston_lead"], 25)
+        self.assertNotIn("empty_net_goals", flow)
+
+    def _events(self, *running):
+        return [{"period": p, "boston": b, "opponent": o, "empty_net": False}
+                for p, b, o in running]
+
+    def test_a_tie_carried_into_overtime_is_tied_in_the_final_period(self):
+        flow = game_flow.build_game_flow(
+            self._events((1, 0, 1), (3, 1, 1), (4, 2, 1)),
+            team_key="bruins", team_name="Bruins", opponent_name="Rangers",
+            periods_played=4, period_labels=game_flow.NHL_PERIOD_LABELS, sport="NHL",
+            final_boston=2, final_opponent=1, decided_in="overtime", track_empty_net=True)
+        self.assertEqual(flow["periods_tied"], ["3rd", "OT"])
+        self.assertTrue(flow["tied_in_final_period"])
+        self.assertTrue(flow["boston_ever_led"])
+        self.assertEqual(flow["decided_in"], "overtime")
+
+    def test_a_shootout_never_counts_as_a_tied_period(self):
+        game = {"homeTeam": {"abbrev": "BOS", "score": 3, "commonName": {"default": "Bruins"}},
+                "awayTeam": {"abbrev": "TOR", "score": 2, "commonName": {"default": "Maple Leafs"}},
+                "periodDescriptor": {"number": 5, "periodType": "SO"},
+                "goals": [{"period": 1, "timeInPeriod": "05:00", "teamAbbrev": "TOR"},
+                          {"period": 2, "timeInPeriod": "05:00", "teamAbbrev": "BOS"},
+                          {"period": 3, "timeInPeriod": "05:00", "teamAbbrev": "BOS"},
+                          {"period": 3, "timeInPeriod": "15:00", "teamAbbrev": "TOR"},
+                          {"period": 5, "timeInPeriod": "00:00", "teamAbbrev": "BOS"}]}
+        flow = game_flow.nhl_game_flow(game)
+        self.assertEqual(flow["decided_in"], "shootout")
+        self.assertNotIn("SO", flow["periods_tied"])
+        self.assertIn("OT", flow["periods_tied"])
+
+    def test_missing_or_broken_input_gives_no_flow(self):
+        self.assertIsNone(game_flow.nhl_game_flow(None))
+        self.assertIsNone(game_flow.nfl_game_flow({}))
+        broken = json.loads(json.dumps(NFL_NOV29))
+        del broken["scoringPlays"][1]["homeScore"]
+        self.assertIsNone(game_flow.nfl_game_flow(broken))
+
+    def test_fetch_nhl_writes_game_flow_into_the_boxscore(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "bruins_boxscore.json"
+            calls = {"n": 0}
+
+            def fake_fetch(url):
+                calls["n"] += 1
+                return {"games": [NHL_DEC1]} if "/score/" in url else {}
+            with mock.patch.object(fetch_nhl, "fetch_json", fake_fetch), \
+                    mock.patch.object(fetch_nhl, "BOXSCORE_PATH", out), \
+                    mock.patch.object(fetch_nhl, "target_game_iso", lambda: "2026-12-01"):
+                fetch_nhl.fetch_boxscore()
+            box = json.loads(out.read_text())
+        self.assertNotIn("error", box)
+        self.assertEqual(box["game_flow"]["periods_tied"], ["1st", "2nd"])
+        self.assertIn("period_scores", box)  # unchanged, still there for the widget
+
+
+class TestGameFlowReachesTheWriter(unittest.TestCase):
+
+    def test_flows_are_hoisted_newest_first(self):
+        rolling = _flow_rolling(game_flow.nhl_game_flow(NHL_DEC1),
+                                game_flow.nfl_game_flow(NFL_NOV29))
+        flows = generate_rant.compute_game_flows(rolling, "2026-12-02")
+        self.assertEqual([(f["team"], f["game_date"]) for f in flows],
+                         [("bruins", "2026-12-01"), ("patriots", "2026-11-29")])
+        self.assertEqual(flows[0]["game_day_of_week"], "Tuesday")
+        self.assertEqual(flows[0]["opponent"], "Colorado Avalanche")
+
+    def test_a_game_on_or_after_today_is_not_a_flow(self):
+        rolling = _flow_rolling(game_flow.nhl_game_flow(NHL_DEC1))
+        self.assertEqual(generate_rant.compute_game_flows(rolling, "2026-12-01"), [])
+
+    def test_prompt_carries_the_block_and_the_instruction(self):
+        rolling = _flow_rolling(game_flow.nhl_game_flow(NHL_DEC1))
+        message = generate_rant.build_user_message(rolling, [], [], {}, today_iso="2026-12-02")
+        block = message.split("GAME_FLOW (")[1].split("\n\n")[0]
+        self.assertIn("ONLY source", block)
+        self.assertIn("never add them up", block)
+        self.assertIn("was NOT tied at any point in the 3rd period", block)
+
+    def test_no_flow_no_block(self):
+        message = generate_rant.build_user_message(_flow_rolling(), [], [], {},
+                                                   today_iso="2026-12-02")
+        self.assertNotIn("GAME_FLOW (", message)
+
+    def test_persona_prompt_explains_it(self):
+        prompt = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        section = prompt.split("How The Game Unfolded Is Data:")[1].split("Trend Watch:")[0]
+        self.assertIn("GAME_FLOW", section)
+        self.assertNotIn("—", section)
+
+
+class TestGameFlowContradiction(unittest.TestCase):
+    """Rule 20, the deterministic half of the 2026-12-02 fix."""
+
+    DEC2_SENTENCE = ("The Bruins just couldn't handle the Avalanche, giving up six goals and "
+                     "watching them pull away in the third period after we had clawed our way "
+                     "back to a tie.")
+
+    def setUp(self):
+        self.rolling = _flow_rolling(game_flow.nhl_game_flow(NHL_DEC1),
+                                     game_flow.nfl_game_flow(NFL_NOV29))
+
+    def _detect(self, *paragraphs, rolling=None):
+        return safety_judge.detect_game_flow_contradiction(
+            {"headline": "", "morning_brew": list(paragraphs)},
+            self.rolling if rolling is None else rolling, "2026-12-02")
+
+    def test_the_published_sentence_is_flagged(self):
+        flags = self._detect(self.DEC2_SENTENCE)
+        self.assertEqual(len(flags), 1)
+        self.assertIn('"to a tie"', flags[0])
+        self.assertIn("not in 3rd", flags[0])
+        self.assertIn("Colorado Avalanche", flags[0])
+        self.assertIn("GAME_FLOW says:", flags[0])
+
+    def test_claims_the_flow_rules_out(self):
+        for text in ("The Bruins took a 2-1 lead in the second.",
+                     "The Bruins were tied heading into the third.",
+                     "The Bruins blew the lead in the third.",
+                     "The Patriots never trailed against the Chargers.",
+                     "The Patriots were tied at the half."):
+            with self.subTest(text=text):
+                self.assertEqual(len(self._detect(text)), 1)
+
+    def test_claims_the_flow_supports(self):
+        for text in ("The Bruins tied it at one in the first, but trailed 3-2 after two.",
+                     "The Bruins never led against Colorado.",
+                     "The Bruins were tied at one after one.",
+                     "The Patriots came back from a 7-0 hole against the Chargers.",
+                     "The Patriots took the lead in the second quarter and never looked back.",
+                     "The Patriots were tied at seven in the second quarter."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_sentences_it_must_leave_alone(self):
+        for text in (
+                # The opponent as the subject is not a Boston claim.
+                "Colorado took the lead in the second period and the Bruins never caught up.",
+                # Looking forward, or back at another season.
+                "The Bruins need to take the lead early against Detroit on Saturday.",
+                "Back in 2011 the Bruins came back from down three to tie it.",
+                # No flow for the Celtics, so nothing to contradict.
+                "The Celtics came back to tie it in the fourth.",
+                # "Tied" that is not about the score.
+                "The Bruins tied a franchise record for shots.",
+                "The Bruins are tied for third in the division."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_a_sport_word_or_the_paragraph_names_the_team(self):
+        self.assertEqual(len(self._detect(
+            "Bergeron night ended in a loss. On the ice, we had clawed our way back to a "
+            "tie before the third.")), 1)
+
+    def test_no_game_flow_means_no_flag(self):
+        self.assertEqual(self._detect(self.DEC2_SENTENCE, rolling=_flow_rolling()), [])
+
+    def test_rule_20_is_wired_everywhere(self):
+        self.assertEqual(safety_judge.RULE_TITLES[20], "Game-flow contradiction")
+        self.assertIn("\n20. Game-flow contradiction", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-21", safety_judge.JUDGE_PROMPT)
+        self.assertEqual(safety_judge.flag_rule("game flow: \"to a tie\" contradicts"), 20)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("game_flow_check === 'fail') status[20]", html)
+        self.assertIn("['game flow', 20]", html)
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        self.assertIn('"game_flow_check"', publish_src)
+        self.assertIn('"game_flow_flags"', publish_src)
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(20, f) for f in detect_game_flow_contradiction(", judge_src)
+        self.assertIn("venue_flags or game_flow_flags:", judge_src)  # MEDIUM floor
+
+
+class TestTrendLabelMatchesTake(unittest.TestCase):
+    """Rule 21. 2026-12-02: Swayman stopped 34 of 38 and got a "Cold Snap" card
+    that said he was "the only guy on the ice who showed up ready to work"."""
+
+    SWAYMAN = {"category": "Cold Snap", "player": "Jeremy Swayman",
+               "trend": "Swayman stopped 34 of 38 shots in the loss.",
+               "dans_take": "He was the only guy on the ice who showed up ready to work, "
+                            "facing a firing squad all night."}
+
+    def _detect(self, *cards):
+        return safety_judge.detect_trend_label_mismatch({"trend_watch": list(cards)})
+
+    def test_the_published_card_is_flagged(self):
+        flags = self._detect(self.SWAYMAN)
+        self.assertEqual(len(flags), 1)
+        self.assertIn("Jeremy Swayman", flags[0])
+        self.assertIn('"Cold Snap"', flags[0])
+
+    def test_a_heater_that_only_criticizes_is_flagged(self):
+        flags = self._detect({"category": "Heater", "player": "Pavel Zacha",
+                              "dans_take": "He was invisible out there and needs to be better."})
+        self.assertEqual(len(flags), 1)
+        self.assertIn("criticizes", flags[0])
+
+    def test_cards_that_agree_or_are_mixed_pass(self):
+        cards = [
+            {"category": "Heater", "player": "Morgan Geekie",
+             "dans_take": "Lights out. The kid is on fire and I am buying his jersey."},
+            {"category": "Cold Snap", "player": "Elias Lindholm",
+             "dans_take": "Invisible again. Somebody check the lost and found."},
+            # The Dec 2 Kastelic and Peterka takes: credit for the goal, but the
+            # point is that one goal was not enough. Mixed, so no flag.
+            {"category": "Heater", "player": "Mark Kastelic",
+             "dans_take": "Great to see him score, but one goal does not win you a hockey game."},
+            {"category": "Slump", "player": "Viktor Arvidsson",
+             "dans_take": "He is not brilliant right now, and the power play is struggling."},
+            {"category": "Bullpen Watch", "player": "Red Sox bullpen",
+             "dans_take": "Brilliant."},
+        ]
+        self.assertEqual(self._detect(*cards), [])
+
+    def test_words_aimed_at_someone_else_do_not_count(self):
+        """Real takes from past posts that a bag-of-words check got wrong."""
+        cards = [
+            {"category": "Heater", "player": "Willson Contreras",
+             "dans_take": "Contreras has been a rock for this lineup even when everyone "
+                          "else is struggling."},
+            {"category": "Cold Snap", "player": "Jarren Duran",
+             "dans_take": "He had the chance to be the hero we needed, but instead he looked "
+                          "like he was swinging a pool noodle."},
+            {"category": "Heater", "player": "Mickey Gasper",
+             "dans_take": "Gasper keeps finding ways to contribute when the lineup needs a "
+                          "spark, unlike my neighbor Rick who can't find his own keys."},
+            {"category": "Heater", "player": "Sonny Gray",
+             "dans_take": "That is the kind of ice-cold veteran presence we need on the mound."},
+        ]
+        self.assertEqual(self._detect(*cards), [])
+
+    def test_junk_input(self):
+        self.assertEqual(safety_judge.detect_trend_label_mismatch({}), [])
+        self.assertEqual(safety_judge.detect_trend_label_mismatch({"trend_watch": "x"}), [])
+        self.assertEqual(self._detect(None, {"category": "Heater"}), [])
+
+    def test_rule_21_is_wired_everywhere(self):
+        self.assertEqual(safety_judge.RULE_TITLES[21], "Trend label contradiction")
+        self.assertIn("\n21. Trend label contradiction", safety_judge.JUDGE_PROMPT)
+        self.assertEqual(safety_judge.flag_rule("trend label: Swayman's card"), 21)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("trend_label_check === 'fail') status[21]", html)
+        self.assertIn('"trend_label_check"', (REPO / "scripts" / "publish.py").read_text())
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(21, f) for f in detect_trend_label_mismatch(", judge_src)
+        # LOW: not in the MEDIUM floor.
+        self.assertNotIn("trend_label_flags:\n            verdict[\"severity\"]", judge_src)
+
+    def test_the_writer_is_told_the_category_rules(self):
+        prompt = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("THE CATEGORY MUST AGREE WITH YOUR TAKE", prompt)
+        message = generate_rant.build_user_message({}, [], [], {}, today_iso="2026-12-02")
+        self.assertIn("the category must agree with dans_take", message)
+        self.assertIn("must still agree with its card's category",
+                      generate_rant.PUNCH_UP_INSTRUCTION)
 
 
 if __name__ == "__main__":

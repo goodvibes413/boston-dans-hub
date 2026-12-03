@@ -5,6 +5,52 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-03 — Dec 2 bug review: the judge, game flow, records, trend cards, archive
+
+Five bugs from a review of the Dec 2 post, the Nov 28 to Dec 1 posts and their judge
+logs, checked against the NHL.com and CBS recaps.
+
+- **The judge rewrote a correct Bergeron-night preview into a wrong one (HIGH).** On
+  2026-12-01 the Bruins hosted the Avalanche at 8:00 PM ET. The first draft said so;
+  the judge failed it under rule 15, and the corrected post said the Bruins take the ice
+  "later this week". Three causes, three fixes:
+  - The judge read `datetime_utc` ("2026-12-02T01:00") off the raw schedule. Both
+    models now get `schedule_for_prompt()`, an ET-only copy (date, weekday, time,
+    matchup, team, sport). Rule 15 says game dates are Boston calendar dates.
+  - A hockey sentence in a Celtics paragraph inherited the Celtics.
+    `PHANTOM_SPORT_WORD_ALIASES` (hockey/puck/on the ice, hoops/tip-off,
+    football/kickoff, baseball/first pitch) now outrank paragraph inheritance.
+  - Nothing failed a post that moved a team playing TODAY to later. Rule 16 and
+    `_gameday_deferrals()` now do, even on a 3-team day, unless the sentence names a
+    real later game.
+- **Invented game flow (MEDIUM).** "We had clawed our way back to a tie" before
+  Colorado "pulled away in the third": the Bruins trailed 3-2 after two, were never
+  tied in the third, and the last two goals were empty-netters. The model had only
+  per-period goal counts. New `scripts/game_flow.py` builds a `game_flow` block from the
+  NHL `goals` and ESPN NFL `scoringPlays`: score after each period, ever led or trailed,
+  periods tied, largest deficit, empty-netters, and a plain `summary`. It is attached by
+  `fetch_nhl.py` / `fetch_nfl.py`, hoisted into a `GAME_FLOW` prompt block, and enforced by
+  judge **rule 20** (`detect_game_flow_contradiction`, MEDIUM). The NBA feed has no
+  running score per play, so the Celtics get no flow and no flow claims are checked.
+- **Bruins record showed 16-10, not 16-10-1 (LOW).** ESPN's summary is two-part and the
+  stat is `otLosses`, not `OTLosses`. `parse_team_record()` now always writes `ot_losses`
+  and a W-L-OTL summary for the NHL; the scoreboard renders W-L-OTL.
+- **Swayman (34 of 38) got a "Cold Snap" card praising him (LOW).** The persona prompt,
+  the key list and the punch-up pass now say the category must agree with the take.
+  Judge **rule 21** (`detect_trend_label_mismatch`, LOW) flags a praise-only Cold Snap or
+  Slump, or a criticism-only Heater.
+- **Past days lost their widgets (LOW).** Each morning `publish_evals_to_docs()` rewrote
+  every past `docs/data/posts/<date>.json` from the slim continuity copy. It now keeps
+  the fuller snapshot on disk (`merge_past_post_snapshot()`). The archive picker redraws
+  the whole page from the chosen day; checked in Chromium against a full day and a slim one.
+- **Correction prompt:** "tonight" for today's games, "later this week" only for later ones.
+- **Tests:** real-shape fixtures in `tests/fixtures/` (ESPN Bruins team record, NHL Dec 1
+  scoreboard, ESPN Patriots-Chargers summary) and regression tests for all five.
+- **Not changed:** the review's watch item (the Duran trade missing from the brew).
+  Rule 14's must-cover list already includes trades.
+
+---
+
 ## 2026-11-28 — Dan notices holidays (Holiday Mode)
 
 The Thanksgiving 2026 brew was a straight Bruins recap with no word about
