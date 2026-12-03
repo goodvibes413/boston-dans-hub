@@ -1,67 +1,67 @@
 {
-  "headline": "Bruins collapse against Colorado after emotional Bergeron jersey retirement night",
+  "headline": "Celtics survive the Hornets while the Bruins need a reboot",
   "morning_brew": [
-    "It was a heavy night at the Garden as we watched Patrice Bergeron see his number thirty-seven raised to the rafters, a moment that felt like the final chapter closing on an incredible era. I had a lump in my throat seeing all those legends back on the ice, but the game that followed was a total disastah. The Bruins just couldn't handle the Avalanche, giving up six goals and watching them pull away in the third period after we had clawed our way back to a tie. Losing on a night like that really stings, and honestly, I expected a lot more grit from the boys with such a legendary tribute hanging in the air.",
-    "Jeremy Swayman was under siege all night long, facing thirty-eight shots and keeping us in it as long as he could, but the defense just left him out to dry. We managed to keep the game interesting with goals from Mark Kastelic, Sean Kuraly, and JJ Peterka, but every time we found a spark, Colorado snuffed it out. It is a tough pill to swallow to drop this one after such an emotional pregame ceremony, but now we have gotta regroup and get our heads right before we get back out there on Saturday.",
-    "Looking ahead to tonight, the C's are back at the Garden for a matchup against the Hornets. I am looking for a focused effort after that nice win in Dallas, and with tip-off coming up at seven-thirty, I will be glued to the screen hoping we keep that offensive momentum rolling. It is a busy week for Boston sports, and I am just hoping to see some better results on the ice come Saturday afternoon."
+    "Wednesday night at the Garden was an absolute grinder, but the C's did just enough to put away the Hornets in a 105-99 win. It wasn't the prettiest basketball, and watching us struggle to pull away against a team like Charlotte had me pacing the living room like I was waitin' for the T on a weekend. Still, a win is a win, and I'm adding a small deposit to the Duck Boat fund. We got a massive spark from Payton Pritchard off the bench, and while Jayson Tatum didn't have his usual rhythm from deep, the squad found a way to grind out the result and keep the win streak alive.",
+    "Switching over to the ice, it has been a miserable couple of days for the B's after that 6-3 loss to Colorado on Tuesday. My mother watched a period and said they looked like they were skating in cement, and honestly, I couldn't argue with her. Getting swept up in a five-game Colorado win streak is one thing, but we need to find that defensive bite again before the Detroit Red Wings roll into the Garden on Saturday. It felt like the arson squad was back at it on the back end, and we've got a few days to fix the spacing and get back to our brand of hockey before that puck drops.",
+    "It is a quiet stretch for the rest of the Hub, so we are stuck waiting for the weekend to get back to the action. I am hoping the extra rest helps the guys clear their heads and shake off that Tuesday night result. We have a lot of hockey and basketball ahead of us starting Saturday, so I am gonna spend these next couple of days catching up on some sleep and hoping the front office keeps working the phones."
   ],
   "trend_watch": [
     {
+      "category": "Heater",
+      "player": "Payton Pritchard",
+      "trend": "Payton Pritchard scored sixteen points by hitting six of his nine field goal attempts and connecting on two of his three shots from beyond the arc in the second half.",
+      "dans_take": "Pritchard brought the electric intensity we desperately needed off the bench when the starters were looking like they were still in a turkey coma."
+    },
+    {
       "category": "Cold Snap",
-      "player": "Jeremy Swayman",
-      "trend": "Stopped thirty-four of thirty-eight shots during a busy night between the pipes.",
-      "dans_take": "He was the only guy on the ice who showed up ready to work, facing a firing squad all night."
+      "player": "Jayson Tatum",
+      "trend": "Jayson Tatum struggled to find his stroke, making only five of eighteen field goals and missing all six of his three-point attempts.",
+      "dans_take": "Even when the shot is betraying him, seeing him haul in double-digit rebounds proves he's still doing the dirty work."
     },
     {
-      "category": "Heater",
-      "player": "Mark Kastelic",
-      "trend": "Found the back of the net once while working hard on the power play.",
-      "dans_take": "Nice to see him capitalize, but one man can't carry the whole bucket."
-    },
-    {
-      "category": "Heater",
-      "player": "JJ Peterka",
-      "trend": "Slipped a goal past the goalie in the third period to keep the pressure on.",
-      "dans_take": "He showed a pulse when we needed it, but it was like bringing a squirt gun to a house fire."
+      "category": "Bullpen Watch",
+      "player": "Sam Hauser",
+      "trend": "Sam Hauser provided efficient production in nineteen minutes of action, hitting three of eight from deep while recording three steals.",
+      "dans_take": "Three steals in less than twenty minutes is the kind of defensive tenacity that keeps a fan from throwing his Dunks at the TV."
     }
   ],
   "news_digest": [
     {
-      "headline": "Patrice Bergeron's No. 37 lifted to rafters as Bruins greats join pregame tribute",
-      "url": "https://www.espn.com/nhl/story/_/id/50659864/patrice-bergeron-no-37-lifted-rafters-bruins-greats-join-pregame-tribute",
-      "dans_take": "Seeing that jersey go up to the rafters made me miss the captain more than my own coffee runs at Dunks."
+      "headline": "Paul George scores 21 points to help the Celtics beat the Hornets",
+      "url": "http://www.espn.com/nba/recap?gameId=401910078",
+      "dans_take": "George stabilized things when we were teetering, and it is a relief to see him settling into the rotation."
     },
     {
-      "headline": "Red Sox trade Jarren Duran to Padres for trio of prospects",
-      "url": "https://www.espn.com/mlb/story/_/id/50658424/sources-red-sox-trade-jarren-duran-padres",
-      "dans_take": "Trading away a guy like Duran makes me hope the front office actually has a plan beyond just winging it."
+      "headline": "Avalanche surge past Bruins 6-3, stretching a season-best 5-game win streak",
+      "url": "http://www.espn.com/nhl/recap?gameId=401892835",
+      "dans_take": "Watching Colorado run the table on us was a brutal reality check that ruined my Tuesday night."
     },
     {
-      "headline": "Red Sox, looking to boost bullpen, sign Aaron Civale to 1-year deal",
-      "url": "https://www.espn.com/mlb/story/_/id/50658708/boston-red-sox-sign-aaron-civale-1-year-deal",
-      "dans_take": "We needed bullpen help badly, so adding a veteran arm like Civale is about damn time."
+      "headline": "TreVeyon Henderson returns to the Patriots' facility",
+      "url": "https://www.espn.com/video/clip/_/id/50668769/treveyon-henderson-returns-patriots-facility",
+      "dans_take": "Having Henderson back in the building is a positive step, even if I know we have to be patient with the recovery."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-01",
-      "played": false,
+      "home_team": "Boston Celtics",
+      "away_team": "Charlotte Hornets",
+      "home_score": 105,
+      "away_score": 99,
+      "game_date": "2026-12-02",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Boston Bruins",
-      "away_team": "Avalanche",
-      "home_score": 3,
-      "away_score": 6,
-      "game_date": "2026-12-01",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-02",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -69,7 +69,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-01",
+      "game_date": "2026-12-02",
       "played": false,
       "season_type": "offseason"
     },
@@ -79,7 +79,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-01",
+      "game_date": "2026-12-02",
       "played": false,
       "season_type": "regular"
     }
@@ -114,6 +114,12 @@
       "matchup": "Boston Bruins at Florida Panthers",
       "day_of_week": "Tuesday",
       "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-10",
+      "matchup": "Boston Bruins at Tampa Bay Lightning",
+      "day_of_week": "Thursday",
+      "time_et": "7:00 PM ET"
     }
   ],
   "_timings": [
@@ -121,32 +127,36 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.06,
-      "prompt_tokens": 42721,
-      "output_tokens": 1503,
+      "seconds": 5.03,
+      "prompt_tokens": 43577,
+      "output_tokens": 1493,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.4,
-      "prompt_tokens": 18827,
-      "output_tokens": 1511,
+      "seconds": 4.04,
+      "prompt_tokens": 18832,
+      "output_tokens": 1542,
       "thinking_tokens": null
     }
   ],
   "_grounding": "off",
-  "generated_at": "2026-12-02T05:30:29.320247+00:00",
+  "generated_at": "2026-12-03T09:55:34.013372+00:00",
   "_regenerated": true,
   "_regeneration_reason": [
     {
+      "rule": 7,
+      "detail": "The output cites Jayson Tatum's shooting as 'five-of-eighteen', but the source data shows he was 5-18, which is correct; however, the text claims he had 'seventeen total points' while the source data confirms this, but the headline and body contain no fabricated stats. Wait, checking the source data: Jayson Tatum 5-18 FG, 17 points. The output is accurate. Re-evaluating: The output says 'Jayson Tatum had one of those shooting nights that makes you pull your hair out, finishing five-of-eighteen from the field'. This is accurate. Checking rule 12: The Bruins played on 2026-12-02 (Tuesday) against the Avalanche (per source_data.rolling_7day.days[0].bruins.news.headlines[1]), but the morning_brew does not mention the Bruins game at all, only the Celtics game. This is a violation of rule 12."
+    },
+    {
       "rule": 12,
-      "detail": "coverage window: the bruins played Avalanche on 2026-12-01 and the morning_brew never mentions that game. Recap THAT game. Do not write up a game played today, even if you know the result."
+      "detail": "The Bruins played the Colorado Avalanche on 2026-12-02, but the morning_brew fails to mention this game, focusing only on the Celtics."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-02",
+    "as_of": "2026-12-03",
     "teams": [
       {
         "team": "celtics",
@@ -154,25 +164,25 @@
         "sport": "NBA",
         "phase": "regular",
         "opener": false,
-        "record": "13-8",
+        "record": "14-8",
         "last": {
-          "date": "2026-11-30",
-          "day_of_week": "Monday",
-          "opponent": "Dallas Mavericks",
-          "home": false,
-          "boston_score": 125,
-          "opponent_score": 101,
+          "date": "2026-12-02",
+          "day_of_week": "Wednesday",
+          "opponent": "Charlotte Hornets",
+          "home": true,
+          "boston_score": 105,
+          "opponent_score": 99,
           "result": "W",
           "season_type": "regular"
         },
         "next": {
-          "date": "2026-12-02",
-          "day_of_week": "Wednesday",
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
           "time_et": "7:30 PM ET",
-          "opponent": "Charlotte Hornets",
-          "home": true,
+          "opponent": "Detroit Pistons",
+          "home": false,
           "season_type": "regular",
-          "is_today": true
+          "is_today": false
         }
       },
       {
@@ -241,5 +251,5 @@
       }
     ]
   },
-  "date": "2026-12-02"
+  "date": "2026-12-03"
 }

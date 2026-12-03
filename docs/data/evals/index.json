@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-11-28",
     "2026-11-29",
     "2026-11-30",
     "2026-12-01",
-    "2026-12-02"
+    "2026-12-02",
+    "2026-12-03"
   ],
   "rules": [
     {
@@ -104,8 +104,8 @@
     }
   ],
   "summary_5day": {
-    "fresh": 1,
-    "retry": 4,
+    "fresh": 0,
+    "retry": 5,
     "fallback": 0,
     "stale": 0,
     "most_flagged_rules": [
@@ -116,7 +116,7 @@
       },
       {
         "rule": 12,
-        "count": 3,
+        "count": 4,
         "title": "Game coverage gap"
       },
       {
