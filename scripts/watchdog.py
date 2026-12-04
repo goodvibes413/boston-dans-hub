@@ -25,10 +25,19 @@ monitor outside GitHub Actions — see docs/MONITORING.md.
 Checks (in order):
   1. docs/data/daily_output.json exists and parses
   2. required keys present
-  3. generated_at is today (UTC), not a previous day
+  3. the post is for today's Boston date (its `date` stamp, else generated_at
+     read in ET) — pipeline_dates.today_et(), the same day the brew's own
+     freshness gate uses. Before MISS_GRACE_ET_HOUR, yesterday's post still
+     counts: the day's first brew slot has not had its chance yet.
   4. not a stale republish (_stale) or safe fallback (_fallback)
   5. the live site serves content of the same vintage (advisory — a fetch
      failure never fails the run, but serving an older day does)
+
+A failure of check 3 is a MISSED day: no brew published for today at all.
+That is the one the workflow acts on by dispatching morning_brew.yml itself
+(2026-12-04: no scheduled run fired all morning, and the site served
+Thursday's post until the afternoon). Stale and fallback days already have
+the brew's own later slots retrying, so they only alert.
 
 Exit codes:
   0  healthy
@@ -38,8 +47,9 @@ Env vars:
   OUTPUT_PATH   optional, defaults to docs/data/daily_output.json
   SITE_URL      optional, live daily_output.json URL. Empty string skips
                 the live check entirely.
-  GITHUB_OUTPUT optional, when set receives status= and summary= for the
-                workflow to key its issue text off.
+  GITHUB_OUTPUT optional, when set receives status=, missed=, summary=,
+                details=, post_day= and today_et= for the workflow to key
+                its dispatch and issue text off.
 """
 
 import json
@@ -47,8 +57,10 @@ import os
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+from pipeline_dates import ET, today_et
 
 DEFAULT_OUTPUT = Path("docs/data/daily_output.json")
 DEFAULT_SITE_URL = (
@@ -57,12 +69,13 @@ DEFAULT_SITE_URL = (
 REQUIRED_KEYS = {"morning_brew", "trend_watch", "news_digest", "box_scores", "schedule"}
 SITE_TIMEOUT_SECONDS = 20
 
-# The watchdog is itself a scheduled job and inherits the same queue delays as
-# the pipeline (observed 85-115 min on the contended afternoon slots). Fire it
-# late enough that every publish slot has had its chance, but if a delay pushes
-# it past midnight UTC "today" has rolled over and yesterday's publish is the
-# correct, healthy answer. Accept the previous day only that early in the day.
-LATE_DELAY_GRACE_HOUR_UTC = 6
+# "Today" is the Boston calendar day. The brew's first slot is 08:00 UTC
+# (03:00 EST / 04:00 EDT) and scheduled runs start 1-2 h late, so until 06:00
+# ET yesterday's post is still the correct one to be serving: no slot has had
+# its chance. This also covers a watchdog run delayed past midnight ET, which
+# must not call the day that just ended "missed".
+MISS_GRACE_ET_HOUR = 6
+MISSED_PREFIX = "No publish for today"
 
 
 def _parse_iso(raw: str) -> datetime | None:
@@ -75,14 +88,30 @@ def _parse_iso(raw: str) -> datetime | None:
 
 
 def _acceptable_dates(now: datetime) -> list:
-    """Publish dates considered current for a check running at `now` (UTC)."""
-    today = now.date()
-    if now.hour < LATE_DELAY_GRACE_HOUR_UTC:
-        # Watchdog slipped past midnight — yesterday's publish is still correct.
-        from datetime import timedelta
-
+    """Boston dates a published post may be for and still count as current."""
+    today = today_et(now)
+    if now.astimezone(ET).hour < MISS_GRACE_ET_HOUR:
         return [today, today - timedelta(days=1)]
     return [today]
+
+
+def post_day(data: dict) -> date | None:
+    """The Boston day a post is for: its `date` stamp (publish.py writes the
+    run's as_of_iso() there), else generated_at read in ET. Never the UTC day
+    of generated_at: a post finished at 9 PM ET is stamped tomorrow in UTC."""
+    raw = data.get("date")
+    if raw:
+        try:
+            return date.fromisoformat(str(raw))
+        except ValueError:
+            pass
+    gen_at = _parse_iso(data.get("generated_at")) if data.get("generated_at") else None
+    return gen_at.astimezone(ET).date() if gen_at else None
+
+
+def is_missed(problems: list) -> bool:
+    """True when the problems include no publish for today's Boston date."""
+    return any(p.startswith(MISSED_PREFIX) for p in problems)
 
 
 def fetch_live(url: str) -> tuple:
@@ -134,22 +163,22 @@ def check(output_path: Path, site_url: str, now: datetime) -> tuple:
     gen_raw = data.get("generated_at")
     gen_at = _parse_iso(gen_raw) if gen_raw else None
     accepted = _acceptable_dates(now)
+    day = post_day(data)
 
-    if gen_at is None:
+    if day is None:
         problems.append(
-            f"`generated_at` is missing or unparseable ({gen_raw!r}) — cannot "
-            "confirm today's content published."
+            f"Neither `date` nor `generated_at` is usable ({data.get('date')!r}, "
+            f"{gen_raw!r}) — cannot confirm today's content published."
+        )
+    elif day not in accepted:
+        age = f" (generated {(now - gen_at).total_seconds() / 3600.0:.1f}h ago)" if gen_at else ""
+        problems.append(
+            f"{MISSED_PREFIX} ({today_et(now)} in Boston). The newest post is "
+            f"for **{day}**{age}; expected {' or '.join(str(d) for d in accepted)}."
         )
     else:
-        age_hours = (now - gen_at).total_seconds() / 3600.0
-        if gen_at.date() not in accepted:
-            problems.append(
-                f"No publish for today. Newest content is from "
-                f"**{gen_at.date()}** ({age_hours:.1f}h old); expected "
-                f"{' or '.join(str(d) for d in accepted)}."
-            )
-        else:
-            notes.append(f"Published {gen_at.isoformat()} ({age_hours:.1f}h old).")
+        notes.append(f"Post is for {day}"
+                     + (f", published {gen_at.isoformat()}." if gen_at else "."))
 
     if data.get("_stale"):
         problems.append(
@@ -188,6 +217,13 @@ def check(output_path: Path, site_url: str, now: datetime) -> tuple:
     return problems, notes
 
 
+def _published_day(output_path: Path) -> date | None:
+    try:
+        return post_day(json.loads(output_path.read_text()))
+    except Exception:
+        return None
+
+
 def main() -> int:
     output_path = Path(os.environ.get("OUTPUT_PATH", DEFAULT_OUTPUT))
     site_url = os.environ.get("SITE_URL", DEFAULT_SITE_URL)
@@ -198,6 +234,7 @@ def main() -> int:
     print("=" * 60)
 
     problems, notes = check(output_path, site_url, now)
+    missed = is_missed(problems)
 
     for n in notes:
         print(f"  note: {n}")
@@ -210,7 +247,7 @@ def main() -> int:
         if problems
         else (notes[0] if notes else "Content is current.")
     )
-    print(f"\n  => {status.upper()}")
+    print(f"\n  => {status.upper()}" + (" (MISSED: no publish for today)" if missed else ""))
 
     gh_output = os.environ.get("GITHUB_OUTPUT")
     if gh_output:
@@ -219,6 +256,9 @@ def main() -> int:
         one_line = summary.replace("\n", " ").replace("\r", " ")
         with Path(gh_output).open("a") as fh:
             fh.write(f"status={status}\n")
+            fh.write(f"missed={'true' if missed else 'false'}\n")
+            fh.write(f"today_et={today_et(now)}\n")
+            fh.write(f"post_day={_published_day(output_path) or ''}\n")
             fh.write(f"summary={one_line}\n")
             fh.write(f"details={' | '.join(problems + notes).replace(chr(10), ' ')}\n")
             fh.flush()

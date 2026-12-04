@@ -8,11 +8,47 @@ shared-fate link.
 | Layer | Runs where | Catches | Blind to |
 |---|---|---|---|
 | 1. In-job alerting (`morning_brew.yml`) | inside the pipeline job | steps that fail while the job runs | anything that stops the job from running; stale/fallback publishes (they exit 0) |
-| 2. Content watchdog (`content_watchdog.yml`) | separate Actions job | stale/fallback content, missed days, failed Pages deploy — regardless of what the pipeline reported | runner starvation (it needs a runner too) |
+| 2. Content watchdog (`content_watchdog.yml`) | separate Actions job, on its own schedule | stale/fallback content, missed days (and dispatches the brew itself), failed Pages deploy — regardless of what the pipeline reported | runner starvation (it needs a runner too); GitHub's scheduler firing nothing, unless something outside GitHub dispatches it |
 | 3. External uptime check | outside GitHub entirely | everything above **plus** GitHub not scheduling anything at all | nothing in this system — but it is third-party and needs its own account |
 
 Layers 1 and 2 are in this repo. Layer 3 is deliberately **not**, because
 putting it here would defeat its purpose.
+
+---
+
+## Layer 2 is also the brew's backstop
+
+On 2026-12-04 **none** of the brew's five scheduled runs fired, nothing was
+dispatched, and the watchdog's single 19:00 UTC slot (3 PM ET) could not have
+helped before the afternoon anyway. This was not runner starvation: a push, a
+pull request, a Pages build and Dependabot all got runners at 03:30 UTC. The
+scheduler simply created no `schedule` runs for the repo after 20:05 UTC on the
+3rd. Nothing in the repo had changed to cause it (no workflow edits since
+2026-11-24, every workflow `active`).
+
+So the watchdog now:
+
+- **Runs on its own slots**: 11:47, 13:47, 16:17, 19:17 and 23:17 UTC. None is
+  one of the brew's slots, none is on :00 or :30 (the scheduler's busiest
+  minutes), and all are after 06:00 ET.
+- **Judges the Boston day**: the post's `date` against
+  `pipeline_dates.today_et()`, the same day the brew's freshness gate uses.
+  Before 06:00 ET yesterday's post still counts, because the first brew slot
+  (03:00 ET) has not had its chance.
+- **Acts on a missed day**: when no post exists for today, it runs
+  `gh workflow run morning_brew.yml --ref main` with the job's `GITHUB_TOKEN`
+  (`actions: write`; `workflow_dispatch` is exempt from the rule that
+  GITHUB_TOKEN events start no runs) and opens or comments on a
+  **"Morning Brew missed: YYYY-MM-DD"** issue (label `brew-missed`) that lists
+  the brew's latest runs. No `force`, so the dispatch is safe to repeat: the
+  freshness gate skips in seconds once today is published. The issue closes on
+  the next healthy check.
+- A stale or fallback day is not "missed" (it published, under today's date);
+  it still gets the `content-stale` alert, and the brew's own later slots retry.
+
+More watchdog slots do not help when the scheduler fires nothing at all, which is
+what happened on 2026-12-04. For that, the watchdog takes `workflow_dispatch`, and
+the layer-3 check below can start it with one API call.
 
 ---
 
@@ -131,6 +167,26 @@ print(f"ok — published {raw}")
 
 Wire the non-zero exit to whatever notifies you (email, Pushover, a Slack
 webhook). Stdlib only, no dependencies, same as the rest of this project.
+
+### Let it restart things, not just alert
+
+The same external job can also start the watchdog, which then dispatches the
+brew on a missed day. This is the one path that works when GitHub's scheduler
+creates no runs at all, as on 2026-12-04. It needs a fine-grained token scoped
+to this repository with **Actions: read and write**, stored only in the external
+runner:
+
+```
+curl -fsS -X POST \
+  -H "Authorization: Bearer $GH_DISPATCH_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/goodvibes413/boston-dans-hub/actions/workflows/content_watchdog.yml/dispatches \
+  -d '{"ref":"main"}'
+```
+
+Call it once or twice a day after 06:00 ET, for example at 07:15 and 10:15 ET.
+It is safe on a healthy day: the watchdog finds today published and closes any
+open alert.
 
 ### Recovery
 

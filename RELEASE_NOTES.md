@@ -16,6 +16,14 @@ last scheduled run of any workflow was the watchdog's at 20:05 UTC on 2026-12-03
 
 - **Late brew banner.** Today's Rant now says "Dan's running late, this is yesterday's
   brew." whenever the live post's `date` is older than today's Boston date.
+- **The watchdog is a backstop now.** It runs on five slots of its own (11:47, 13:47,
+  16:17, 19:17, 23:17 UTC; none of them the brew's, none on :00 or :30) instead of one
+  at 19:00, judges the post's `date` against today's Boston date instead of the UTC
+  day of `generated_at`, and on a missed day dispatches `morning_brew.yml` itself
+  (`GITHUB_TOKEN` with `actions: write`, no `force`) and opens a "Morning Brew missed"
+  issue. Before 06:00 ET yesterday's post still counts. Since more cron slots cannot
+  help when the scheduler fires nothing, `docs/MONITORING.md` now gives the external
+  monitor the one API call that starts the watchdog from outside GitHub.
 
 ---
 
