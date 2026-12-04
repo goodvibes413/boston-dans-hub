@@ -370,12 +370,20 @@ def _pulse_find_next(schedule: dict | None, team: str, as_of) -> dict | None:
     return None
 
 
-def _pulse_record(season: dict) -> str | None:
+def _pulse_record(season: dict, sport: str | None = None) -> str | None:
+    """The record shown on the scoreboard row.
+
+    NHL records are always W-L-OTL, with 0 when there are none. ESPN's summary
+    string for a hockey team leaves the OT losses off ("16-10" for a 16-10-1
+    Bruins team on 2026-12-02), so for the NHL the three numbers win over it.
+    """
     if not isinstance(season, dict) or season.get("status") != "regular_season":
         return None
+    w, l = season.get("wins"), season.get("losses")
+    if sport == "NHL" and w is not None and l is not None:
+        return f"{w}-{l}-{season.get('ot_losses') or 0}"
     if season.get("summary"):
         return str(season["summary"])
-    w, l = season.get("wins"), season.get("losses")
     if w is None or l is None:
         return None
     extra = season.get("ties") or season.get("ot_losses")
@@ -454,7 +462,7 @@ def build_team_pulse(rolling: dict | None, schedule: dict | None,
             "sport": sport,
             "phase": phase,
             "opener": opener,
-            "record": _pulse_record(season),
+            "record": _pulse_record(season, sport),
             "last": last,
             "next": nxt,
             "_rank": (priority, idx),

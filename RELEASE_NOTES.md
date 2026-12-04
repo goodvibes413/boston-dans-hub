@@ -56,6 +56,13 @@ NHL.com and CBS recaps and the published posts.
   Snap defined in the persona and the writer's key list. After the punch-up,
   `fix_trend_categories()` relabels any card whose category is outside its sport's set or
   contradicts a one-sided take, logs it and records it in `_trend_relabels`.
+- **Fix 6 (low): the Bruins' record dropped the overtime loss.** The scoreboard said
+  16-10; NHL.com had 16-10-1. ESPN's NHL summary is two-part ("16-10") and the stat is
+  `otLosses`, but the parser asked for `OTLosses` and then preferred the summary anyway.
+  `fetch_season_memory.parse_team_record()` now reads `otLosses` (falling back to games
+  played minus wins and losses) and writes a W-L-OTL summary with 0 when there are none;
+  `publish._pulse_record()` renders the NHL as W-L-OTL even from an older file. Tested
+  against a trimmed copy of the real 2026-12-03 ESPN payload.
 
 ---
 

@@ -4847,5 +4847,74 @@ class TestTrendCategoriesFitSportAndTake(unittest.TestCase):
         self.assertIn("keeps the draft's verdict on the player", generate_rant.PUNCH_UP_INSTRUCTION)
 
 
+class TestNhlRecordKeepsOvertimeLosses(unittest.TestCase):
+    """2026-12-02: the scoreboard said the Bruins were 16-10. NHL.com had 16-10-1.
+    ESPN's summary string is "16-10" and its stat is "otLosses"; the parser asked
+    for "OTLosses" and then preferred the summary anyway."""
+
+    ESPN = json.loads((FIXTURES / "espn_nhl_team_bruins_2026-12-03.json").read_text())
+
+    def test_fixture_is_the_shape_that_broke(self):
+        total = self.ESPN["team"]["record"]["items"][0]
+        self.assertEqual(total["summary"], "16-10")
+        names = {s["name"] for s in total["stats"]}
+        self.assertIn("otLosses", names)
+        self.assertNotIn("OTLosses", names)
+
+    def test_parser_renders_w_l_otl(self):
+        rec = fetch_season_memory.parse_team_record(self.ESPN, "hockey")
+        self.assertEqual(rec["summary"], "16-10-1")
+        self.assertEqual((rec["wins"], rec["losses"], rec["ot_losses"]), (16, 10, 1))
+        self.assertNotIn("ties", rec)
+
+    def test_zero_ot_losses_still_renders_three_numbers(self):
+        data = json.loads(json.dumps(self.ESPN))
+        for s in data["team"]["record"]["items"][0]["stats"]:
+            if s["name"] == "otLosses":
+                s["value"] = 0.0
+        self.assertEqual(fetch_season_memory.parse_team_record(data, "hockey")["summary"], "16-10-0")
+
+    def test_missing_stat_is_derived_from_games_played(self):
+        data = json.loads(json.dumps(self.ESPN))
+        total = data["team"]["record"]["items"][0]
+        total["stats"] = [s for s in total["stats"] if s["name"] != "otLosses"]
+        self.assertEqual(fetch_season_memory.parse_team_record(data, "hockey")["ot_losses"], 1)
+
+    def test_other_sports_keep_espns_summary(self):
+        data = json.loads(json.dumps(self.ESPN))
+        rec = fetch_season_memory.parse_team_record(data, "basketball")
+        self.assertEqual(rec["summary"], "16-10")
+        self.assertNotIn("ot_losses", rec)
+
+    def test_build_team_entry_carries_the_record(self):
+        orig = fetch_season_memory.fetch_json
+        fetch_season_memory.fetch_json = lambda url: self.ESPN
+        try:
+            entry = fetch_season_memory.build_team_entry(
+                "bruins", "hockey", "nhl", "1", datetime(2026, 12, 2, tzinfo=timezone.utc))
+        finally:
+            fetch_season_memory.fetch_json = orig
+        self.assertEqual(entry["status"], "regular_season")
+        self.assertEqual(entry["summary"], "16-10-1")
+        self.assertEqual(entry["ot_losses"], 1)
+
+    def test_scoreboard_renders_nhl_w_l_otl_even_from_an_old_summary(self):
+        # A season_current.json written before this fix: summary "16-10".
+        old = {"status": "regular_season", "wins": 16, "losses": 10, "summary": "16-10"}
+        self.assertEqual(publish._pulse_record(old, "NHL"), "16-10-0")
+        self.assertEqual(publish._pulse_record({**old, "ot_losses": 1}, "NHL"), "16-10-1")
+        self.assertEqual(publish._pulse_record({"status": "regular_season", "summary": "13-8",
+                                                "wins": 13, "losses": 8}, "NBA"), "13-8")
+
+    def test_team_pulse_row_uses_it(self):
+        pulse = publish.build_team_pulse(
+            {"days": []}, {"games": []},
+            {"bruins": {"status": "regular_season", "wins": 16, "losses": 10,
+                        "ot_losses": 1, "summary": "16-10"}},
+            date(2026, 12, 2))
+        row = next(t for t in pulse["teams"] if t["team"] == "bruins")
+        self.assertEqual(row["record"], "16-10-1")
+
+
 if __name__ == "__main__":
     unittest.main()

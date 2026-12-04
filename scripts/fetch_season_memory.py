@@ -455,7 +455,44 @@ def fetch_team_record(sport: str, league: str, team_id: str) -> dict:
     except RuntimeError as e:
         print(f"  [warn] fetch failed for {league}/{team_id}: {e}", file=sys.stderr)
         return {}
+    return parse_team_record(data, sport)
 
+
+# ESPN's name for the OT-loss stat. It was looked up as "OTLosses" here, which
+# ESPN does not send: the Bruins' 2026-12-03 payload has "otLosses" (lower-case
+# o, see tests/fixtures/espn_nhl_team_bruins_2026-12-03.json). The older
+# spellings stay as fallbacks in case the shape drifts back.
+OT_LOSS_KEYS = ("otLosses", "OTLosses", "overtimeLosses")
+
+
+def _hockey_ot_losses(stats: dict, wins: int | None, losses: int | None) -> int | None:
+    """OT losses from the named stat, else derived from games played or points."""
+    for key in OT_LOSS_KEYS:
+        if stats.get(key) is not None:
+            try:
+                return int(stats[key])
+            except (TypeError, ValueError):
+                pass
+    if wins is None or losses is None:
+        return None
+    try:
+        if stats.get("gamesPlayed") is not None:
+            return max(int(stats["gamesPlayed"]) - wins - losses, 0)
+        if stats.get("points") is not None:
+            return max(int(stats["points"]) - 2 * wins, 0)
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def parse_team_record(data: dict, sport: str) -> dict:
+    """The record fields out of an ESPN team-endpoint payload. Empty dict if absent.
+
+    For hockey the record is always W-L-OTL, with 0 when there are none. ESPN's
+    own "summary" for an NHL team is just "16-10" (2026-12-02: NHL.com had the
+    Bruins at 16-10-1), and that summary was going straight onto the scoreboard
+    and into SEASON_MEMORY, where Dan copies it.
+    """
     # ESPN nests the team object under data.team
     team = data.get("team", {}) or {}
     record = team.get("record", {}) or {}
@@ -486,7 +523,6 @@ def fetch_team_record(sport: str, league: str, team_id: str) -> dict:
         ("wins",            "wins"),
         ("losses",          "losses"),
         ("ties",            "ties"),
-        ("ot_losses",       "OTLosses"),
         ("win_pct",         "winPercent"),
         ("playoff_seed",    "playoffSeed"),
         ("games_behind",    "gamesBehind"),
@@ -507,6 +543,16 @@ def fetch_team_record(sport: str, league: str, team_id: str) -> dict:
                     pass
             else:
                 result[out_key] = val
+
+    if sport == "hockey":
+        # The NHL has had no ties since 2005; ESPN still sends "ties": 0, and a
+        # stray zero is how a record turns into "16-10-0" somewhere downstream.
+        result.pop("ties", None)
+        otl = _hockey_ot_losses(stats, result.get("wins"), result.get("losses"))
+        if otl is not None or "wins" in result:
+            result["ot_losses"] = otl or 0
+        if result.get("wins") is not None and result.get("losses") is not None:
+            result["summary"] = f"{result['wins']}-{result['losses']}-{result['ot_losses']}"
 
     # Conference/division position is useful color
     groups = team.get("groups", {}) or {}

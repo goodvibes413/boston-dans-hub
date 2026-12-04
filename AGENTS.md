@@ -735,6 +735,14 @@ all — which is correct-by-default in September, and a real gap from roughly
 Week 12 onward, when the Patriots are inside a 6-game stretch run and Dan has
 nothing to reason from. Wire it before December, not during it.
 
+**NHL records are always W-L-OTL.** ESPN's team `record.items[0].summary` for the Bruins
+is two-part ("16-10") and the overtime-loss stat is named `otLosses` (lower-case o; a
+trimmed real payload is in `tests/fixtures/espn_nhl_team_bruins_2026-12-03.json`).
+`parse_team_record()` reads `otLosses`, falls back to `gamesPlayed − W − L`, writes
+`ot_losses` (0 when there are none), drops ESPN's meaningless `ties: 0`, and rebuilds the
+summary as "16-10-1". `publish._pulse_record()` renders NHL as W-L-OTL even from an older
+`season_current.json`.
+
 `games_played` counts wins + losses + **ties**. The NFL has ties and the NHL has
 OT losses; dropping the third outcome undercounts games played, inflates
 `games_remaining`, and can hold the window shut in the exact week it should
