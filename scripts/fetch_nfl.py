@@ -38,6 +38,7 @@ from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from game_flow import nfl_game_flow
 from pipeline_dates import ET, as_of_date, target_game_date
 
 # ---------------------------------------------------------------------------
@@ -586,6 +587,13 @@ def fetch_boxscore() -> None:
         # Quarter scores come from the scoreboard competitors' linescores
         quarter_scores = parse_quarter_scores(competitors, pats_home)
         leaders        = parse_leaders(summary)
+        # quarter_scores are points scored IN each quarter. The running score,
+        # leads and ties come from the summary's scoringPlays (see game_flow.py).
+        try:
+            flow = nfl_game_flow(summary, PATRIOTS_ABBREV, len(quarter_scores) or None)
+        except Exception as e:  # a flow bug must never cost us the boxscore
+            print(f"  [WARN] game_flow failed: {e}")
+            flow = None
 
         loc = "home" if pats_home else "away"
         print(
@@ -607,6 +615,8 @@ def fetch_boxscore() -> None:
             "quarter_scores": quarter_scores,
             "leaders":        leaders,
         }
+        if flow:
+            result["game_flow"] = flow
         BOXSCORE_PATH.write_text(json.dumps(result, indent=2))
         print(f"  Saved boxscore to {BOXSCORE_PATH}")
 

@@ -1210,6 +1210,43 @@ def compute_games_today(schedule, today_iso: str | None = None) -> list[dict]:
     return today_games
 
 
+GAME_FLOW_TEAMS = ("bruins", "patriots")
+
+
+def compute_game_flows(rolling, today_iso: str | None = None) -> list[dict]:
+    """
+    Every played game in the rolling window that carries a `game_flow`, newest
+    first, hoisted into one block with the team, date, weekday and opponent.
+
+    The flow itself is built by fetch_nhl.py / fetch_nfl.py (see game_flow.py).
+    It already sits inside ROLLING_7DAY, beside `period_scores`, which are
+    per-period goal COUNTS that read like a running score. On 2026-12-02 the
+    model summed them wrong and wrote "clawed our way back to a tie" about a
+    game that was never tied in the third. Pulling the flow out under its own
+    heading is the same move as GAMES_TODAY: the fact was present, the
+    prominence was not.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    flows = []
+    for team_key in GAME_FLOW_TEAMS:
+        for game in _extract_team_games(rolling, team_key):
+            flow = game.get("game_flow")
+            gdate = str(game.get("game_date", ""))[:10]
+            if not isinstance(flow, dict) or not game.get("played") or gdate >= today_iso:
+                continue
+            entry = {"team": team_key, "game_date": gdate,
+                     "opponent": game.get("opponent", "")}
+            try:
+                entry["game_day_of_week"] = date.fromisoformat(gdate).strftime("%A")
+            except ValueError:
+                pass
+            entry["game_flow"] = flow
+            flows.append(entry)
+    flows.sort(key=lambda e: e["game_date"], reverse=True)
+    return flows
+
+
 def schedule_for_prompt(schedule) -> dict:
     """
     The copy of upcoming_schedule.json that a MODEL reads: Boston-time fields only.
@@ -1482,6 +1519,18 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         "ROLLING_7DAY:\n"
         f"{json.dumps(rolling, indent=2)}\n\n"
     )
+    game_flows = compute_game_flows(rolling, today_iso)
+    if game_flows:
+        message += (
+            "GAME_FLOW (worked out from every score in the game — the ONLY source "
+            "for comebacks, ties, leads, 'pulled away', 'never trailed' and similar. "
+            "Describe how a game unfolded ONLY as its `summary` states it. "
+            "`period_scores` / `quarter_scores` in ROLLING_7DAY are goals or points "
+            "scored IN each period, not the score; never add them up yourself. A team "
+            "with no entry here (the Celtics always) has no flow data: say who won "
+            "and by how much, and make no tie, lead or comeback claim):\n"
+            f"{json.dumps(game_flows, indent=2)}\n\n"
+        )
     if emotional_context:
         message += (
             "EMOTIONAL_CONTEXT (pre-computed mood signals — use these to calibrate "

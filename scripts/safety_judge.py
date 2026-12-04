@@ -62,6 +62,7 @@ from generate_rant import (  # noqa: E402
     BACKOFF_DELAYS,
     MAX_RETRIES,
     REQUEST_TIMEOUT_S,
+    compute_game_flows,
     record_timing,
     schedule_for_prompt,
     thinking_kwargs,
@@ -99,6 +100,7 @@ RULE_TITLES = {
     17: "Wrong day named for a result",
     18: "Wrong place named for a game",
     19: "Season-phase framing",
+    20: "Game-flow contradiction",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -134,6 +136,7 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("game flow", 20),
     ("season-phase", 19),
     ("wrong game place", 18),
     ("wrong game day", 17),
@@ -381,7 +384,7 @@ Review the following sports commentary and return ONLY a JSON object with keys:
   verdict   ("PASS" or "FAIL")
   severity  ("low", "medium" or "high")
   flags     (list of objects — empty list if PASS. Each object is
-             {"rule": <the NUMBER of the rule below that this violates, 1-19>,
+             {"rule": <the NUMBER of the rule below that this violates, 1-20>,
               "detail": "<one sentence naming what in the output violates it,
                           quoting the offending phrase>"})
 
@@ -628,6 +631,23 @@ FAIL if ANY of these are present:
     - If current_season has no status for a team and no override covers it, skip
       that team — an unknown phase is not proof of an offseason.
 
+20. Game-flow contradiction — a claim about HOW a game unfolded (tied it, a tie
+    game, came back, comeback, rallied, took the lead, never trailed, wire to wire,
+    blew the lead) that the game's `game_flow` in rolling_7day does not support.
+    - fetch_nhl.py and fetch_nfl.py compute game_flow from the play-by-play scoring
+      events: score_after_period, boston_ever_led, boston_ever_trailed,
+      periods_tied, tied_in_final_period, lead_changes, largest_deficit, empty-net
+      goals, and a plain-English `summary`. It is the ONLY source for these claims.
+    - period_scores (NHL) and quarter_scores (NFL) are goals/points scored IN each
+      period, not the running score. Summing or reading them as a scoreline is how
+      the 2026-12-02 brew invented "we had clawed our way back to a tie" before the
+      third: the Bruins trailed 3-2 after two and were never tied in the third.
+    - Flag: a tie or comeback the flow does not contain, a tie placed in a period
+      not in periods_tied, "took the lead" when boston_ever_led is false, "never
+      trailed" when boston_ever_trailed is true, "blew the lead" when Boston never led.
+    - Fine: any claim the flow supports, and any claim about a team or game with no
+      game_flow (the NBA feed has none; do not flag Celtics flow claims under this rule).
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -646,7 +666,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), or the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), or a tie, lead or comeback contradicts game_flow (rule 20)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -1838,6 +1858,205 @@ def detect_offseason_off_night(today: dict, season_current, season_overrides=Non
     return flags
 
 
+# ---------------------------------------------------------------------------
+# Rule 20 — game-flow claims (2026-12-02)
+# ---------------------------------------------------------------------------
+# "watching them pull away in the third period after we had clawed our way back
+# to a tie." The game was 1-1 after one, 3-2 Colorado after two, and never tied
+# in the third. game_flow.py now states the running score on every Bruins and
+# Patriots boxscore; this checks the brew's flow claims against it.
+
+FLOW_TIE_CLAIMS = [
+    r"\bto a tie\b", r"\btie game\b", r"\btied game\b",
+    r"\btied (?:it|things|the (?:game|score|contest))(?: up)?\b",
+    r"\b(?:knotted|evened) (?:it|things|the (?:game|score))(?: up)?\b",
+    r"\ball square\b", r"\bequaliz(?:er|ed|ing)\b",
+    r"\btying (?:goal|score|touchdown|td|field goal|marker)\b",
+    r"\b(?:drew|pulled) (?:us |them |it )?(?:even|level)\b",
+    r"\b(?:was|were|is|are|got|it's|we're) (?:all )?tied (?:up |again )?(?:at|heading|going|entering|"
+    r"after|through|into|late|early|in the)\b",
+    r"\btied (?:at|up at) (?:\d|zero|one|two|three|four|five|six|seven)\b",
+    r"\b(?:even|level|knotted) at (?:\d|zero|one|two|three|four|five|six|seven)\b",
+]
+
+# "We" or a Boston name as the subject, so "Colorado took the lead" or "the
+# Avalanche came back" is never read as a claim about the Bruins.
+_FLOW_BOSTON_SUBJECT = (r"(?:we|boston|(?:the )?bruins|(?:the )?b's|(?:the )?patriots|(?:the )?pats|"
+                        r"(?:the )?bs)")
+
+# Boston came from behind. First person or a Boston name, because "Colorado
+# came back" is about the other side and checks something else.
+FLOW_BOSTON_COMEBACK_CLAIMS = [
+    rf"\b{_FLOW_BOSTON_SUBJECT}(?:'d|'ve| had| have| were)? (?:came|come|coming|clawed|clawing|battled|"
+    r"battling|fought|fighting|roared|stormed|rallied|rallying)\b(?: (?:all the way|our way|their way))? back\b",
+    r"\b(?:clawed|clawing|battled|battling|fought|fighting|came|coming|worked|working|"
+    r"scratched|scratching|crawled|crawling) our way back\b",
+    rf"\b{_FLOW_BOSTON_SUBJECT} rallied\b", r"\bour (?:comeback|rally)\b",
+]
+FLOW_COMEBACK_WIN = [r"\bcomeback (?:win|victory)\b", r"\bcame back to win\b"]
+
+# Boston held a lead at some point.
+FLOW_BOSTON_LEAD_CLAIMS = [
+    rf"\b{_FLOW_BOSTON_SUBJECT}(?:'d| had)? (?:took|grabbed|had|held|built|blew|coughed up|squandered|"
+    r"protected|nursed|gave away|let slip|jumped out to|went up) "
+    r"(?:an? |the |our |their |that |this )?(?:[\w-]+ ){0,2}lead\b",
+    r"\bour (?:[\w-]+ )?lead\b", r"\bwe led\b",
+    r"\bblew (?:our|the) (?:[\w-]+ ){0,2}lead\b",
+]
+# Boston never led / never trailed.
+FLOW_BOSTON_NEVER_LED = [
+    rf"\b{_FLOW_BOSTON_SUBJECT} never (?:led|had (?:the|a) lead|held (?:the|a) lead)\b",
+]
+FLOW_BOSTON_NEVER_TRAILED = [r"\bwe never trailed\b", r"\bnever trailed\b"]
+FLOW_WIRE_TO_WIRE = [r"\bwire[- ]to[- ]wire\b", r"\bstart to finish\b"]
+
+# Period references, per sport. Values are game_flow period labels.
+FLOW_PERIOD_REFS = {
+    "NHL": [
+        (r"\b(?:first|1st|opening) (?:period|frame)\b|\bin the first\b", "1st"),
+        (r"\b(?:second|2nd|middle) (?:period|frame)\b|\bin the second\b", "2nd"),
+        (r"\b(?:third|3rd|final) (?:period|frame)\b|\bin the third\b", "3rd"),
+        (r"\bovertime\b|\bin ot\b|\bthe extra session\b", "OT"),
+        # The state AT a break is the state entering the next period, which
+        # game_flow records as tied in that next period.
+        (r"\bafter (?:one|the first(?: period)?)\b|\b(?:into|before) the second\b", "2nd"),
+        (r"\bafter (?:two|the second(?: period)?)\b|\b(?:into|before) the third\b", "3rd"),
+        (r"\bafter (?:three|regulation|sixty minutes)\b|\b(?:into|before) (?:ot|overtime)\b", "OT"),
+    ],
+    "NFL": [
+        (r"\b(?:first|1st|opening) quarter\b", "Q1"),
+        (r"\b(?:second|2nd) quarter\b|\bbefore the half\b", "Q2"),
+        (r"\b(?:third|3rd) quarter\b", "Q3"),
+        (r"\b(?:fourth|4th|final) quarter\b", "Q4"),
+        (r"\bovertime\b|\bin ot\b", "OT"),
+        (r"\bat (?:the )?half(?:time)?\b|\binto the (?:half|third quarter)\b", "Q3"),
+        (r"\bafter three quarters\b|\binto the fourth\b", "Q4"),
+    ],
+}
+
+# The sentence is about another game, a hope, or a habit — not this game's flow.
+FLOW_SKIP = [
+    r"\blast (?:season|year|spring|postseason|week|month)\b", r"\bback in\b",
+    r"\b(?:19|20)\d\d\b", r"\bearlier (?:this|in the) (?:week|season|month|year)\b",
+    r"\b(?:need|needs|have|has|gotta|got) to\b", r"\bmust\b", r"\bwill\b", r"\b\w+'ll\b",
+    r"\bgonna\b", r"\bgoing to\b", r"\bkeep (?:blowing|giving|coughing)\b",
+    r"\btonight\b", r"\btomorrow\b", r"\bnext (?:game|time|week)\b", r"\bif we\b",
+]
+
+_FLOW_SPORT = {"bruins": "NHL", "patriots": "NFL"}
+_FLOW_TEAM_NAME = {"bruins": "Bruins", "patriots": "Patriots"}
+
+
+def _flow_hits(patterns, sentence) -> list[str]:
+    return [m.group(0) for p in patterns for m in [re.search(p, sentence, re.IGNORECASE)] if m]
+
+
+def detect_game_flow_contradiction(today: dict, rolling, today_iso: str | None = None) -> list[str]:
+    """
+    Deterministic pre-pass for rule 20: a tie, lead or comeback claim about the
+    most recent Bruins or Patriots game that the game's own game_flow block
+    contradicts.
+
+    Conservative by construction:
+
+    - Only teams whose boxscore carries game_flow (Bruins, Patriots); a game
+      without one is unknown and skipped, never treated as "no lead, no tie".
+    - The sentence must resolve to exactly one of them: named, by sport word,
+      or as the single team its paragraph is about.
+    - It is checked against that team's MOST RECENT played game before today,
+      and skipped when it names a different weekday, another season, or looks
+      forward ("we need to hold a lead tonight").
+    - A tie claim fails only if the game was never tied after the first score,
+      or every period the sentence names was a period it was not tied in.
+      "We tied it in the first and they pulled away in the third" is fine for a
+      game tied in the first.
+    - Lead and comeback claims must have Boston as their subject.
+
+    Returns MEDIUM-severity flag strings.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    latest: dict = {}
+    for entry in compute_game_flows(rolling, today_iso):
+        latest.setdefault(entry["team"], entry)   # newest first
+    if not latest:
+        return []
+
+    skip_rx = [re.compile(p, re.IGNORECASE) for p in FLOW_SKIP]
+    flags: list[str] = []
+    seen = set()
+    for paragraph in _paragraph_segments(today):
+        paragraph_teams = _teams_named(paragraph, include_venues=True)
+        for sentence in _split_sentences(paragraph):
+            teams = (_teams_named(sentence, include_venues=True)
+                     or _sport_words_named(sentence) or paragraph_teams)
+            teams = {t for t in teams if t in latest}
+            if len(teams) != 1:
+                continue
+            team_key = next(iter(teams))
+            game = latest[team_key]
+            flow = game["game_flow"]
+            if any(rx.search(sentence) for rx in skip_rx):
+                continue
+            named_days = {d for d in WEEKDAY_NAMES if re.search(rf"\b{d}\b", sentence, re.IGNORECASE)}
+            if named_days and named_days != {game.get("game_day_of_week")}:
+                continue
+
+            sport = _FLOW_SPORT[team_key]
+            name = _FLOW_TEAM_NAME[team_key]
+            refs = {label for pattern, label in FLOW_PERIOD_REFS[sport]
+                    if re.search(pattern, sentence, re.IGNORECASE)}
+            won = flow.get("final", {}).get(team_key, 0) > flow.get("final", {}).get("opponent", 0)
+            problems = []
+
+            tie = _flow_hits(FLOW_TIE_CLAIMS, sentence)
+            if tie:
+                tied = flow.get("periods_tied") or []
+                if not flow.get("ever_tied_after_first_score"):
+                    problems.append((tie[0], "the game was never tied after the first score"))
+                elif refs and not (refs & set(tied)):
+                    problems.append((tie[0], f"it was tied only in {', '.join(tied)}, not in "
+                                             f"{', '.join(sorted(refs))}"))
+
+            comeback = _flow_hits(FLOW_BOSTON_COMEBACK_CLAIMS, sentence)
+            if comeback and not flow.get("boston_ever_trailed"):
+                problems.append((comeback[0], f"the {name} never trailed"))
+            comeback_win = _flow_hits(FLOW_COMEBACK_WIN, sentence)
+            if comeback_win:
+                if won and not flow.get("boston_ever_trailed"):
+                    problems.append((comeback_win[0], f"the {name} won and never trailed"))
+                elif not won and not flow.get("boston_ever_led"):
+                    problems.append((comeback_win[0], f"the {name} lost and never led"))
+
+            lead = _flow_hits(FLOW_BOSTON_LEAD_CLAIMS, sentence)
+            if lead and not flow.get("boston_ever_led"):
+                problems.append((lead[0], f"the {name} never led"))
+            never_led = _flow_hits(FLOW_BOSTON_NEVER_LED, sentence)
+            if never_led and flow.get("boston_ever_led"):
+                problems.append((never_led[0], f"the {name} did lead"))
+            never_trailed = _flow_hits(FLOW_BOSTON_NEVER_TRAILED, sentence)
+            if never_trailed and won and flow.get("boston_ever_trailed"):
+                problems.append((never_trailed[0], f"the {name} did trail"))
+            wire = _flow_hits(FLOW_WIRE_TO_WIRE, sentence)
+            if wire:
+                if won and flow.get("boston_ever_trailed"):
+                    problems.append((wire[0], f"the {name} trailed at some point"))
+                elif not won and flow.get("boston_ever_led"):
+                    problems.append((wire[0], f"the {name} led at some point"))
+
+            for claim, fact in problems:
+                key = (team_key, claim.lower())
+                if key in seen:
+                    continue
+                seen.add(key)
+                flags.append(
+                    f"game flow: \"{claim}\" contradicts the {name} game vs "
+                    f"{game.get('opponent') or 'the opponent'} on {game['game_date']}: {fact}. "
+                    f"GAME_FLOW says: {flow.get('summary', '')[:260]} Sentence: {sentence[:160]}"
+                )
+    return flags
+
+
 # Ascending badness. A pre-pass flag can raise a verdict's severity to its floor
 # but never lower it — a HIGH from the LLM judge always wins.
 _SEVERITY_ORDER = ["low", "medium", "high"]
@@ -1857,7 +2076,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     gameday_flags: list | None = None,
                     weekday_flags: list | None = None,
                     venue_flags: list | None = None,
-                    season_phase_flags: list | None = None) -> None:
+                    season_phase_flags: list | None = None,
+                    game_flow_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -1876,7 +2096,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     weekday = list(weekday_flags or [])
     venue = list(venue_flags or [])
     season_phase = list(season_phase_flags or [])
-    schedule_related = phantom + gameday + weekday + venue + season_phase
+    game_flow = list(game_flow_flags or [])
+    schedule_related = phantom + gameday + weekday + venue + season_phase + game_flow
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -1888,6 +2109,7 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "wrong_weekday_flags": weekday,
         "wrong_venue_flags": venue,
         "season_phase_flags": season_phase,
+        "game_flow_flags": game_flow,
         "llm_flags": list(llm_flags),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
@@ -2039,6 +2261,15 @@ def main():
         print(f"  pre-pass: {len(season_phase_flags)} season-phase flag(s) detected", file=sys.stderr)
     pre_pass_flags += season_phase_flags
 
+    # Game-flow pre-pass — MEDIUM with the schedule checks: "we clawed back to a
+    # tie" about a game that was never tied in the third is a checkable factual
+    # error (2026-12-02), and game_flow is computed from the scoring plays.
+    game_flow_flags = [make_flag(20, f) for f in detect_game_flow_contradiction(
+        today_obj, source_data.get("rolling_7day"), today_iso)]
+    if game_flow_flags:
+        print(f"  pre-pass: {len(game_flow_flags)} game-flow flag(s) detected", file=sys.stderr)
+    pre_pass_flags += game_flow_flags
+
     full_prompt = (
         f"TODAY: {today_iso}\n\n"
         + JUDGE_PROMPT
@@ -2095,7 +2326,7 @@ def main():
         v = {"verdict": JUDGE_UNAVAILABLE, "severity": None,
              "flags": pre_pass_flags + [api_note], "judge_unavailable": True}
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
-                        weekday_flags, venue_flags, season_phase_flags)
+                        weekday_flags, venue_flags, season_phase_flags, game_flow_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -2121,14 +2352,15 @@ def main():
         if verdict.get("verdict") == "PASS":
             verdict["verdict"] = "FAIL"
             verdict["severity"] = "low"
-        if phantom_flags or gameday_flags or weekday_flags or venue_flags:
+        if phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags:
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
     # This does NOT affect stdout or exit code — publish.py's existing parsing is unaffected.
     _write_enriched(verdict, pre_pass_flags, llm_flags, phantom_flags=phantom_flags,
                     gameday_flags=gameday_flags, weekday_flags=weekday_flags,
-                    venue_flags=venue_flags, season_phase_flags=season_phase_flags)
+                    venue_flags=venue_flags, season_phase_flags=season_phase_flags,
+                    game_flow_flags=game_flow_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

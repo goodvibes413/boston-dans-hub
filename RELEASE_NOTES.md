@@ -30,6 +30,16 @@ NHL.com and CBS recaps and the published posts.
   list drop any game that is final or started before the run
   (`pipeline_dates.is_upcoming_game()`); a date-only (TBD) game is anchored at midnight
   ET instead of UTC, which had shifted it to the previous day.
+- **Fix 3 (medium): invented game flow in recaps.** The 2026-12-02 brew said the Bruins
+  "clawed our way back to a tie" before Colorado pulled away in the third. Real flow:
+  1-1 after one, 3-2 Colorado after two, never tied in the third, then two empty-netters.
+  The model only had per-period goal counts. New `scripts/game_flow.py` builds a
+  `game_flow` block from NHL `goals` and ESPN NFL `scoringPlays` (score after each
+  period, ever led or trailed, periods tied, tied in the final period, largest deficit,
+  empty-net goals, a plain `summary`); `fetch_nhl.py` / `fetch_nfl.py` attach it,
+  `generate_rant.py` hoists it into a `GAME_FLOW` block, and judge **rule 20**
+  (`detect_game_flow_contradiction`, MEDIUM) flags tie, comeback and lead claims it
+  rules out. ESPN's NBA feed has no running score, so the Celtics get no flow.
 
 ---
 

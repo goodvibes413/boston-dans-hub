@@ -34,6 +34,7 @@ Boston Dan's Hub is a public-facing static website featuring an AI-generated Bos
 │   ├── index.html    # the site itself (app.js, style.css alongside)
 │   └── *.md          # internal docs (QUALITY_ROADMAP.md, MONITORING.md)
 ├── tests/            # stdlib unittest suite (test_pipeline.py)
+│   └── fixtures/     # trimmed REAL API payloads (ESPN, NHL) that broke something
 ├── memory/           # Claude Code memory layer (see Memory Layer below)
 ├── .github/
 │   └── workflows/    # GitHub Actions (morning_brew.yml, tests.yml, model_health.yml)
@@ -202,6 +203,7 @@ On any fetch failure: write an empty-but-valid JSON so downstream scripts don't 
 | `scripts/fetch_news.py` | ✅ Done | `latest_news.json` (merged, most-recent-first) |
 | `scripts/fetch_season_memory.py` | ✅ Done | `season_current.json` (current records/seeds/status from ESPN, plus the stretch-run `playoff_race` block from MLB StatsAPI) |
 | `scripts/generate_rant.py` | ✅ Done | `raw_dan_output.json` (loads persona from `prompts/boston_dan_system.txt`) |
+| `scripts/game_flow.py` | ✅ Done | Library, no output file. Builds the `game_flow` block (running score, leads, ties, empty-netters) from NHL `goals` / ESPN NFL `scoringPlays`; called by `fetch_nhl.py` and `fetch_nfl.py` |
 | `scripts/us_holidays.py` | ✅ Done | Library, no output file. Computes the HOLIDAY block (today/yesterday/tomorrow, tone, `data/holiday_traditions.json` flavor, `historical_facts.holiday_games`) that `generate_rant.py` injects |
 | `scripts/eval_voice.py` | ✅ Done | `evals/runs/{label}_{N}.json` (manual eyeball harness) |
 | `scripts/safety_judge.py` | ✅ Done | PASS/FAIL + severity verdict (gemini-3.1-flash-lite) |
@@ -569,7 +571,32 @@ Every boxscore output includes a `"season_type"` field:
 - `"offseason"` — No games
 - `"unknown"` — Unable to classify (should be rare)
 
-### `data/rolling_7day.json`
+**`game_flow` (Bruins and Patriots boxscores only).** `period_scores` (NHL) and
+`quarter_scores` (NFL) are goals/points scored IN each period, not the running score,
+and on 2026-12-02 the model summed them into "we clawed our way back to a tie" about a
+game that was never tied in the third. `scripts/game_flow.py` works the running score out
+from every scoring play and `fetch_nhl.py` / `fetch_nfl.py` attach it:
+```json
+"game_flow": {
+  "score_after_period": [{"period": 1, "label": "1st", "bruins": 1, "opponent": 1}, ...],
+  "final": {"bruins": 3, "opponent": 6}, "decided_in": "regulation",
+  "first_score_by": "opponent", "boston_ever_led": false, "boston_ever_trailed": true,
+  "ever_tied_after_first_score": true, "periods_tied": ["1st", "2nd"],
+  "tied_in_final_period": false, "lead_changes": 0,
+  "largest_boston_lead": 0, "largest_deficit": 3,
+  "empty_net_goals": {"bruins": 0, "opponent": 2},          // NHL only
+  "score_without_empty_net_goals": {"bruins": 3, "opponent": 4},  // NHL only
+  "summary": "Score after each period: 1st 1-1; 2nd Avalanche 3-2; 3rd Avalanche 6-3. ..."
+}
+```
+A period counts as "tied" if the score was level at any point in it, including entering
+it level. A shootout is never a tied period. The key is **absent** (never empty) when the
+data has a gap. ESPN's NBA summary has no running score per play, so the Celtics get no
+`game_flow`, and every reader treats "no flow" as unknown, never as "no lead, no tie".
+`generate_rant.compute_game_flows()` hoists the flows into a `GAME_FLOW` block in the
+prompt; the judge's rule 20 checks the brew against them.
+
+
 ```json
 {
   "days": [
@@ -920,7 +947,9 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
     "gameday_check": "pass",    // "pass" | "fail" — detect_gameday_omission (rule 16)
     "weekday_check": "pass",    // "pass" | "fail" — detect_wrong_game_weekday (rule 17)
     "venue_check": "pass",      // "pass" | "fail" — detect_venue_contradiction (rule 18)
-    "flagged_phrases": []       // every deterministic pre-pass flag, all five checks merged
+    "season_phase_check": "pass", // detect_offseason_off_night (rule 19)
+    "game_flow_check": "pass",  // detect_game_flow_contradiction (rule 20)
+    "flagged_phrases": []       // every deterministic pre-pass flag, all checks merged
   },
   "attempts": [
     {
@@ -928,7 +957,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
       "verdict": "PASS",
       "severity": null,
       "flags": [],              // merged flags from LLM judge + pre-pass.
-                                // Each is {"rule": <1-18, 0 = unclassified>, "detail": "..."}.
+                                // Each is {"rule": <1-20, 0 = unclassified>, "detail": "..."}.
                                 // Files written before 2026-09-11 hold plain strings;
                                 // every reader goes through safety_judge.flag_rule()/
                                 // flag_text(), which accept both shapes.
@@ -1125,7 +1154,7 @@ The safety judge (`safety_judge.py`) audits both `morning_brew` and `news_digest
 `{"rule": <number>, "detail": "<one sentence>"}`, enforced by `JUDGE_RESPONSE_SCHEMA`,
 and the deterministic pre-passes attach their own rule number at the source (repetition →
 10, coverage window → 12, phantom game → 15, game-day omission → 16, wrong game day
-→ 17, wrong game place → 18). Nothing downstream guesses the rule by
+→ 17, wrong game place → 18, season phase → 19, game flow → 20). Nothing downstream guesses the rule by
 substring-matching prose any more — that is what let a mislabelled flag corrupt the evals
 dashboard, the 5-day aggregate and the correction prompt at once. Read flags through
 `flag_rule()` / `flag_text()` / `flag_line()`; they also accept the plain-string flags in
@@ -1189,6 +1218,16 @@ baseball, first pitch → Red Sox) is consulted before paragraph inheritance, so
 the TV at eight for the hockey game" in a Celtics paragraph is checked against the Bruins
 schedule.
 
+**Rule 20: how a game unfolded is data.** Ties, leads, comebacks, "never trailed",
+"blew the lead" are claims about the running score, which only `game_flow` holds (see
+Boxscore Schemas). `detect_game_flow_contradiction()` (MEDIUM) checks each sentence
+about the Bruins or the Patriots against that team's latest flow. A tie claim fails if
+the game was never tied, or if every period the sentence names ("in the third", "after
+two", "into the third") is outside `periods_tied`. Lead, comeback and never-led claims
+need "we" or a Boston name as the subject, so "Colorado took the lead" is never read as
+a Bruins claim. Forward-looking, modal and other-season sentences are skipped. Across all
+252 published posts, a flow built to fail every claim matched two sentences.
+
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;
 `generate_rant.annotate_rolling_weekdays()` writes `game_day_of_week` beside every
@@ -1201,7 +1240,7 @@ reads, add its weekday next to it.
 
 **Severity logic:**
 - `low` → borderline phrase; retry once with tighter prompt
-- `medium` → factual/coverage error (rules 11–15); regenerates, and publishes with a `_quality_warning` if no attempt clears
+- `medium` → factual/coverage error (rules 11–18, 20); regenerates, and publishes with a `_quality_warning` if no attempt clears
 - `high` → clear violation; immediate fallback, no retry
 
 ---

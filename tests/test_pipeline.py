@@ -3926,7 +3926,7 @@ class TestSeasonPhaseFraming(unittest.TestCase):
     def test_rule_19_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[19], "Season-phase framing")
         self.assertIn("\n19. Season-phase framing", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-19", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-20", safety_judge.JUDGE_PROMPT)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("season_phase_check === 'fail') status[19]", html)
         self.assertIn('"season_phase_check"', (REPO / "scripts" / "publish.py").read_text())
@@ -4353,6 +4353,240 @@ class TestUpcomingDropsGamesThatAlreadyHappened(unittest.TestCase):
             "patriots", {"sport": "NFL", "name": "New England Patriots"})
         self.assertEqual((out["date"], out["day_of_week"], out["time_et"]),
                          ("2026-12-05", "Saturday", "TBD"))
+
+
+FIXTURES = REPO / "tests" / "fixtures"
+
+import game_flow  # noqa: E402
+
+NHL_DEC1 = json.loads((FIXTURES / "nhl_score_2026-12-01_col_at_bos.json").read_text())["games"][0]
+NFL_NOV29 = json.loads((FIXTURES / "espn_nfl_summary_2026-11-29_ne_at_lac.json").read_text())
+
+
+def _flow_rolling(bruins_flow=None, patriots_flow=None):
+    """rolling_7day as update_store builds it, with the fetchers' flat boxscores."""
+    days = [{"date": "2026-11-30", "patriots": {"boxscore": {
+        "game_date": "2026-11-29", "played": True, "home": False,
+        "opponent": "Los Angeles Chargers", "patriots_score": 35, "opponent_score": 10,
+        **({"game_flow": patriots_flow} if patriots_flow else {})}}},
+            {"date": "2026-12-02", "bruins": {"boxscore": {
+        "game_date": "2026-12-01", "played": True, "home": True,
+        "opponent": "Colorado Avalanche", "bruins_score": 3, "opponent_score": 6,
+        "period_scores": {"1": {"bruins": 1, "opponent": 1}, "2": {"bruins": 1, "opponent": 2},
+                          "3": {"bruins": 1, "opponent": 3}},
+        **({"game_flow": bruins_flow} if bruins_flow else {})}}}]
+    return {"days": days}
+
+
+class TestGameFlowFromScoringPlays(unittest.TestCase):
+    """2026-12-02: the brew said the Bruins "clawed our way back to a tie" before
+    Colorado "pulled away in the third". NHL.com: 1-1 after one, 3-2 Colorado after
+    two, never tied in the third, 6-3 only after two empty-net goals. The model had
+    per-period goal counts and summed them into a story."""
+
+    def test_avalanche_game_states_what_really_happened(self):
+        flow = game_flow.nhl_game_flow(NHL_DEC1)
+        self.assertEqual(
+            [(p["label"], p["bruins"], p["opponent"]) for p in flow["score_after_period"]],
+            [("1st", 1, 1), ("2nd", 2, 3), ("3rd", 3, 6)])
+        self.assertEqual(flow["final"], {"bruins": 3, "opponent": 6})
+        self.assertFalse(flow["boston_ever_led"])
+        self.assertTrue(flow["boston_ever_trailed"])
+        self.assertEqual(flow["periods_tied"], ["1st", "2nd"])
+        self.assertFalse(flow["tied_in_final_period"])
+        self.assertEqual(flow["largest_deficit"], 3)
+        self.assertEqual(flow["empty_net_goals"], {"bruins": 0, "opponent": 2})
+        self.assertEqual(flow["score_without_empty_net_goals"], {"bruins": 3, "opponent": 4})
+        self.assertEqual(flow["decided_in"], "regulation")
+        self.assertIn("The Bruins never led.", flow["summary"])
+        self.assertIn("was NOT tied at any point in the 3rd period", flow["summary"])
+        self.assertIn("2 empty-net goals", flow["summary"])
+        self.assertNotIn("—", flow["summary"])  # it reaches Dan's prompt verbatim
+
+    def test_patriots_chargers_game(self):
+        flow = game_flow.nfl_game_flow(NFL_NOV29, "NE")
+        self.assertEqual(
+            [(p["label"], p["patriots"], p["opponent"]) for p in flow["score_after_period"]],
+            [("Q1", 0, 7), ("Q2", 21, 7), ("Q3", 28, 10), ("Q4", 35, 10)])
+        self.assertTrue(flow["boston_ever_led"])
+        self.assertTrue(flow["boston_ever_trailed"])
+        self.assertEqual(flow["periods_tied"], ["Q2"])
+        self.assertEqual(flow["lead_changes"], 1)
+        self.assertEqual(flow["largest_deficit"], 7)
+        self.assertEqual(flow["largest_boston_lead"], 25)
+        self.assertNotIn("empty_net_goals", flow)
+
+    def _events(self, *running):
+        return [{"period": p, "boston": b, "opponent": o, "empty_net": False}
+                for p, b, o in running]
+
+    def test_a_tie_carried_into_overtime_is_tied_in_the_final_period(self):
+        flow = game_flow.build_game_flow(
+            self._events((1, 0, 1), (3, 1, 1), (4, 2, 1)),
+            team_key="bruins", team_name="Bruins", opponent_name="Rangers",
+            periods_played=4, period_labels=game_flow.NHL_PERIOD_LABELS, sport="NHL",
+            final_boston=2, final_opponent=1, decided_in="overtime", track_empty_net=True)
+        self.assertEqual(flow["periods_tied"], ["3rd", "OT"])
+        self.assertTrue(flow["tied_in_final_period"])
+        self.assertTrue(flow["boston_ever_led"])
+        self.assertEqual(flow["decided_in"], "overtime")
+
+    def test_a_shootout_never_counts_as_a_tied_period(self):
+        game = {"homeTeam": {"abbrev": "BOS", "score": 3, "commonName": {"default": "Bruins"}},
+                "awayTeam": {"abbrev": "TOR", "score": 2, "commonName": {"default": "Maple Leafs"}},
+                "periodDescriptor": {"number": 5, "periodType": "SO"},
+                "goals": [{"period": 1, "timeInPeriod": "05:00", "teamAbbrev": "TOR"},
+                          {"period": 2, "timeInPeriod": "05:00", "teamAbbrev": "BOS"},
+                          {"period": 3, "timeInPeriod": "05:00", "teamAbbrev": "BOS"},
+                          {"period": 3, "timeInPeriod": "15:00", "teamAbbrev": "TOR"},
+                          {"period": 5, "timeInPeriod": "00:00", "teamAbbrev": "BOS"}]}
+        flow = game_flow.nhl_game_flow(game)
+        self.assertEqual(flow["decided_in"], "shootout")
+        self.assertNotIn("SO", flow["periods_tied"])
+        self.assertIn("OT", flow["periods_tied"])
+
+    def test_missing_or_broken_input_gives_no_flow(self):
+        self.assertIsNone(game_flow.nhl_game_flow(None))
+        self.assertIsNone(game_flow.nfl_game_flow({}))
+        broken = json.loads(json.dumps(NFL_NOV29))
+        del broken["scoringPlays"][1]["homeScore"]
+        self.assertIsNone(game_flow.nfl_game_flow(broken))
+
+    def test_fetch_nhl_writes_game_flow_into_the_boxscore(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "bruins_boxscore.json"
+            calls = {"n": 0}
+
+            def fake_fetch(url):
+                calls["n"] += 1
+                return {"games": [NHL_DEC1]} if "/score/" in url else {}
+            with mock.patch.object(fetch_nhl, "fetch_json", fake_fetch), \
+                    mock.patch.object(fetch_nhl, "BOXSCORE_PATH", out), \
+                    mock.patch.object(fetch_nhl, "target_game_iso", lambda: "2026-12-01"):
+                fetch_nhl.fetch_boxscore()
+            box = json.loads(out.read_text())
+        self.assertNotIn("error", box)
+        self.assertEqual(box["game_flow"]["periods_tied"], ["1st", "2nd"])
+        self.assertIn("period_scores", box)  # unchanged, still there for the widget
+
+
+class TestGameFlowReachesTheWriter(unittest.TestCase):
+
+    def test_flows_are_hoisted_newest_first(self):
+        rolling = _flow_rolling(game_flow.nhl_game_flow(NHL_DEC1),
+                                game_flow.nfl_game_flow(NFL_NOV29))
+        flows = generate_rant.compute_game_flows(rolling, "2026-12-02")
+        self.assertEqual([(f["team"], f["game_date"]) for f in flows],
+                         [("bruins", "2026-12-01"), ("patriots", "2026-11-29")])
+        self.assertEqual(flows[0]["game_day_of_week"], "Tuesday")
+        self.assertEqual(flows[0]["opponent"], "Colorado Avalanche")
+
+    def test_a_game_on_or_after_today_is_not_a_flow(self):
+        rolling = _flow_rolling(game_flow.nhl_game_flow(NHL_DEC1))
+        self.assertEqual(generate_rant.compute_game_flows(rolling, "2026-12-01"), [])
+
+    def test_prompt_carries_the_block_and_the_instruction(self):
+        rolling = _flow_rolling(game_flow.nhl_game_flow(NHL_DEC1))
+        message = generate_rant.build_user_message(rolling, [], [], {}, today_iso="2026-12-02")
+        block = message.split("GAME_FLOW (")[1].split("\n\n")[0]
+        self.assertIn("ONLY source", block)
+        self.assertIn("never add them up", block)
+        self.assertIn("was NOT tied at any point in the 3rd period", block)
+
+    def test_no_flow_no_block(self):
+        message = generate_rant.build_user_message(_flow_rolling(), [], [], {},
+                                                   today_iso="2026-12-02")
+        self.assertNotIn("GAME_FLOW (", message)
+
+    def test_persona_prompt_explains_it(self):
+        prompt = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        section = prompt.split("How The Game Unfolded Is Data:")[1].split("Trend Watch:")[0]
+        self.assertIn("GAME_FLOW", section)
+        self.assertNotIn("—", section)
+
+
+class TestGameFlowContradiction(unittest.TestCase):
+    """Rule 20, the deterministic half of the 2026-12-02 fix."""
+
+    DEC2_SENTENCE = ("The Bruins just couldn't handle the Avalanche, giving up six goals and "
+                     "watching them pull away in the third period after we had clawed our way "
+                     "back to a tie.")
+
+    def setUp(self):
+        self.rolling = _flow_rolling(game_flow.nhl_game_flow(NHL_DEC1),
+                                     game_flow.nfl_game_flow(NFL_NOV29))
+
+    def _detect(self, *paragraphs, rolling=None):
+        return safety_judge.detect_game_flow_contradiction(
+            {"headline": "", "morning_brew": list(paragraphs)},
+            self.rolling if rolling is None else rolling, "2026-12-02")
+
+    def test_the_published_sentence_is_flagged(self):
+        flags = self._detect(self.DEC2_SENTENCE)
+        self.assertEqual(len(flags), 1)
+        self.assertIn('"to a tie"', flags[0])
+        self.assertIn("not in 3rd", flags[0])
+        self.assertIn("Colorado Avalanche", flags[0])
+        self.assertIn("GAME_FLOW says:", flags[0])
+
+    def test_claims_the_flow_rules_out(self):
+        for text in ("The Bruins took a 2-1 lead in the second.",
+                     "The Bruins were tied heading into the third.",
+                     "The Bruins blew the lead in the third.",
+                     "The Patriots never trailed against the Chargers.",
+                     "The Patriots were tied at the half."):
+            with self.subTest(text=text):
+                self.assertEqual(len(self._detect(text)), 1)
+
+    def test_claims_the_flow_supports(self):
+        for text in ("The Bruins tied it at one in the first, but trailed 3-2 after two.",
+                     "The Bruins never led against Colorado.",
+                     "The Bruins were tied at one after one.",
+                     "The Patriots came back from a 7-0 hole against the Chargers.",
+                     "The Patriots took the lead in the second quarter and never looked back.",
+                     "The Patriots were tied at seven in the second quarter."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_sentences_it_must_leave_alone(self):
+        for text in (
+                # The opponent as the subject is not a Boston claim.
+                "Colorado took the lead in the second period and the Bruins never caught up.",
+                # Looking forward, or back at another season.
+                "The Bruins need to take the lead early against Detroit on Saturday.",
+                "Back in 2011 the Bruins came back from down three to tie it.",
+                # No flow for the Celtics, so nothing to contradict.
+                "The Celtics came back to tie it in the fourth.",
+                # "Tied" that is not about the score.
+                "The Bruins tied a franchise record for shots.",
+                "The Bruins are tied for third in the division."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_a_sport_word_or_the_paragraph_names_the_team(self):
+        self.assertEqual(len(self._detect(
+            "Bergeron night ended in a loss. On the ice, we had clawed our way back to a "
+            "tie before the third.")), 1)
+
+    def test_no_game_flow_means_no_flag(self):
+        self.assertEqual(self._detect(self.DEC2_SENTENCE, rolling=_flow_rolling()), [])
+
+    def test_rule_20_is_wired_everywhere(self):
+        self.assertEqual(safety_judge.RULE_TITLES[20], "Game-flow contradiction")
+        self.assertIn("\n20. Game-flow contradiction", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-20", safety_judge.JUDGE_PROMPT)
+        self.assertEqual(safety_judge.flag_rule("game flow: \"to a tie\" contradicts"), 20)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("game_flow_check === 'fail') status[20]", html)
+        self.assertIn("['game flow', 20]", html)
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        self.assertIn('"game_flow_check"', publish_src)
+        self.assertIn('"game_flow_flags"', publish_src)
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(20, f) for f in detect_game_flow_contradiction(", judge_src)
+        self.assertIn("venue_flags or game_flow_flags:", judge_src)  # MEDIUM floor
 
 
 if __name__ == "__main__":
