@@ -48,6 +48,14 @@ NHL.com and CBS recaps and the published posts.
   period and overtime qualifiers on Celtics, Patriots and Bruins cards, backs Bruins
   period claims with the goal list, and leaves Red Sox innings alone. The card's team
   comes from the new shared `generate_rant.trend_card_team()`.
+- **Fix 5 (low): trend categories ignored the sport and the take.** The 2026-12-03 post
+  labelled Celtic Sam Hauser "Bullpen Watch"; on 2026-12-02 Swayman's 34-of-38 night was a
+  "Cold Snap" under a take calling him the only Bruin who showed up. Each sport now has its
+  own set (Bullpen Watch for the Red Sox, Bench Spark for the Celtics, Depth Watch for the
+  Bruins, Trench Report / Ground Game / Depth Watch for the Patriots), with Heater and Cold
+  Snap defined in the persona and the writer's key list. After the punch-up,
+  `fix_trend_categories()` relabels any card whose category is outside its sport's set or
+  contradicts a one-sided take, logs it and records it in `_trend_relabels`.
 
 ---
 

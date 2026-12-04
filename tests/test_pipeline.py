@@ -4734,5 +4734,118 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
         self.assertIn("or time_split_flags):", judge_src)  # MEDIUM floor
 
 
+class TestTrendCategoriesFitSportAndTake(unittest.TestCase):
+    """Fix 5. 2026-12-03: Sam Hauser (a Celtic) got "Bullpen Watch". 2026-12-02:
+    Swayman stopped 34 of 38 and got "Cold Snap" over a take saying he was "the
+    only guy on the ice who showed up ready to work"."""
+
+    HAUSER_DEC3 = {
+        "category": "Bullpen Watch", "player": "Sam Hauser",
+        "trend": ("Sam Hauser provided efficient production in nineteen minutes of action, "
+                  "hitting three of eight from deep while recording three steals."),
+        "dans_take": ("Three steals in less than twenty minutes is the kind of defensive "
+                      "tenacity that keeps a fan from throwing his Dunks at the TV."),
+    }
+    SWAYMAN_DEC2 = {"category": "Cold Snap", "player": "Jeremy Swayman",
+                    "trend": "Swayman stopped 34 of 38 shots in the loss.",
+                    "dans_take": "He was the only guy on the ice who showed up ready to work, "
+                                 "facing a firing squad all night."}
+
+    def _fix(self, *cards, rolling=None, rosters=None):
+        parsed = {"trend_watch": [dict(c) if isinstance(c, dict) else c for c in cards]}
+        changes = generate_rant.fix_trend_categories(
+            parsed, _split_rolling() if rolling is None else rolling, rosters)
+        return [c.get("category") if isinstance(c, dict) else c
+                for c in parsed["trend_watch"]], changes
+
+    def test_hauser_bullpen_watch_becomes_bench_spark(self):
+        cats, changes = self._fix(self.HAUSER_DEC3)
+        self.assertEqual(cats, ["Bench Spark"])
+        self.assertEqual(len(changes), 1)
+        self.assertIn("Bullpen Watch -> Bench Spark", changes[0])
+        self.assertIn("not one of the NBA categories", changes[0])
+
+    def test_swayman_cold_snap_over_praise_becomes_heater(self):
+        cats, changes = self._fix(self.SWAYMAN_DEC2)
+        self.assertEqual(cats, ["Heater"])
+        self.assertIn("only praises", changes[0])
+
+    def test_a_heater_that_only_criticizes_becomes_cold_snap(self):
+        cats, _ = self._fix({"category": "Heater", "player": "David Pastrnak",
+                             "dans_take": "He was invisible out there and needs to be better."})
+        self.assertEqual(cats, ["Cold Snap"])
+
+    def test_other_sport_labels_map_to_the_right_set(self):
+        rosters = {"patriots": [{"name": "Drake Maye", "position": "QB"}]}
+        cats, _ = self._fix(
+            {"category": "Depth Watch", "player": "Aroldis Chapman", "dans_take": "Fine."},
+            {"category": "Bench Spark", "player": "Jeremy Swayman", "dans_take": "Fine."},
+            {"category": "Trench Report", "player": "Jayson Tatum", "dans_take": "Brilliant."},
+            {"category": "Ground Game", "player": "Payton Pritchard", "dans_take": "Brutal."},
+            {"category": "Bullpen Watch", "player": "Drake Maye", "dans_take": "Fine."},
+            rosters=rosters)
+        self.assertEqual(cats, ["Bullpen Watch", "Depth Watch", "Heater", "Cold Snap", "Depth Watch"])
+
+    def test_cards_that_fit_are_left_alone(self):
+        cards = [
+            {"category": "Heater", "player": "Payton Pritchard",
+             "dans_take": "Lights out. The kid is on fire and I am buying his jersey."},
+            {"category": "Cold Snap", "player": "Jayson Tatum",
+             "dans_take": "Invisible again. Somebody check the lost and found."},
+            # Mixed: credit for the goal, but one goal was not enough.
+            {"category": "Heater", "player": "David Pastrnak",
+             "dans_take": "Great to see him score, but one goal does not win you a hockey game."},
+            {"category": "Slump", "player": "Elias Lindholm",
+             "dans_take": "He is not brilliant right now, and the power play is struggling."},
+            {"category": "Bullpen Watch", "player": "Red Sox bullpen", "dans_take": "Brilliant."},
+            {"category": "Bench Spark", "player": "Sam Hauser", "dans_take": "Fine."},
+            {"category": "Trench Report", "player": "Patriots offensive line", "dans_take": "Fine."},
+            # Unknown team: the sport is not guessed.
+            {"category": "Bullpen Watch", "player": "Zed Nobody", "dans_take": "Fine."},
+        ]
+        cats, changes = self._fix(*cards)
+        self.assertEqual(changes, [])
+        self.assertEqual(cats, [c["category"] for c in cards])
+
+    def test_words_aimed_at_someone_else_do_not_count(self):
+        """Real takes from past posts that a bag-of-words check got wrong."""
+        cards = [
+            {"category": "Heater", "player": "Willson Contreras",
+             "dans_take": "Contreras has been a rock for this lineup even when everyone "
+                          "else is struggling."},
+            {"category": "Cold Snap", "player": "Jarren Duran",
+             "dans_take": "He had the chance to be the hero we needed, but instead he looked "
+                          "like he was swinging a pool noodle."},
+            {"category": "Heater", "player": "Mickey Gasper",
+             "dans_take": "Gasper keeps finding ways to contribute when the lineup needs a "
+                          "spark, unlike my neighbor Rick who can't find his own keys."},
+            {"category": "Heater", "player": "Sonny Gray",
+             "dans_take": "That is the kind of ice-cold veteran presence we need on the mound."},
+        ]
+        self.assertEqual(self._fix(*cards)[1], [])
+
+    def test_junk_input(self):
+        self.assertEqual(generate_rant.fix_trend_categories({}), [])
+        self.assertEqual(generate_rant.fix_trend_categories({"trend_watch": "x"}), [])
+        self.assertEqual(self._fix(None, {"category": "Heater"})[1], [])
+
+    def test_main_relabels_after_the_punch_up(self):
+        src = (REPO / "scripts" / "generate_rant.py").read_text()
+        main_src = src[src.index("def main():"):]
+        self.assertLess(main_src.index("punch_up_draft(parsed"),
+                        main_src.index("fix_trend_categories("))
+        self.assertLess(main_src.index("fix_trend_categories("),
+                        main_src.index("output_path.write_text(json.dumps(parsed"))
+
+    def test_the_writer_is_told_the_category_rules(self):
+        persona = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("THE CATEGORY COMES FROM THE PLAYER'S OWN SPORT", persona)
+        self.assertIn("Celtics: Heater, Cold Snap, Streak, Slump, Bench Spark.", persona)
+        self.assertIn("Heater is a multi-game hot streak or a standout night", persona)
+        msg_src = (REPO / "scripts" / "generate_rant.py").read_text()
+        self.assertIn("category comes from the", msg_src)
+        self.assertIn("keeps the draft's verdict on the player", generate_rant.PUNCH_UP_INSTRUCTION)
+
+
 if __name__ == "__main__":
     unittest.main()

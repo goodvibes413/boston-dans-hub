@@ -923,6 +923,156 @@ def trend_card_team(card, rolling=None, rosters=None) -> str | None:
     return by_last[0] if len(by_last) == 1 else None
 
 
+
+# ---------------------------------------------------------------------------
+# Trend card categories (2026-12-03)
+# ---------------------------------------------------------------------------
+# The 2026-12-03 post labelled Sam Hauser's card "Bullpen Watch" (a basketball
+# player has no bullpen), and on 2026-12-02 Swayman's card said "Cold Snap"
+# above a take calling him "the only guy on the ice who showed up". The persona
+# prompt now gives each sport its own set; fix_trend_categories() checks every
+# card after generation and relabels the ones that still disagree.
+#   Heater    = a multi-game hot streak or a standout night.
+#   Cold Snap = poor play (one bad night or a run of them). Slump = a longer one.
+#   Streak    = a run of games with something going (a hitting streak, points in N).
+#   Depth label (Bullpen Watch / Bench Spark / Depth Watch) = the role players.
+TREND_CATEGORIES = {
+    "MLB": ("Heater", "Cold Snap", "Streak", "Slump", "Bullpen Watch"),
+    "NBA": ("Heater", "Cold Snap", "Streak", "Slump", "Bench Spark"),
+    "NHL": ("Heater", "Cold Snap", "Streak", "Slump", "Depth Watch"),
+    "NFL": ("Heater", "Cold Snap", "Streak", "Slump", "Trench Report", "Ground Game", "Depth Watch"),
+}
+TREND_DEPTH_CATEGORY = {"MLB": "Bullpen Watch", "NBA": "Bench Spark", "NHL": "Depth Watch", "NFL": "Depth Watch"}
+_DEPTH_CATEGORIES = {c.lower() for c in TREND_DEPTH_CATEGORY.values()}
+TREND_POSITIVE_CATEGORIES = {"heater"}
+TREND_NEGATIVE_CATEGORIES = {"cold snap", "slump"}
+
+# Deliberately one-sided: a take counts as praise (or criticism) only when
+# nothing in it pulls the other way. A mixed take ("nice goal, but one man
+# can't carry us") is never relabelled.
+TREND_PRAISE = [
+    r"\bshowed up\b", r"\bonly (?:guy|one|player|reason)\b", r"\bstood on his head\b",
+    r"\bkept (?:us|the team|it|the boys) in (?:it|the game)\b", r"\bcarried (?:us|the team|the load)\b",
+    r"\b(?:brilliant|dominant|outstanding|phenomenal|fantastic|spectacular|electric|incredible|"
+    r"superb|terrific|sensational|amazing|great|unreal)\b",
+    r"\blights[- ]out\b", r"\bclutch\b", r"\bhero(?:ic|ics)?\b", r"\bbright spot\b",
+    r"\bsilver lining\b", r"\btip (?:of )?(?:the|my|your) cap\b", r"\bcan't say enough\b",
+    r"\bdeserve[sd]? better\b", r"\bheld up his end\b", r"\bon fire\b", r"\bred[- ]hot\b",
+    r"\bbrick wall\b", r"\bstud\b", r"\ba rock\b", r"\bsaved (?:us|me|my|our|the)\b",
+    r"\b(?:keeps?|kept) finding ways\b",
+]
+TREND_CRITICISM = [
+    r"\binvisible\b", r"\bno[- ]show\b", r"\bghost(?:ed)?\b",
+    r"\b(?:brutal|awful|terrible|pathetic|embarrassing|ugly|horrible|atrocious|dreadful|sloppy|"
+    r"shaky|leaky)\b",
+    r"\bsieve\b", r"\bliability\b", r"\b(?:needs|has|have|gotta|got) to (?:be|play) better\b",
+    r"\bnot good enough\b", r"\bdisappeared\b", r"\bstruggl\w*\b", r"\bslump\w*\b",
+    r"\bice[- ]cold\b(?! (?:veteran|presence|composure|nerves?|demeanou?r|killer|closer))",
+    r"\bbench (?:him|her)\b", r"\bwhere (?:was|is|has) he\b",
+    r"\bcan't (?:hit|stop|buy|find|throw|catch|score)\b", r"\bdisaster\b", r"\bpassenger\b",
+]
+_NEGATORS = {"not", "never", "no", "hardly", "barely", "nothing"}
+# Earlier in the same clause, these aim the words at someone other than the
+# card's player ("even when everyone else is struggling", "unlike my neighbor
+# Rick who can't find his keys") or make them hypothetical ("had the chance to
+# be the hero").
+_TREND_OTHER_TARGET = re.compile(
+    r"\b(?:everyone|everybody|anyone|anybody) else\b|\bthe rest of\b|\bunlike\b|\bneighbou?r\b|"
+    r"\bteammates\b|\bin front of (?:him|her)\b|\bothers\b|"
+    r"\bchance to\b|\b(?:could|should|would)(?: have|'ve)\b|\b(?:wanted|trying|tried) to\b|\bif only\b",
+    re.IGNORECASE,
+)
+_CLAUSE_BREAK = re.compile(r"[.;,!?:—]|\s-\s|\bbut\b|\bwhile\b|\bwhereas\b", re.IGNORECASE)
+
+
+def sentiment_hits(patterns, text: str) -> list[str]:
+    """
+    Matches in text that are about the card's player: not negated in the three
+    words before, and not inside a clause aimed at someone else or at what
+    might have been.
+    """
+    hits = []
+    for p in patterns:
+        for m in re.finditer(p, text, re.IGNORECASE):
+            before = re.findall(r"[\w']+", text[:m.start()].lower())[-3:]
+            if any(w in _NEGATORS or w.endswith("n't") for w in before):
+                continue
+            breaks = [b.end() for b in _CLAUSE_BREAK.finditer(text, 0, m.start())]
+            clause = text[(breaks[-1] if breaks else 0):m.start()]
+            if _TREND_OTHER_TARGET.search(clause):
+                continue
+            hits.append(m.group(0))
+    return hits
+
+
+def take_sentiment(take: str) -> str | None:
+    """'praise' or 'criticism' when the take is only that; None when it is
+    mixed or neutral."""
+    praise = sentiment_hits(TREND_PRAISE, take or "")
+    criticism = sentiment_hits(TREND_CRITICISM, take or "")
+    if praise and not criticism:
+        return "praise"
+    if criticism and not praise:
+        return "criticism"
+    return None
+
+
+def check_trend_category(card, rolling=None, rosters=None) -> tuple[str, str] | None:
+    """
+    (new_category, reason) when a trend card's category is wrong for its sport
+    or contradicts its own dans_take; None when it stands.
+
+    - Sport: a category outside the card's sport set becomes that sport's depth
+      label when it was another sport's depth label ("Bullpen Watch" on a
+      Celtic is "Bench Spark"), otherwise Heater/Cold Snap by the take, else
+      the depth label. Unknown team: the sport is not checked.
+    - Sentiment: Cold Snap or Slump over a praise-only take becomes Heater; a
+      Heater over a criticism-only take becomes Cold Snap.
+    """
+    if not isinstance(card, dict):
+        return None
+    category = str(card.get("category") or "").strip()
+    key = category.lower()
+    mood = take_sentiment(str(card.get("dans_take") or ""))
+    sport = TEAM_SPORT.get(trend_card_team(card, rolling, rosters))
+    if sport and category and key not in {c.lower() for c in TREND_CATEGORIES[sport]}:
+        if key in _DEPTH_CATEGORIES:
+            new = TREND_DEPTH_CATEGORY[sport]
+        elif mood == "praise":
+            new = "Heater"
+        elif mood == "criticism":
+            new = "Cold Snap"
+        else:
+            new = TREND_DEPTH_CATEGORY[sport]
+        return new, f"\"{category}\" is not one of the {sport} categories"
+    if key in TREND_NEGATIVE_CATEGORIES and mood == "praise":
+        return "Heater", f"\"{category}\" over a take that only praises him"
+    if key in TREND_POSITIVE_CATEGORIES and mood == "criticism":
+        return "Cold Snap", f"\"{category}\" over a take that only criticizes him"
+    return None
+
+
+def fix_trend_categories(parsed: dict, rolling=None, rosters=None) -> list[str]:
+    """
+    Relabel every trend_watch card check_trend_category() rejects, in place.
+    Returns one log line per change. The category is a label the frontend
+    prints above the card, so swapping it never touches a fact, and a
+    deterministic relabel is cheaper and surer than another model call.
+    """
+    cards = parsed.get("trend_watch") if isinstance(parsed, dict) else None
+    if not isinstance(cards, list):
+        return []
+    changes = []
+    for card in cards:
+        verdict = check_trend_category(card, rolling, rosters)
+        if not verdict:
+            continue
+        new, reason = verdict
+        changes.append(f"{card.get('player') or 'a card'}: {card.get('category')} -> {new} ({reason})")
+        card["category"] = new
+    return changes
+
+
 def _score_int(value) -> int:
     """
     Coerce a score to int, defaulting to 0 for anything unreadable.
@@ -1756,7 +1906,12 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         "stats, never a bare comma-separated stat line; the stats are FULL-GAME totals, "
         "so never put them in a half, quarter or period ('in the second half', 'in the "
         "fourth', 'a third-period surge') unless the input itself splits them, and only "
-        "NHL goal_scorers do (each goal's period), dans_take), "
+        "NHL goal_scorers do (each goal's period), dans_take; category comes from the "
+        "player's own sport: Red Sox Heater/Cold Snap/Streak/Slump/Bullpen Watch, Celtics "
+        "Heater/Cold Snap/Streak/Slump/Bench Spark, Bruins Heater/Cold Snap/Streak/Slump/"
+        "Depth Watch, Patriots Heater/Cold Snap/Streak/Slump/Trench Report/Ground Game/"
+        "Depth Watch, and it must agree with dans_take: never Cold Snap or Slump over a "
+        "take that praises the player, never Heater over one that rips him), "
         "box_scores, schedule (next 3 days)."
     )
     return message
@@ -1893,7 +2048,9 @@ HARD CONSTRAINTS:
   Every number and every name stays exactly as written in the draft.
 - Keep the SAME number of morning_brew paragraphs, covering the same stories in the same order.
 - Keep the same trend_watch and news_digest entries (same players, same headlines, same URLs);
-  you may rewrite only their dans_take text — and those SHOULD get funnier too.
+  you may rewrite only their dans_take text — and those SHOULD get funnier too. A trend card's
+  dans_take keeps the draft's verdict on the player: a Heater take still praises him, a Cold Snap
+  or Slump take still rips him.
 - Do not touch box_scores or schedule.
 - All voice rules still apply: PG-13 tier, no em dashes, never start a sentence with a digit.
 
@@ -2223,6 +2380,15 @@ def main():
             print("  punch-up pass applied")
         except Exception as e:
             print(f"  warn: punch-up pass failed ({type(e).__name__}: {str(e)[:120]}); keeping original draft", file=sys.stderr)
+
+    # Trend labels: a sport's own set, and never Cold Snap over a take that only
+    # praises the player. Runs after the punch-up, which rewrites dans_take.
+    trend_changes = fix_trend_categories(
+        parsed, rolling, roster.get("rosters") if isinstance(roster, dict) else None)
+    for line in trend_changes:
+        print(f"  trend label: {line}", file=sys.stderr)
+    if trend_changes:
+        parsed["_trend_relabels"] = trend_changes
 
     # Normalize Gemini's box_scores into the frontend schema. This is now only
     # the FALLBACK source — build_box_scores_from_fetchers reads it solely for a

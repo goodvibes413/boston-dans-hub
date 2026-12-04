@@ -171,7 +171,9 @@ fetch_season_memory.py     → data/season_current.json  (current records/seeds/
     ↓
 generate_rant.py    → data/raw_dan_output.json  (gemini-3.1-flash-lite + grounding,
                       then a punch-up pass: one extra call that amps emotion/humor in
-                      voice fields only — facts merge-locked; PUNCH_UP=0 disables)
+                      voice fields only — facts merge-locked; PUNCH_UP=0 disables;
+                      then fix_trend_categories relabels trend cards whose category
+                      is wrong for the sport or contradicts the take)
     ↓
 safety_judge.py     → PASS / FAIL + severity, or UNAVAILABLE (exit 3) when the
                       API never answers — never recorded as a PASS
@@ -998,7 +1000,7 @@ Slim post snapshots written by `publish_evals_to_docs()` — the same fields as 
 {
   "morning_brew": ["paragraph1", "paragraph2", "paragraph3"],
   "trend_watch": [
-    { "category": "Heater|Cold Snap|Bullpen Watch|Streak|Slump", "player": "...", "trend": "...", "dans_take": "..." }
+    { "category": "Heater|Cold Snap|Streak|Slump|<sport's depth label>", "player": "...", "trend": "...", "dans_take": "..." }
   ],
   "news_digest": [
     { "headline": "...", "url": "...", "dans_take": "one sentence in Dan's voice" }
@@ -1007,6 +1009,27 @@ Slim post snapshots written by `publish_evals_to_docs()` — the same fields as 
   "schedule": [ { "date": "...", "matchup": "...", "time_et": "..." } ]
 }
 ```
+**Trend categories are per sport** (`generate_rant.TREND_CATEGORIES`):
+
+| Team | Categories |
+|---|---|
+| Red Sox | Heater, Cold Snap, Streak, Slump, Bullpen Watch |
+| Celtics | Heater, Cold Snap, Streak, Slump, Bench Spark |
+| Bruins | Heater, Cold Snap, Streak, Slump, Depth Watch |
+| Patriots | Heater, Cold Snap, Streak, Slump, Trench Report, Ground Game, Depth Watch |
+
+Heater is a multi-game hot streak or a standout night; Cold Snap is poor play; Slump is a
+longer run of it. After the punch-up, `fix_trend_categories()` relabels a card in place:
+- A category outside the card's sport set becomes the sport's depth label when it was
+  another sport's depth label ("Bullpen Watch" on a Celtic is "Bench Spark"); otherwise
+  Heater or Cold Snap by the take, else the depth label.
+- Cold Snap or Slump over a take that only praises the player becomes Heater; a Heater
+  over a take that only criticizes him becomes Cold Snap. A mixed take is never touched.
+
+The team comes from `trend_card_team()`; an unknown team skips the sport check. Each
+change is logged and listed in `_trend_relabels`. The category is a label, so relabelling
+changes no fact and needs no regeneration. Across 693 published cards, the take check alone
+relabels three (Swayman, DiPietro, Abreu: Cold Snap over "the only one who showed up").
 
 `news_digest` rules:
 - Only relevant Boston sports headlines — no pure personal news (divorce, relationships, family)
