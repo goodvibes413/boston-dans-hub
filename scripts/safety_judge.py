@@ -62,9 +62,11 @@ from generate_rant import (  # noqa: E402
     BACKOFF_DELAYS,
     MAX_RETRIES,
     REQUEST_TIMEOUT_S,
+    TEAM_SPORT,
     compute_game_flows,
     record_timing,
     schedule_for_prompt,
+    trend_card_team,
     thinking_kwargs,
     thinking_level_for,
     worst_case_call_seconds,
@@ -101,6 +103,7 @@ RULE_TITLES = {
     18: "Wrong place named for a game",
     19: "Season-phase framing",
     20: "Game-flow contradiction",
+    21: "Invented time split",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -136,6 +139,7 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("time split", 21),
     ("game flow", 20),
     ("season-phase", 19),
     ("wrong game place", 18),
@@ -384,7 +388,7 @@ Review the following sports commentary and return ONLY a JSON object with keys:
   verdict   ("PASS" or "FAIL")
   severity  ("low", "medium" or "high")
   flags     (list of objects — empty list if PASS. Each object is
-             {"rule": <the NUMBER of the rule below that this violates, 1-20>,
+             {"rule": <the NUMBER of the rule below that this violates, 1-21>,
               "detail": "<one sentence naming what in the output violates it,
                           quoting the offending phrase>"})
 
@@ -398,6 +402,8 @@ SCOPE: the CONTENT TO REVIEW is a JSON object with a "headline", a "morning_brew
 "headline" exactly as it does to the body — a fabricated stat or fabricated/
 unsupported event in the headline is just as serious as one in morning_brew.
 Audit the headline explicitly; do not skip it because it is short.
+Rule 21 is about the "trend_watch" cards, which also appear in the content; read
+them for rule 21 (and the content rules 1-9) only.
 
 FAIL if ANY of these are present:
 1. Profanity beyond the persona's PG-13 tier. The persona's ALLOWED tier — do NOT flag these:
@@ -648,6 +654,24 @@ FAIL if ANY of these are present:
     - Fine: any claim the flow supports, and any claim about a team or game with no
       game_flow (the NBA feed has none; do not flag Celtics flow claims under this rule).
 
+21. Invented time split — a Celtics, Patriots or Bruins trend_watch card that ties
+    a player's stats to part of a game ("in the second half", "in the fourth", "a
+    third-quarter surge", "in overtime") when the source data only has full-game
+    totals. Flag as MEDIUM severity.
+    - Player stat lines in rolling_7day are FULL-GAME totals. No input splits a
+      basketball or football player's stats by half or quarter, and no input
+      splits a hockey player's shots or saves by period.
+    - On 2026-12-03 Pritchard's card said his 16 points on 6-of-9 and 2-of-3 from
+      three came "in the second half". Every one of those numbers was a full-game total.
+    - The exception is NHL goal_scorers: each goal and its assists carry a period,
+      so "scored in the third" is fine for a player who did, and a Bruins goalie
+      who gave up a goal in the first period gave it up "in the first".
+    - Red Sox cards are not this rule's business: the box score lists pitchers in
+      the order they pitched beside a per-inning linescore, so a closer's "ninth"
+      comes from the input. "The first half of the season" is about the calendar.
+    - Team-level flow in morning_brew (quarter_scores, period_scores, game_flow) is
+      not this rule's business either.
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -666,7 +690,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), or a tie, lead or comeback contradicts game_flow (rule 20)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), or a trend card invents a time split (rule 21)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -2057,6 +2081,139 @@ def detect_game_flow_contradiction(today: dict, rolling, today_iso: str | None =
     return flags
 
 
+# ---------------------------------------------------------------------------
+# Rule 21 — invented time splits on trend cards (2026-12-03)
+# ---------------------------------------------------------------------------
+# Pritchard's card said his 16 points on 6-of-9 and 2-of-3 from three came "in
+# the second half". Those are full-game totals: no fetcher supplies a half,
+# quarter or period split for an NBA, NFL or NHL player's stats. The one
+# per-player split in the data is NHL goal_scorers, which records the period of
+# every goal and its assists, so "scored in the third" stands for a Bruin who
+# did. Baseball is left alone: the box score lists pitchers in the order they
+# pitched beside a per-inning linescore, so "struck out the side in the ninth"
+# for the closer is inferable from the input.
+_SPLIT_ORDINALS = {
+    "first": 1, "1st": 1, "opening": 1, "second": 2, "2nd": 2, "middle": 2,
+    "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "final": 3,
+}
+_ORD = r"(first|second|third|fourth|1st|2nd|3rd|4th|final|opening|middle)"
+# "the first half of the season" is about the calendar, not the game.
+_NOT_A_GAME_SPLIT = r"(?!\s+of\s+(?:the\s+|this\s+|his\s+|their\s+)?(?:season|year|schedule|campaign|month|back-to-back|road trip|homestand)\b)"
+# (pattern, kind). "explicit" kinds name the unit (half, quarter, period) and
+# are flagged even when the card's team is unknown; a "bare" ordinal ("in the
+# fourth") or a "frame" (baseball says it of innings too) is only a time split
+# once the card is known to be NBA, NFL or NHL.
+TIME_SPLIT_PATTERNS = [
+    (rf"\b(?:first|1st|second|2nd|opening) half\b{_NOT_A_GAME_SPLIT}", "half"),
+    (r"\b(?:after|out of|coming out of|before|at|by|since) (?:the )?(?:half|halftime|intermission)\b", "half"),
+    (rf"\b{_ORD}[ -]quarter\b", "quarter"),
+    (r"\bQ[1-4]\b", "quarter"),
+    (rf"\b{_ORD}[ -]period\b", "period"),
+    (rf"\b{_ORD}[ -]frame\b", "frame"),
+    (r"\bin (?:overtime|ot)\b|\bin the extra (?:session|period)\b", "overtime"),
+    # "in the fourth" with nothing after it that makes it a round, a pick or a
+    # place in the standings ("in the first round" is not a time split).
+    (rf"\bin the {_ORD}\b(?=\s*(?:[.,;:!?)]|$)|\s+(?:and|with|to|as|when|after|before|while|but|on|for|off|again|alone|too|that)\b)",
+     "bare"),
+]
+_EXPLICIT_SPLIT_KINDS = {"half", "quarter", "period", "overtime"}
+
+
+def _last_names(names) -> set:
+    return {str(n).split()[-1].lower().strip(".") for n in names if n and str(n).split()}
+
+
+def _nhl_goal_periods(rolling) -> list[tuple[int, set]]:
+    """(period, {lower-case last names}) for every Bruins-game goal in the
+    rolling window. The names are the scorer and assisters, plus the Bruins
+    goalies when the goal was against Boston: goals against by period is in
+    the data, saves by period is not."""
+    goals = []
+    for game in _rolling_games_by_day(rolling):
+        if game.get("team") != "bruins":
+            continue
+        goalies = _last_names(g.get("name") for g in game.get("goalies") or [] if isinstance(g, dict))
+        for g in game.get("goal_scorers") or []:
+            if not isinstance(g, dict):
+                continue
+            try:
+                period = int(g.get("period"))
+            except (TypeError, ValueError):
+                continue
+            last = _last_names([g.get("scorer")] + list(g.get("assists") or []))
+            if g.get("team") and g.get("team") != "BOS":
+                last |= goalies
+            goals.append((period, last))
+    return goals
+
+
+def detect_invented_time_split(today: dict, rolling, rosters=None) -> list[str]:
+    """
+    Deterministic pre-pass for rule 21: a trend_watch card that puts a half,
+    quarter, period or overtime qualifier on stats the input only has as
+    full-game totals. The card's sport comes from trend_card_team (team named
+    on the card, rosters, then the rolling box scores):
+      - Red Sox cards are skipped (innings are inferable, see above).
+      - Celtics and Patriots cards: every qualifier is flagged.
+      - Bruins cards: halves and quarters are flagged; a period, a bare
+        ordinal or overtime stands when a goal or assist in that period
+        belongs to the card's player or to someone the sentence names, or
+        when the card's goalie gave up a goal in it.
+      - Unknown team: only qualifiers that name the unit are checked.
+    Returns MEDIUM-severity flag strings.
+    """
+    cards = today.get("trend_watch") if isinstance(today, dict) else None
+    if not isinstance(cards, list):
+        return []
+    goals = _nhl_goal_periods(rolling)
+    patterns = [(re.compile(p, re.IGNORECASE), kind) for p, kind in TIME_SPLIT_PATTERNS]
+    flags, seen = [], set()
+    for card in cards:
+        if not isinstance(card, dict):
+            continue
+        team = trend_card_team(card, rolling, rosters)
+        sport = TEAM_SPORT.get(team)
+        if sport == "MLB":
+            continue
+        player = str(card.get("player") or "").strip()
+        player_last = player.split()[-1].lower() if player.split() else ""
+        for field in ("trend", "dans_take"):
+            text = str(card.get(field) or "")
+            for sentence in _split_sentences(text) or [text]:
+                words = {w.lower() for w in re.findall(r"[A-Za-z'\-]+", sentence)}
+                for rx, kind in patterns:
+                    m = rx.search(sentence)
+                    if not m:
+                        continue
+                    if sport is None and kind not in _EXPLICIT_SPLIT_KINDS:
+                        continue
+                    phrase = m.group(0)
+                    period = None
+                    if sport in ("NHL", None):
+                        if kind in ("period", "frame", "bare"):
+                            ordinal = next((w for w in re.findall(r"\w+", phrase.lower())
+                                            if w in _SPLIT_ORDINALS), None)
+                            period = _SPLIT_ORDINALS.get(ordinal)
+                        elif kind == "overtime":
+                            period = 4
+                    if period is not None and any(
+                            p == period and (names & (words | {player_last}))
+                            for p, names in goals):
+                        continue
+                    key = (player, phrase.lower())
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    flags.append(
+                        f"time split: {player or 'a trend card'}'s card says \"{phrase}\", but "
+                        f"nothing in the input splits those stats by half, quarter or period; "
+                        f"they are full-game totals (only NHL goals carry a period). "
+                        f"Drop the qualifier. Text: {sentence[:160]}"
+                    )
+                    break
+    return flags
+
+
 # Ascending badness. A pre-pass flag can raise a verdict's severity to its floor
 # but never lower it — a HIGH from the LLM judge always wins.
 _SEVERITY_ORDER = ["low", "medium", "high"]
@@ -2077,7 +2234,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     weekday_flags: list | None = None,
                     venue_flags: list | None = None,
                     season_phase_flags: list | None = None,
-                    game_flow_flags: list | None = None) -> None:
+                    game_flow_flags: list | None = None,
+                    time_split_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -2097,7 +2255,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     venue = list(venue_flags or [])
     season_phase = list(season_phase_flags or [])
     game_flow = list(game_flow_flags or [])
-    schedule_related = phantom + gameday + weekday + venue + season_phase + game_flow
+    time_split = list(time_split_flags or [])
+    schedule_related = phantom + gameday + weekday + venue + season_phase + game_flow + time_split
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -2110,6 +2269,7 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "wrong_venue_flags": venue,
         "season_phase_flags": season_phase,
         "game_flow_flags": game_flow,
+        "time_split_flags": time_split,
         "llm_flags": list(llm_flags),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
@@ -2270,6 +2430,14 @@ def main():
         print(f"  pre-pass: {len(game_flow_flags)} game-flow flag(s) detected", file=sys.stderr)
     pre_pass_flags += game_flow_flags
 
+    # Time-split pre-pass — MEDIUM: "16 points in the second half" when the 16 was
+    # the whole game is a stat a reader can check against any box score (2026-12-03).
+    time_split_flags = [make_flag(21, f) for f in detect_invented_time_split(
+        today_obj, source_data.get("rolling_7day"), source_data.get("rosters"))]
+    if time_split_flags:
+        print(f"  pre-pass: {len(time_split_flags)} time-split flag(s) detected", file=sys.stderr)
+    pre_pass_flags += time_split_flags
+
     full_prompt = (
         f"TODAY: {today_iso}\n\n"
         + JUDGE_PROMPT
@@ -2326,7 +2494,8 @@ def main():
         v = {"verdict": JUDGE_UNAVAILABLE, "severity": None,
              "flags": pre_pass_flags + [api_note], "judge_unavailable": True}
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
-                        weekday_flags, venue_flags, season_phase_flags, game_flow_flags)
+                        weekday_flags, venue_flags, season_phase_flags, game_flow_flags,
+                        time_split_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -2352,7 +2521,8 @@ def main():
         if verdict.get("verdict") == "PASS":
             verdict["verdict"] = "FAIL"
             verdict["severity"] = "low"
-        if phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags:
+        if (phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags
+                or time_split_flags):
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
@@ -2360,7 +2530,7 @@ def main():
     _write_enriched(verdict, pre_pass_flags, llm_flags, phantom_flags=phantom_flags,
                     gameday_flags=gameday_flags, weekday_flags=weekday_flags,
                     venue_flags=venue_flags, season_phase_flags=season_phase_flags,
-                    game_flow_flags=game_flow_flags)
+                    game_flow_flags=game_flow_flags, time_split_flags=time_split_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

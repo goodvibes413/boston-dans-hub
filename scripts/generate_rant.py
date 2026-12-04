@@ -21,6 +21,7 @@ Env vars:
 
 import json
 import os
+import re
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
@@ -847,6 +848,79 @@ _BOSTON_SCORE_KEYS = {
     "redsox": "redsox_score",
     "patriots": "patriots_score",
 }
+
+
+# ---------------------------------------------------------------------------
+# Which team a trend card is about
+# ---------------------------------------------------------------------------
+# A card carries a player name and no team. Checks that depend on the sport (is
+# "in the fourth" a quarter or an inning? is "Bullpen Watch" allowed?) resolve
+# it from the data the model was given: a Boston team named in the card's
+# player field, the rosters, then the box scores in the rolling window. No
+# match means unknown, and an unknown sport is never guessed.
+TEAM_SPORT = {"redsox": "MLB", "celtics": "NBA", "bruins": "NHL", "patriots": "NFL"}
+_CARD_TEAM_WORDS = {
+    "redsox": ("red sox", "sox"),
+    "celtics": ("celtics", "c's"),
+    "bruins": ("bruins", "b's"),
+    "patriots": ("patriots", "pats"),
+}
+
+
+def _norm_name(name) -> str:
+    import unicodedata
+    text = unicodedata.normalize("NFKD", str(name or ""))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return " ".join(re.sub(r"[^a-z' ]+", " ", text.lower().replace(".", "")).split())
+
+
+def _boxscore_names(game: dict) -> set:
+    """Normalized names of the BOSTON players a flattened boxscore mentions."""
+    raw = []
+    raw += [p.get("name") for p in game.get("players") or [] if isinstance(p, dict)]  # NBA
+    leaders = game.get("leaders") if isinstance(game.get("leaders"), dict) else {}
+    raw += [v.get("name") for v in leaders.values() if isinstance(v, dict)]           # NFL
+    if isinstance(game.get("starting_pitcher"), dict):                                 # MLB
+        raw.append(game["starting_pitcher"].get("name"))
+    for key in ("bullpen", "top_hitters"):
+        raw += [p.get("name") for p in game.get(key) or [] if isinstance(p, dict)]
+    for g in game.get("goal_scorers") or []:                                          # NHL
+        if isinstance(g, dict) and g.get("team") in ("BOS", "", None):
+            raw += [g.get("scorer")] + list(g.get("assists") or [])
+    raw += [p.get("name") for p in game.get("goalies") or [] if isinstance(p, dict)]
+    return {_norm_name(n) for n in raw if n}
+
+
+def trend_card_team(card, rolling=None, rosters=None) -> str | None:
+    """
+    The Boston team a trend_watch card is about, or None when the data does
+    not say. Order: a team named in the card's `player` field (unit cards such
+    as "Red Sox bullpen"), the roster map (team -> [{"name": ...}]), then the
+    rolling box scores; a bare last name only counts when one team has it.
+    """
+    if not isinstance(card, dict):
+        return None
+    player = _norm_name(card.get("player"))
+    if not player:
+        return None
+    for team, words in _CARD_TEAM_WORDS.items():
+        if any(re.search(rf"(?<![a-z']){re.escape(w)}(?![a-z'])", player) for w in words):
+            return team
+    if isinstance(rosters, dict):
+        for team, players in rosters.items():
+            names = {_norm_name(p.get("name") if isinstance(p, dict) else p) for p in players or []}
+            if player in names and team in TEAM_SPORT:
+                return team
+    by_team = {team: set() for team in TEAM_SPORT}
+    for team in TEAM_SPORT:
+        for game in _extract_team_games(rolling, team):
+            by_team[team] |= _boxscore_names(game)
+    full = [t for t, names in by_team.items() if player in names]
+    if len(full) == 1:
+        return full[0]
+    last = player.split()[-1]
+    by_last = [t for t, names in by_team.items() if any(n.split()[-1] == last for n in names if n)]
+    return by_last[0] if len(by_last) == 1 else None
 
 
 def _score_int(value) -> int:
@@ -1679,7 +1753,10 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         "trend_watch (array of objects with category, player — the trend_watch "
         "player field is a card label so it is ALWAYS the FULL first and last name, "
         "never initials or abbreviations, trend — ONE COMPLETE SENTENCE carrying the "
-        "stats, never a bare comma-separated stat line, dans_take), "
+        "stats, never a bare comma-separated stat line; the stats are FULL-GAME totals, "
+        "so never put them in a half, quarter or period ('in the second half', 'in the "
+        "fourth', 'a third-period surge') unless the input itself splits them, and only "
+        "NHL goal_scorers do (each goal's period), dans_take), "
         "box_scores, schedule (next 3 days)."
     )
     return message

@@ -40,6 +40,14 @@ NHL.com and CBS recaps and the published posts.
   `generate_rant.py` hoists it into a `GAME_FLOW` block, and judge **rule 20**
   (`detect_game_flow_contradiction`, MEDIUM) flags tie, comeback and lead claims it
   rules out. ESPN's NBA feed has no running score, so the Celtics get no flow.
+- **Fix 4 (medium): trend cards invented time splits.** The 2026-12-03 Pritchard card
+  put his full-game 16 points, 6-of-9 and 2-of-3 "in the second half". The writer's
+  trend_watch instructions and the persona now say the stats are full-game totals and
+  never belong in a half, quarter or period unless the input splits them (only NHL goals
+  do). Judge **rule 21** (`detect_invented_time_split`, MEDIUM) flags half, quarter,
+  period and overtime qualifiers on Celtics, Patriots and Bruins cards, backs Bruins
+  period claims with the goal list, and leaves Red Sox innings alone. The card's team
+  comes from the new shared `generate_rant.trend_card_team()`.
 
 ---
 

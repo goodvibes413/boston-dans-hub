@@ -949,6 +949,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
     "venue_check": "pass",      // "pass" | "fail" — detect_venue_contradiction (rule 18)
     "season_phase_check": "pass", // detect_offseason_off_night (rule 19)
     "game_flow_check": "pass",  // detect_game_flow_contradiction (rule 20)
+    "time_split_check": "pass", // detect_invented_time_split (rule 21)
     "flagged_phrases": []       // every deterministic pre-pass flag, all checks merged
   },
   "attempts": [
@@ -957,7 +958,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
       "verdict": "PASS",
       "severity": null,
       "flags": [],              // merged flags from LLM judge + pre-pass.
-                                // Each is {"rule": <1-20, 0 = unclassified>, "detail": "..."}.
+                                // Each is {"rule": <1-21, 0 = unclassified>, "detail": "..."}.
                                 // Files written before 2026-09-11 hold plain strings;
                                 // every reader goes through safety_judge.flag_rule()/
                                 // flag_text(), which accept both shapes.
@@ -1154,7 +1155,7 @@ The safety judge (`safety_judge.py`) audits both `morning_brew` and `news_digest
 `{"rule": <number>, "detail": "<one sentence>"}`, enforced by `JUDGE_RESPONSE_SCHEMA`,
 and the deterministic pre-passes attach their own rule number at the source (repetition →
 10, coverage window → 12, phantom game → 15, game-day omission → 16, wrong game day
-→ 17, wrong game place → 18, season phase → 19, game flow → 20). Nothing downstream guesses the rule by
+→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21). Nothing downstream guesses the rule by
 substring-matching prose any more — that is what let a mislabelled flag corrupt the evals
 dashboard, the 5-day aggregate and the correction prompt at once. Read flags through
 `flag_rule()` / `flag_text()` / `flag_line()`; they also accept the plain-string flags in
@@ -1228,6 +1229,26 @@ need "we" or a Boston name as the subject, so "Colorado took the lead" is never 
 a Bruins claim. Forward-looking, modal and other-season sentences are skipped. Across all
 252 published posts, a flow built to fail every claim matched two sentences.
 
+**Rule 21: trend card stats are full-game totals.** No fetcher splits a player's stats
+by half, quarter or period; the one per-player split is NHL `goal_scorers` (the period of
+each goal and its assists). `detect_invented_time_split()` (MEDIUM) reads every
+trend_watch card's `trend` and `dans_take`. It resolves the card's team with
+`generate_rant.trend_card_team()` (a Boston team named in the `player` field, then the
+rosters, then the rolling box scores; unknown when none match) and applies the sport:
+- Celtics and Patriots cards: "second half", "third quarter", "in the fourth" and "in
+  overtime" all fail.
+- Bruins cards: halves and quarters fail; a period, a bare ordinal or overtime stands
+  when a goal or assist in that period belongs to the card's player or to someone the
+  sentence names, or the card's goalie gave up a goal in it. Saves by period fail.
+- Red Sox cards are skipped: pitchers are listed in the order they pitched beside the
+  per-inning linescore, so a closer's "ninth" is in the input.
+- Unknown team: only phrases that name the unit (half, quarter, period, overtime) are
+  checked, since "in the fourth" or "final frame" could be an inning.
+"First half of the season" and "first round" are never splits. Across 693 published
+cards, with no box scores on hand to back NHL goals, it flagged 19: Pritchard's "second
+half", a Tatum "fourth quarter", and 17 hockey period claims that a live run checks
+against `goal_scorers`.
+
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;
 `generate_rant.annotate_rolling_weekdays()` writes `game_day_of_week` beside every
@@ -1240,7 +1261,7 @@ reads, add its weekday next to it.
 
 **Severity logic:**
 - `low` → borderline phrase; retry once with tighter prompt
-- `medium` → factual/coverage error (rules 11–18, 20); regenerates, and publishes with a `_quality_warning` if no attempt clears
+- `medium` → factual/coverage error (rules 11–18, 20, 21); regenerates, and publishes with a `_quality_warning` if no attempt clears
 - `high` → clear violation; immediate fallback, no retry
 
 ---

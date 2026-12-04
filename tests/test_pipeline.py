@@ -3926,7 +3926,7 @@ class TestSeasonPhaseFraming(unittest.TestCase):
     def test_rule_19_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[19], "Season-phase framing")
         self.assertIn("\n19. Season-phase framing", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-20", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-21", safety_judge.JUDGE_PROMPT)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("season_phase_check === 'fail') status[19]", html)
         self.assertIn('"season_phase_check"', (REPO / "scripts" / "publish.py").read_text())
@@ -4576,7 +4576,7 @@ class TestGameFlowContradiction(unittest.TestCase):
     def test_rule_20_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[20], "Game-flow contradiction")
         self.assertIn("\n20. Game-flow contradiction", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-20", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-21", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule("game flow: \"to a tie\" contradicts"), 20)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("game_flow_check === 'fail') status[20]", html)
@@ -4586,7 +4586,152 @@ class TestGameFlowContradiction(unittest.TestCase):
         self.assertIn('"game_flow_flags"', publish_src)
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         self.assertIn("make_flag(20, f) for f in detect_game_flow_contradiction(", judge_src)
-        self.assertIn("venue_flags or game_flow_flags:", judge_src)  # MEDIUM floor
+        self.assertIn("venue_flags or game_flow_flags", judge_src)  # MEDIUM floor
+
+
+# 2026-12-03's published trend cards, verbatim (docs/data/posts/2026-12-03.json).
+PRITCHARD_DEC3 = {
+    "category": "Heater", "player": "Payton Pritchard",
+    "trend": ("Payton Pritchard scored sixteen points by hitting six of his nine field goal "
+              "attempts and connecting on two of his three shots from beyond the arc in the "
+              "second half."),
+    "dans_take": ("Pritchard brought the electric intensity we desperately needed off the bench "
+                  "when the starters were looking like they were still in a turkey coma."),
+}
+
+
+def _split_rolling():
+    """One game a team, in the shapes the fetchers write: NBA players, MLB
+    pitchers in order, NHL goal_scorers with periods and goalies."""
+    return {"days": [{
+        "date": "2026-12-03",
+        "celtics": {"boxscore": {
+            "game_date": "2026-12-02", "played": True, "opponent": "Charlotte Hornets",
+            "celtics_score": 105, "opponent_score": 99,
+            "players": [{"name": "Payton Pritchard", "points": 16},
+                        {"name": "Jayson Tatum", "points": 14},
+                        {"name": "Sam Hauser", "points": 9}]}},
+        "redsox": {"boxscore": {"game_date": "2026-12-02", "played": True, "games": [{
+            "opponent": "Kansas City Royals", "redsox_score": 4, "opponent_score": 2,
+            "starting_pitcher": {"name": "Brayan Bello"},
+            "bullpen": [{"name": "Garrett Whitlock"}, {"name": "Aroldis Chapman"}],
+            "top_hitters": [{"name": "Jarren Duran"}]}]}},
+        "bruins": {"boxscore": {
+            "game_date": "2026-12-02", "played": True, "opponent": "Colorado Avalanche",
+            "bruins_score": 2, "opponent_score": 3,
+            "goal_scorers": [
+                {"team": "COL", "scorer": "N. MacKinnon", "assists": ["C. Makar"], "period": 1},
+                {"team": "BOS", "scorer": "D. Pastrnak", "assists": ["E. Lindholm"], "period": 3},
+                {"team": "BOS", "scorer": "M. Geekie", "assists": [], "period": 3},
+                {"team": "COL", "scorer": "M. Rantanen", "assists": [], "period": 4}],
+            "goalies": [{"name": "J. Swayman", "saves": 31}]}},
+    }]}
+
+
+class TestTimeSplitsOnTrendCards(unittest.TestCase):
+    """Rule 21. 2026-12-03: Pritchard's 16 points, 6-of-9 and 2-of-3 were his
+    full-game line, and the card put them "in the second half". Only NHL goals
+    carry a period anywhere in the input."""
+
+    def _detect(self, card, rolling=None, rosters=None):
+        return safety_judge.detect_invented_time_split(
+            {"trend_watch": [card]}, _split_rolling() if rolling is None else rolling, rosters)
+
+    @staticmethod
+    def _card(player, trend, take="Dan likes it."):
+        return {"category": "Heater", "player": player, "trend": trend, "dans_take": take}
+
+    def test_pritchard_second_half_is_flagged(self):
+        flags = self._detect(PRITCHARD_DEC3)
+        self.assertEqual(len(flags), 1)
+        self.assertIn('"second half"', flags[0])
+        self.assertIn("Payton Pritchard", flags[0])
+
+    def test_pritchard_is_flagged_without_box_scores_too(self):
+        # "second half" names its unit, so an unknown team is no excuse.
+        self.assertEqual(len(self._detect(PRITCHARD_DEC3, rolling={})), 1)
+
+    def test_a_bare_quarter_on_a_celtics_card_is_flagged(self):
+        for trend in ("Jayson Tatum took over in the fourth, scoring fourteen points.",
+                      "Jayson Tatum had a third-quarter surge for fourteen points.",
+                      "Jayson Tatum scored fourteen points in overtime."):
+            with self.subTest(trend=trend):
+                self.assertEqual(len(self._detect(self._card("Jayson Tatum", trend))), 1)
+
+    def test_the_same_words_on_a_red_sox_card_stand(self):
+        # A closer's inning is inferable: pitchers are listed in the order they
+        # pitched, beside the per-inning linescore.
+        for player, trend in (
+                ("Aroldis Chapman", "Aroldis Chapman struck out the side in the ninth."),
+                ("Garrett Whitlock", "Garrett Whitlock came on in the fourth and held them there."),
+                ("Garrett Whitlock", "Garrett Whitlock slammed the door in the final frame.")):
+            with self.subTest(trend=trend):
+                self.assertEqual(self._detect(self._card(player, trend)), [])
+
+    def test_a_bruins_goal_in_that_period_backs_the_claim(self):
+        card = self._card("David Pastrnak", "David Pastrnak buried a goal in the third period.")
+        self.assertEqual(self._detect(card), [])
+        card = self._card("Elias Lindholm", "Elias Lindholm set up Pastrnak in the third.")
+        self.assertEqual(self._detect(card), [])
+
+    def test_a_period_with_no_goal_for_the_player_is_flagged(self):
+        card = self._card("David Pastrnak", "David Pastrnak buried a goal in the second period.")
+        self.assertEqual(len(self._detect(card)), 1)
+
+    def test_goalie_saves_by_period_are_flagged_but_goals_against_stand(self):
+        saves = self._card("Jeremy Swayman", "Jeremy Swayman stopped fourteen shots in the third period.")
+        self.assertEqual(len(self._detect(saves)), 1)
+        allowed = self._card("Jeremy Swayman", "Jeremy Swayman gave up a goal in the first period.")
+        self.assertEqual(self._detect(allowed), [])
+        ot = self._card("Jeremy Swayman", "Jeremy Swayman lost it in overtime.")
+        self.assertEqual(self._detect(ot), [])
+
+    def test_phrases_that_are_not_time_splits(self):
+        for player, trend in (
+                ("Jayson Tatum", "Jayson Tatum was the first pick in the first round, and it shows."),
+                ("Jayson Tatum", "Jayson Tatum was the best scorer in the first half of the season."),
+                ("Jayson Tatum", "Jayson Tatum has the Celtics in the second seed with fourteen points."),
+                ("Sam Hauser", "Sam Hauser hit three of eight from deep in nineteen minutes.")):
+            with self.subTest(trend=trend):
+                self.assertEqual(self._detect(self._card(player, trend)), [])
+
+    def test_a_bare_ordinal_needs_a_known_sport(self):
+        card = self._card("Zed Nobody", "Zed Nobody came alive in the fourth.")
+        self.assertEqual(self._detect(card), [])
+
+    def test_the_card_team_comes_from_the_data(self):
+        rolling = _split_rolling()
+        team = generate_rant.trend_card_team
+        self.assertEqual(team({"player": "Payton Pritchard"}, rolling), "celtics")
+        self.assertEqual(team({"player": "Aroldis Chapman"}, rolling), "redsox")
+        self.assertEqual(team({"player": "Jeremy Swayman"}, rolling), "bruins")   # "J. Swayman"
+        self.assertEqual(team({"player": "Red Sox bullpen"}, None), "redsox")
+        self.assertEqual(team({"player": "Patriots offensive line"}, None), "patriots")
+        self.assertEqual(team({"player": "Drake Maye"}, None,
+                              {"patriots": [{"name": "Drake Maye", "position": "QB"}]}), "patriots")
+        self.assertIsNone(team({"player": "Zed Nobody"}, rolling))
+
+    def test_the_writer_is_told_stats_are_full_game(self):
+        persona = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("THE STATS YOU ARE HANDED ARE FULL-GAME TOTALS", persona)
+        rant_src = (REPO / "scripts" / "generate_rant.py").read_text()
+        self.assertIn("the stats are FULL-GAME totals", rant_src)
+
+    def test_rule_21_is_wired_everywhere(self):
+        self.assertEqual(safety_judge.RULE_TITLES[21], "Invented time split")
+        self.assertIn("\n21. Invented time split", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-21", safety_judge.JUDGE_PROMPT)
+        self.assertEqual(safety_judge.flag_rule('time split: "second half" on a card'), 21)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("time_split_check === 'fail') status[21]", html)
+        self.assertIn("['time split', 21]", html)
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        self.assertIn('"time_split_check"', publish_src)
+        self.assertIn('"time_split_flags"', publish_src)
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(21, f) for f in detect_invented_time_split(", judge_src)
+        self.assertIn('source_data.get("rosters"))]', judge_src)
+        self.assertIn("or time_split_flags):", judge_src)  # MEDIUM floor
 
 
 if __name__ == "__main__":
