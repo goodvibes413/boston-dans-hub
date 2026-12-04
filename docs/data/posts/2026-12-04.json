@@ -1,0 +1,207 @@
+{
+  "date": "2026-12-04",
+  "generated_at": "2026-12-04T16:43:07.349466+00:00",
+  "headline": "Quiet stretch in the Hub as teams rest up for weekend action",
+  "morning_brew": [
+    "Not much happening on the field today, which reminds me of the wait leading up to that 2013 World Series. I remember sitting in the bleachers at Fenway for the ALCS when David Ortiz launched that grand slam over the bullpen fence. The guy next to me, a total stranger, grabbed me in a bear hug so tight my beer went everywhere. It was section thirty-six, the whole park was shaking like an earthquake, and we were still wearing those shirts that were soaking wet with cheap Bud Light long after the game ended. That season meant more than baseball, and I still think about that stranger whenever the hot stove gets cold in December.",
+    "The sports calendar has hit a bit of a lull, but I am keeping my eyes on the horizon. The Patriots have a massive divisional matchup coming up Sunday against the Buffalo Bills, and you better believe the intensity is starting to build at Gillette Stadium. We have had some real heart-stoppers against Buffalo in the past, and I am already pacing around the house like a trapped animal just thinking about the defensive adjustments we need to make to keep this winning streak alive. It is a big test, but I have a feeling Drake Maye is ready to step up and prove he belongs in the spotlight.",
+    "Elsewhere, the rest of the teams are hunkered down and preparing for the next set of challenges. The Bruins get their shot at redemption Saturday when the Red Wings visit the Garden, and the C's are heading out to Detroit for their own tilt with the Pistons. I am using these quiet days to catch up on some sleep and stay away from the mock drafts until they actually mean something. Whatever happens next, I am just glad we have a full weekend of Boston sports ahead of us."
+  ],
+  "news_digest": [
+    {
+      "headline": "NFL Week 13 preview: Picks, predictions, schedule, betting odds, fantasy tips",
+      "url": "https://www.espn.com/nfl/story/_/id/50664784/week-13-picks-predictions-schedule-fantasy-odds-2026",
+      "dans_take": "The Bills are coming to Foxborough, and I honestly don't want to hear about the betting odds until we see them hit the field."
+    },
+    {
+      "headline": "NHL Power Rankings: A new poll, plus the top betting trend for all 32 teams",
+      "url": "https://www.espn.com/nhl/story/_/id/50677286/nhl-2026-27-power-rankings-top-teams-betting-odds-trends",
+      "dans_take": "Power rankings are fine for the pundits, but I'll stick to judging the Bruins by how they look when the puck drops."
+    },
+    {
+      "headline": "Pistons and Celtics meet Saturday in NBA Cup group stage",
+      "url": "http://www.espn.com/nba/preview?gameId=401909452",
+      "dans_take": "The NBA Cup adds a different kind of pressure, and I want to see Jayson Tatum respond with a dominant performance."
+    }
+  ],
+  "trend_watch": [],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-03",
+      "played": false,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-03",
+      "played": false,
+      "season_type": "unknown"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-03",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-03",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-05",
+      "matchup": "Detroit Red Wings at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-05",
+      "matchup": "Boston Celtics at Detroit Pistons",
+      "day_of_week": "Saturday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-06",
+      "matchup": "Buffalo Bills at New England Patriots",
+      "day_of_week": "Sunday",
+      "time_et": "4:25 PM ET"
+    },
+    {
+      "date": "2026-12-08",
+      "matchup": "Boston Bruins at Florida Panthers",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-10",
+      "matchup": "Boston Bruins at Tampa Bay Lightning",
+      "day_of_week": "Thursday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-10",
+      "matchup": "Minnesota Vikings at New England Patriots",
+      "day_of_week": "Thursday",
+      "time_et": "8:15 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-04",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "14-8",
+        "last": {
+          "date": "2026-12-02",
+          "day_of_week": "Wednesday",
+          "opponent": "Charlotte Hornets",
+          "home": true,
+          "boston_score": 105,
+          "opponent_score": 99,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Detroit Pistons",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "16-10-1",
+        "last": {
+          "date": "2026-12-01",
+          "day_of_week": "Tuesday",
+          "opponent": "Avalanche",
+          "home": true,
+          "boston_score": 3,
+          "opponent_score": 6,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "time_et": "1:00 PM ET",
+          "opponent": "Detroit Red Wings",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "6-5",
+        "last": {
+          "date": "2026-11-29",
+          "day_of_week": "Sunday",
+          "opponent": "Los Angeles Chargers",
+          "home": false,
+          "boston_score": 35,
+          "opponent_score": 10,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-06",
+          "day_of_week": "Sunday",
+          "time_et": "4:25 PM ET",
+          "opponent": "Buffalo Bills",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}
