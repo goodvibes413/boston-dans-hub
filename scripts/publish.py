@@ -668,6 +668,29 @@ def archive_evals(evals_doc: dict, archive_dir: Path = ARCHIVE_DIR,
         return None
 
 
+def merge_past_post_snapshot(archived: dict, existing: dict | None, date_str: str) -> dict:
+    """The docs/data/posts/<date>.json to write for a PAST day.
+
+    `archived` is data/dan_archive/<date>.json: the slim continuity copy, four
+    fields by design (archive_dan_output). `existing` is the snapshot already in
+    docs/data/posts, which was written ON that day from the full published post
+    (slim_today) and so also has trend_watch, box_scores, schedule, team_pulse.
+
+    This used to write `archived` over it every morning, so every day but today
+    lost its scoreboard, schedule and trends on the site (found 2026-12-02: every
+    earlier post file had only headline, brew and news). Now the existing
+    snapshot's fields win and the archive only fills what is missing, unless the
+    existing file is a stale or fallback republish, which a later fresh post for
+    the same day (the only kind archive_dan_output writes) must replace.
+    """
+    merged = dict(archived) if isinstance(archived, dict) else {}
+    if (isinstance(existing, dict) and existing.get("date") in (None, date_str)
+            and not existing.get("_stale") and not existing.get("_fallback")):
+        merged.update(existing)
+    merged["date"] = date_str  # inject date so the frontend knows which day
+    return merged
+
+
 def publish_evals_to_docs(archive_dir: Path = ARCHIVE_DIR,
                           memory_days: int = DAN_MEMORY_DAYS) -> None:
     """
@@ -826,8 +849,8 @@ def publish_evals_to_docs(archive_dir: Path = ARCHIVE_DIR,
         for pf in post_files:
             dest = DOCS_POSTS_DIR / pf.name
             try:
-                post_data = json.loads(pf.read_text())
-                post_data["date"] = pf.stem  # inject date so the frontend knows which day
+                post_data = merge_past_post_snapshot(json.loads(pf.read_text()),
+                                                     read_json(dest), pf.stem)
                 dest.write_text(json.dumps(post_data, indent=2))
             except Exception as e:
                 print(f"  warn: could not publish post snapshot {pf.name}: {e}", file=sys.stderr)

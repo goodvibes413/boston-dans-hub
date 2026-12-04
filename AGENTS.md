@@ -1001,7 +1001,7 @@ Written by `publish_evals_to_docs()` in `publish.py`. Consumed by the frontend d
 
 ### `docs/data/posts/YYYY-MM-DD.json` (published — archive picker post snapshots)
 
-Slim post snapshots written by `publish_evals_to_docs()` — the same fields as `daily_output.json` but one file per day so the archive picker can swap post content without reloading. Covers the same 5-day window as evals. Today's snapshot is copied from the freshly-published `daily_output.json`; past days are copied from `data/dan_archive/`.
+Post snapshots written by `publish_evals_to_docs()`, one file per day, so the archive picker can redraw the page from any of the last 5 days without reloading. Today's snapshot is the freshly-published `daily_output.json`, with every field (box scores, schedule, trend watch, team pulse). Past days start from the slim continuity copy in `data/dan_archive/` and **keep the fuller snapshot already on disk** (`merge_past_post_snapshot()`), so a day keeps its widgets after it stops being today. Until 2026-12-04 every past day was rewritten from the slim copy each morning and lost them. A `_stale` / `_fallback` snapshot or one for another date is never kept. The archive copy itself stays slim; it is Dan's memory, not a page. In `docs/index.html`, `switchToDate()` re-runs `render()` on the chosen day's post, and every widget builder draws nothing for a field a slim day lacks, so an older slim day shows its own headline, brew and news and none of today's widgets.
 
 ### `docs/data/daily_output.json` (Gemini output schema)
 ```json

@@ -4916,5 +4916,82 @@ class TestNhlRecordKeepsOvertimeLosses(unittest.TestCase):
         self.assertEqual(row["record"], "16-10-1")
 
 
+class TestPastPostsKeepTheirWidgets(unittest.TestCase):
+    """2026-12-02: today's post file had box scores, schedule, trends and team pulse;
+    every earlier day's had only headline, brew and news. publish_evals_to_docs()
+    rewrote each past docs/data/posts/<date>.json every morning from the slim
+    continuity copy in data/dan_archive."""
+
+    FULL = {"date": "2026-12-01", "generated_at": "2026-12-01T05:16:48+00:00",
+            "headline": "C's roll", "morning_brew": ["p1"], "news_digest": [],
+            "trend_watch": [{"player": "Jayson Tatum"}], "box_scores": {"celtics": {}},
+            "schedule": [{"date": "2026-12-01"}], "team_pulse": {"teams": []},
+            "playoff_race": None, "_stale": None, "_fallback": None}
+    SLIM = {"generated_at": "2026-12-01T05:16:48+00:00", "headline": "C's roll",
+            "morning_brew": ["p1"], "news_digest": []}
+
+    def test_existing_full_snapshot_wins(self):
+        merged = publish.merge_past_post_snapshot(self.SLIM, self.FULL, "2026-12-01")
+        for key in ("trend_watch", "box_scores", "schedule", "team_pulse"):
+            self.assertIn(key, merged)
+        self.assertEqual(merged["date"], "2026-12-01")
+
+    def test_no_existing_snapshot_writes_the_slim_copy(self):
+        merged = publish.merge_past_post_snapshot(self.SLIM, None, "2026-12-01")
+        self.assertEqual(set(merged), set(self.SLIM) | {"date"})
+
+    def test_a_stale_snapshot_is_replaced_by_the_fresh_archive(self):
+        stale = {**self.FULL, "headline": "yesterday's", "_stale": True}
+        merged = publish.merge_past_post_snapshot(self.SLIM, stale, "2026-12-01")
+        self.assertEqual(merged["headline"], "C's roll")
+        self.assertNotIn("trend_watch", merged)
+
+    def test_a_snapshot_for_another_day_is_ignored(self):
+        merged = publish.merge_past_post_snapshot(
+            self.SLIM, {**self.FULL, "date": "2026-11-30"}, "2026-12-01")
+        self.assertNotIn("trend_watch", merged)
+
+    def test_the_next_morning_no_longer_strips_the_day_before(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            archive, posts, evals = tmp / "archive", tmp / "posts", tmp / "evals"
+            archive.mkdir()
+            out = tmp / "daily_output.json"
+            saved = (publish.DOCS_POSTS_DIR, publish.DOCS_EVALS_DIR, publish.PUBLISHED_OUTPUT_PATH)
+            publish.DOCS_POSTS_DIR, publish.DOCS_EVALS_DIR, publish.PUBLISHED_OUTPUT_PATH = posts, evals, out
+            try:
+                # Day 1: Dec 1 publishes. Its full snapshot is written as today's.
+                os.environ[pipeline_dates.AS_OF_ENV] = "2026-12-01"
+                out.write_text(json.dumps(self.FULL))
+                publish.archive_dan_output(dict(self.FULL), archive_dir=archive)
+                publish.publish_evals_to_docs(archive_dir=archive)
+                # Day 2: Dec 2 publishes. Dec 1 is now a past day.
+                os.environ[pipeline_dates.AS_OF_ENV] = "2026-12-02"
+                out.write_text(json.dumps({**self.FULL, "date": "2026-12-02", "headline": "B's lose"}))
+                publish.publish_evals_to_docs(archive_dir=archive)
+            finally:
+                publish.DOCS_POSTS_DIR, publish.DOCS_EVALS_DIR, publish.PUBLISHED_OUTPUT_PATH = saved
+                os.environ.pop(pipeline_dates.AS_OF_ENV, None)
+            dec1 = json.loads((posts / "2026-12-01.json").read_text())
+            self.assertEqual(dec1["trend_watch"], [{"player": "Jayson Tatum"}])
+            self.assertIn("team_pulse", dec1)
+            self.assertEqual(dec1["date"], "2026-12-01")
+            # The continuity archive stays slim.
+            self.assertNotIn("trend_watch", json.loads((archive / "2026-12-01.json").read_text()))
+
+    def test_archive_picker_redraws_from_the_chosen_post(self):
+        html = (REPO / "docs" / "index.html").read_text()
+        start = html.index("async function switchToDate(date)")
+        body = html[start:html.index("function attachInteractions()", start)]
+        self.assertIn("render(postData, evalsData, window.__evalsIndex, date)", body)
+        # Builders draw nothing for a field a slim past post lacks, rather than
+        # leaving today's widget in place.
+        for builder in ("buildScheduleSection(schedule)", "buildTrendPulseWidget(trends)",
+                        "buildNewsPulseWidget(news)", "buildScoreboardWidget(boxScores)"):
+            fn = html[html.index(f"function {builder}"):][:200]
+            self.assertIn("return '';", fn, builder)
+
+
 if __name__ == "__main__":
     unittest.main()

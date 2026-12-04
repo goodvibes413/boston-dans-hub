@@ -63,6 +63,16 @@ NHL.com and CBS recaps and the published posts.
   played minus wins and losses) and writes a W-L-OTL summary with 0 when there are none;
   `publish._pulse_record()` renders the NHL as W-L-OTL even from an older file. Tested
   against a trimmed copy of the real 2026-12-03 ESPN payload.
+- **Fix 7 (low): past days lost their widgets.** Each morning `publish_evals_to_docs()`
+  rewrote every past `docs/data/posts/<date>.json` from the slim continuity copy in
+  `data/dan_archive/`, so only today had a scoreboard, schedule and trends.
+  `publish.merge_past_post_snapshot()` now keeps the fuller snapshot already on disk and
+  lets the archive fill only what is missing (a stale, fallback or other-date snapshot is
+  still replaced). The continuity copy stays slim. The archive picker now redraws the whole
+  page from the chosen day's post instead of swapping only the headline and brew, which
+  had left today's widgets beside a past day's brew. Checked in a browser: slim-only days
+  (Nov 30, Dec 1, Dec 2) render their own headline, brew and news with no console errors.
+  Already-stripped days are not backfilled; they keep the slim copy.
 
 ---
 

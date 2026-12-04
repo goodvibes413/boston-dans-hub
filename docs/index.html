@@ -1860,7 +1860,7 @@
     }
 
     /* ================================================================
-       ARCHIVE PICKER — swap post content + evals without full re-render
+       ARCHIVE PICKER — redraw the page from the chosen day's post
     ================================================================ */
     async function switchToDate(date) {
       window.__activeDate = date;
@@ -1888,25 +1888,21 @@
 
       const rules = (window.__evalsIndex && window.__evalsIndex.rules) || [];
 
+      // The whole page comes from the chosen day's post. This used to swap only
+      // the headline, brew and date, so a past day's brew sat next to TODAY's
+      // scoreboard, trends, schedule and news. Every builder returns '' for a
+      // field the post does not have, so an older slim post (headline, brew,
+      // news only) draws just those, never another day's widgets. The click
+      // listener lives on #app, which render() keeps, so nothing re-binds.
       if (postData) {
-        // Swap headline
-        const hl = document.querySelector('.hero-headline');
-        if (hl) hl.innerHTML = buildHeroHeadline(postData.headline || '');
-
-        // Swap morning brew paragraphs
-        const brewEl = document.getElementById('brew');
-        if (brewEl) {
-          const b = postData.morning_brew || [];
-          brewEl.innerHTML = b.map(p => p ? `<p>${escapeHtml(p)}</p>` : '').join('');
-        }
-
-        // Update date label
-        const [y, m, d] = date.split('-').map(Number);
-        const dateEl = document.querySelector('.hero-date');
-        if (dateEl) dateEl.textContent = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        const scrollY = window.scrollY;
+        render(postData, evalsData, window.__evalsIndex, date);
+        window.scrollTo(0, scrollY);
+        return;
       }
 
-      // Swap how-generated section (replace #howgen in place)
+      // No post file for that day: leave the page as it is and swap only the
+      // how-generated section (replace #howgen in place)
       const oldHowgen = document.getElementById('howgen');
       if (oldHowgen) {
         const newHtml = buildHowGenerated(evalsData, rules);
