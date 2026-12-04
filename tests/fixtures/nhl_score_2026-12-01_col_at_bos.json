@@ -1,0 +1,386 @@
+{
+  "_fixture_notes": "The Bruins game object from https://api-web.nhle.com/v1/score/2026-12-01, fetched 2026-12-03, with video/mugshot fields removed. Avalanche 6, Bruins 3: 1-1 after one, 3-2 Colorado after two, never tied in the third, two Colorado empty-netters.",
+  "games": [
+    {
+      "id": 2026020440,
+      "season": 20262027,
+      "gameType": 2,
+      "gameDate": "2026-12-01",
+      "startTimeUTC": "2026-12-02T01:00:00Z",
+      "gameState": "OFF",
+      "awayTeam": {
+        "id": 21,
+        "name": {
+          "default": "Avalanche"
+        },
+        "abbrev": "COL",
+        "score": 6,
+        "sog": 40
+      },
+      "homeTeam": {
+        "id": 6,
+        "name": {
+          "default": "Bruins"
+        },
+        "abbrev": "BOS",
+        "score": 3,
+        "sog": 24
+      },
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "goals": [
+        {
+          "period": 1,
+          "periodDescriptor": {
+            "number": 1,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "01:14",
+          "playerId": 8476455,
+          "name": {
+            "default": "G. Landeskog"
+          },
+          "firstName": {
+            "default": "Gabriel"
+          },
+          "lastName": {
+            "default": "Landeskog"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8476967,
+              "name": {
+                "default": "B. Kulak"
+              },
+              "assistsToDate": 6
+            },
+            {
+              "playerId": 8475172,
+              "name": {
+                "default": "N. Kadri"
+              },
+              "assistsToDate": 15
+            }
+          ],
+          "teamAbbrev": "COL",
+          "goalsToDate": 10,
+          "awayScore": 1,
+          "homeScore": 0,
+          "strength": "ev"
+        },
+        {
+          "period": 1,
+          "periodDescriptor": {
+            "number": 1,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "09:23",
+          "playerId": 8480355,
+          "name": {
+            "default": "M. Kastelic"
+          },
+          "firstName": {
+            "default": "Mark"
+          },
+          "lastName": {
+            "default": "Kastelic"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8479325,
+              "name": {
+                "default": "C. McAvoy"
+              },
+              "assistsToDate": 13
+            },
+            {
+              "playerId": 8476374,
+              "name": {
+                "default": "S. Kuraly"
+              },
+              "assistsToDate": 2
+            }
+          ],
+          "teamAbbrev": "BOS",
+          "goalsToDate": 4,
+          "awayScore": 1,
+          "homeScore": 1,
+          "strength": "pp"
+        },
+        {
+          "period": 2,
+          "periodDescriptor": {
+            "number": 2,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "09:04",
+          "playerId": 8480069,
+          "name": {
+            "default": "C. Makar"
+          },
+          "firstName": {
+            "default": "Cale"
+          },
+          "lastName": {
+            "default": "Makar"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8484258,
+              "name": {
+                "default": "S. Malinski"
+              },
+              "assistsToDate": 12
+            },
+            {
+              "playerId": 8476455,
+              "name": {
+                "default": "G. Landeskog"
+              },
+              "assistsToDate": 8
+            }
+          ],
+          "teamAbbrev": "COL",
+          "goalsToDate": 6,
+          "awayScore": 2,
+          "homeScore": 1,
+          "strength": "pp"
+        },
+        {
+          "period": 2,
+          "periodDescriptor": {
+            "number": 2,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "12:23",
+          "playerId": 8475172,
+          "name": {
+            "default": "N. Kadri"
+          },
+          "firstName": {
+            "default": "Nazem"
+          },
+          "lastName": {
+            "default": "Kadri"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8478462,
+              "name": {
+                "default": "N. Roy"
+              },
+              "assistsToDate": 5
+            },
+            {
+              "playerId": 8476455,
+              "name": {
+                "default": "G. Landeskog"
+              },
+              "assistsToDate": 9
+            }
+          ],
+          "teamAbbrev": "COL",
+          "goalsToDate": 6,
+          "awayScore": 3,
+          "homeScore": 1,
+          "strength": "ev"
+        },
+        {
+          "period": 2,
+          "periodDescriptor": {
+            "number": 2,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "14:04",
+          "playerId": 8476374,
+          "name": {
+            "default": "S. Kuraly"
+          },
+          "firstName": {
+            "default": "Sean"
+          },
+          "lastName": {
+            "default": "Kuraly"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8480355,
+              "name": {
+                "default": "M. Kastelic"
+              },
+              "assistsToDate": 5
+            },
+            {
+              "playerId": 8482511,
+              "name": {
+                "default": "M. Lohrei"
+              },
+              "assistsToDate": 9
+            }
+          ],
+          "teamAbbrev": "BOS",
+          "goalsToDate": 1,
+          "awayScore": 3,
+          "homeScore": 2,
+          "strength": "ev"
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "07:04",
+          "playerId": 8475768,
+          "name": {
+            "default": "J. Schwartz"
+          },
+          "firstName": {
+            "default": "Jaden"
+          },
+          "lastName": {
+            "default": "Schwartz"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8482768,
+              "name": {
+                "default": "F. Svechkov"
+              },
+              "assistsToDate": 6
+            },
+            {
+              "playerId": 8470613,
+              "name": {
+                "default": "B. Burns"
+              },
+              "assistsToDate": 8
+            }
+          ],
+          "teamAbbrev": "COL",
+          "goalsToDate": 9,
+          "awayScore": 4,
+          "homeScore": 2,
+          "strength": "ev"
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "09:51",
+          "playerId": 8482175,
+          "name": {
+            "default": "J. Peterka"
+          },
+          "firstName": {
+            "default": "JJ"
+          },
+          "lastName": {
+            "default": "Peterka"
+          },
+          "goalModifier": "none",
+          "assists": [
+            {
+              "playerId": 8477507,
+              "name": {
+                "default": "N. Zadorov"
+              },
+              "assistsToDate": 9
+            },
+            {
+              "playerId": 8479987,
+              "name": {
+                "default": "M. Geekie"
+              },
+              "assistsToDate": 17
+            }
+          ],
+          "teamAbbrev": "BOS",
+          "goalsToDate": 8,
+          "awayScore": 4,
+          "homeScore": 3,
+          "strength": "ev"
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "18:23",
+          "playerId": 8480069,
+          "name": {
+            "default": "C. Makar"
+          },
+          "firstName": {
+            "default": "Cale"
+          },
+          "lastName": {
+            "default": "Makar"
+          },
+          "goalModifier": "empty-net",
+          "assists": [],
+          "teamAbbrev": "COL",
+          "goalsToDate": 7,
+          "goalInGame": 2,
+          "awayScore": 5,
+          "homeScore": 3,
+          "strength": "ev"
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "19:51",
+          "playerId": 8486171,
+          "name": {
+            "default": "T. Hughes"
+          },
+          "firstName": {
+            "default": "T.J."
+          },
+          "lastName": {
+            "default": "Hughes"
+          },
+          "goalModifier": "empty-net",
+          "assists": [
+            {
+              "playerId": 8475754,
+              "name": {
+                "default": "B. Nelson"
+              },
+              "assistsToDate": 13
+            }
+          ],
+          "teamAbbrev": "COL",
+          "goalsToDate": 4,
+          "awayScore": 6,
+          "homeScore": 3,
+          "strength": "ev"
+        }
+      ]
+    }
+  ]
+}

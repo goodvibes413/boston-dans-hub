@@ -370,12 +370,20 @@ def _pulse_find_next(schedule: dict | None, team: str, as_of) -> dict | None:
     return None
 
 
-def _pulse_record(season: dict) -> str | None:
+def _pulse_record(season: dict, sport: str | None = None) -> str | None:
+    """The record shown on the scoreboard row.
+
+    NHL records are always W-L-OTL, with 0 when there are none. ESPN's summary
+    string for a hockey team leaves the OT losses off ("16-10" for a 16-10-1
+    Bruins team on 2026-12-02), so for the NHL the three numbers win over it.
+    """
     if not isinstance(season, dict) or season.get("status") != "regular_season":
         return None
+    w, l = season.get("wins"), season.get("losses")
+    if sport == "NHL" and w is not None and l is not None:
+        return f"{w}-{l}-{season.get('ot_losses') or 0}"
     if season.get("summary"):
         return str(season["summary"])
-    w, l = season.get("wins"), season.get("losses")
     if w is None or l is None:
         return None
     extra = season.get("ties") or season.get("ot_losses")
@@ -454,7 +462,7 @@ def build_team_pulse(rolling: dict | None, schedule: dict | None,
             "sport": sport,
             "phase": phase,
             "opener": opener,
-            "record": _pulse_record(season),
+            "record": _pulse_record(season, sport),
             "last": last,
             "next": nxt,
             "_rank": (priority, idx),
@@ -660,6 +668,29 @@ def archive_evals(evals_doc: dict, archive_dir: Path = ARCHIVE_DIR,
         return None
 
 
+def merge_past_post_snapshot(archived: dict, existing: dict | None, date_str: str) -> dict:
+    """The docs/data/posts/<date>.json to write for a PAST day.
+
+    `archived` is data/dan_archive/<date>.json: the slim continuity copy, four
+    fields by design (archive_dan_output). `existing` is the snapshot already in
+    docs/data/posts, which was written ON that day from the full published post
+    (slim_today) and so also has trend_watch, box_scores, schedule, team_pulse.
+
+    This used to write `archived` over it every morning, so every day but today
+    lost its scoreboard, schedule and trends on the site (found 2026-12-02: every
+    earlier post file had only headline, brew and news). Now the existing
+    snapshot's fields win and the archive only fills what is missing, unless the
+    existing file is a stale or fallback republish, which a later fresh post for
+    the same day (the only kind archive_dan_output writes) must replace.
+    """
+    merged = dict(archived) if isinstance(archived, dict) else {}
+    if (isinstance(existing, dict) and existing.get("date") in (None, date_str)
+            and not existing.get("_stale") and not existing.get("_fallback")):
+        merged.update(existing)
+    merged["date"] = date_str  # inject date so the frontend knows which day
+    return merged
+
+
 def publish_evals_to_docs(archive_dir: Path = ARCHIVE_DIR,
                           memory_days: int = DAN_MEMORY_DAYS) -> None:
     """
@@ -761,6 +792,8 @@ def publish_evals_to_docs(archive_dir: Path = ARCHIVE_DIR,
             17: "Names the wrong weekday for a game already played",
             18: "Puts a game somewhere it was not played",
             19: "Calls an offseason team's day a night off",
+            20: "Claims a tie, lead or comeback the game's scoring plays rule out",
+            21: "Puts a trend card's full-game stats in a half, quarter or period",
         }
         rules = [
             {"number": n, "title": RULE_TITLES[n], "summary": rule_summaries.get(n, "")}
@@ -816,8 +849,8 @@ def publish_evals_to_docs(archive_dir: Path = ARCHIVE_DIR,
         for pf in post_files:
             dest = DOCS_POSTS_DIR / pf.name
             try:
-                post_data = json.loads(pf.read_text())
-                post_data["date"] = pf.stem  # inject date so the frontend knows which day
+                post_data = merge_past_post_snapshot(json.loads(pf.read_text()),
+                                                     read_json(dest), pf.stem)
                 dest.write_text(json.dumps(post_data, indent=2))
             except Exception as e:
                 print(f"  warn: could not publish post snapshot {pf.name}: {e}", file=sys.stderr)
@@ -1094,6 +1127,7 @@ def main():
         "pre_pass": {"repetition_check": "unknown", "schedule_check": "unknown",
                      "gameday_check": "unknown", "weekday_check": "unknown",
                      "venue_check": "unknown", "season_phase_check": "unknown",
+                     "game_flow_check": "unknown", "time_split_check": "unknown",
                      "flagged_phrases": []},
         "attempts": [],
     }
@@ -1168,6 +1202,8 @@ def main():
                 weekday_flags = enriched.get("wrong_weekday_flags", [])
                 venue_flags = enriched.get("wrong_venue_flags", [])
                 season_phase_flags = enriched.get("season_phase_flags", [])
+                game_flow_flags = enriched.get("game_flow_flags", [])
+                time_split_flags = enriched.get("time_split_flags", [])
                 # Reported separately: the dashboard maps repetition_check to rule
                 # 10, so a schedule flag folded in there would blame voice repetition
                 # for a phantom game. Fall back to the whole pre-pass list for an
@@ -1177,7 +1213,8 @@ def main():
                     [f for f in pre_pass_flags
                      if f not in phantom_flags and f not in gameday_flags
                      and f not in weekday_flags and f not in venue_flags
-                     and f not in season_phase_flags],
+                     and f not in season_phase_flags and f not in game_flow_flags
+                     and f not in time_split_flags],
                 )
                 evals_doc["pre_pass"] = {
                     "repetition_check": "fail" if repetition_flags else "pass",
@@ -1186,6 +1223,8 @@ def main():
                     "weekday_check": "fail" if weekday_flags else "pass",
                     "venue_check": "fail" if venue_flags else "pass",
                     "season_phase_check": "fail" if season_phase_flags else "pass",
+                    "game_flow_check": "fail" if game_flow_flags else "pass",
+                    "time_split_check": "fail" if time_split_flags else "pass",
                     "flagged_phrases": pre_pass_flags,
                 }
 

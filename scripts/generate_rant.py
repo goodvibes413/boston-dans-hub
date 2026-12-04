@@ -21,11 +21,12 @@ Env vars:
 
 import json
 import os
+import re
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from pipeline_dates import as_of_iso
+from pipeline_dates import as_of_iso, et_date_iso, is_upcoming_game
 from us_holidays import DEFAULT_TRADITIONS, compute_holiday_context, load_traditions
 from pathlib import Path
 
@@ -849,6 +850,229 @@ _BOSTON_SCORE_KEYS = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Which team a trend card is about
+# ---------------------------------------------------------------------------
+# A card carries a player name and no team. Checks that depend on the sport (is
+# "in the fourth" a quarter or an inning? is "Bullpen Watch" allowed?) resolve
+# it from the data the model was given: a Boston team named in the card's
+# player field, the rosters, then the box scores in the rolling window. No
+# match means unknown, and an unknown sport is never guessed.
+TEAM_SPORT = {"redsox": "MLB", "celtics": "NBA", "bruins": "NHL", "patriots": "NFL"}
+_CARD_TEAM_WORDS = {
+    "redsox": ("red sox", "sox"),
+    "celtics": ("celtics", "c's"),
+    "bruins": ("bruins", "b's"),
+    "patriots": ("patriots", "pats"),
+}
+
+
+def _norm_name(name) -> str:
+    import unicodedata
+    text = unicodedata.normalize("NFKD", str(name or ""))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return " ".join(re.sub(r"[^a-z' ]+", " ", text.lower().replace(".", "")).split())
+
+
+def _boxscore_names(game: dict) -> set:
+    """Normalized names of the BOSTON players a flattened boxscore mentions."""
+    raw = []
+    raw += [p.get("name") for p in game.get("players") or [] if isinstance(p, dict)]  # NBA
+    leaders = game.get("leaders") if isinstance(game.get("leaders"), dict) else {}
+    raw += [v.get("name") for v in leaders.values() if isinstance(v, dict)]           # NFL
+    if isinstance(game.get("starting_pitcher"), dict):                                 # MLB
+        raw.append(game["starting_pitcher"].get("name"))
+    for key in ("bullpen", "top_hitters"):
+        raw += [p.get("name") for p in game.get(key) or [] if isinstance(p, dict)]
+    for g in game.get("goal_scorers") or []:                                          # NHL
+        if isinstance(g, dict) and g.get("team") in ("BOS", "", None):
+            raw += [g.get("scorer")] + list(g.get("assists") or [])
+    raw += [p.get("name") for p in game.get("goalies") or [] if isinstance(p, dict)]
+    return {_norm_name(n) for n in raw if n}
+
+
+def trend_card_team(card, rolling=None, rosters=None) -> str | None:
+    """
+    The Boston team a trend_watch card is about, or None when the data does
+    not say. Order: a team named in the card's `player` field (unit cards such
+    as "Red Sox bullpen"), the roster map (team -> [{"name": ...}]), then the
+    rolling box scores; a bare last name only counts when one team has it.
+    """
+    if not isinstance(card, dict):
+        return None
+    player = _norm_name(card.get("player"))
+    if not player:
+        return None
+    for team, words in _CARD_TEAM_WORDS.items():
+        if any(re.search(rf"(?<![a-z']){re.escape(w)}(?![a-z'])", player) for w in words):
+            return team
+    if isinstance(rosters, dict):
+        for team, players in rosters.items():
+            names = {_norm_name(p.get("name") if isinstance(p, dict) else p) for p in players or []}
+            if player in names and team in TEAM_SPORT:
+                return team
+    by_team = {team: set() for team in TEAM_SPORT}
+    for team in TEAM_SPORT:
+        for game in _extract_team_games(rolling, team):
+            by_team[team] |= _boxscore_names(game)
+    full = [t for t, names in by_team.items() if player in names]
+    if len(full) == 1:
+        return full[0]
+    last = player.split()[-1]
+    by_last = [t for t, names in by_team.items() if any(n.split()[-1] == last for n in names if n)]
+    return by_last[0] if len(by_last) == 1 else None
+
+
+
+# ---------------------------------------------------------------------------
+# Trend card categories (2026-12-03)
+# ---------------------------------------------------------------------------
+# The 2026-12-03 post labelled Sam Hauser's card "Bullpen Watch" (a basketball
+# player has no bullpen), and on 2026-12-02 Swayman's card said "Cold Snap"
+# above a take calling him "the only guy on the ice who showed up". The persona
+# prompt now gives each sport its own set; fix_trend_categories() checks every
+# card after generation and relabels the ones that still disagree.
+#   Heater    = a multi-game hot streak or a standout night.
+#   Cold Snap = poor play (one bad night or a run of them). Slump = a longer one.
+#   Streak    = a run of games with something going (a hitting streak, points in N).
+#   Depth label (Bullpen Watch / Bench Spark / Depth Watch) = the role players.
+TREND_CATEGORIES = {
+    "MLB": ("Heater", "Cold Snap", "Streak", "Slump", "Bullpen Watch"),
+    "NBA": ("Heater", "Cold Snap", "Streak", "Slump", "Bench Spark"),
+    "NHL": ("Heater", "Cold Snap", "Streak", "Slump", "Depth Watch"),
+    "NFL": ("Heater", "Cold Snap", "Streak", "Slump", "Trench Report", "Ground Game", "Depth Watch"),
+}
+TREND_DEPTH_CATEGORY = {"MLB": "Bullpen Watch", "NBA": "Bench Spark", "NHL": "Depth Watch", "NFL": "Depth Watch"}
+_DEPTH_CATEGORIES = {c.lower() for c in TREND_DEPTH_CATEGORY.values()}
+TREND_POSITIVE_CATEGORIES = {"heater"}
+TREND_NEGATIVE_CATEGORIES = {"cold snap", "slump"}
+
+# Deliberately one-sided: a take counts as praise (or criticism) only when
+# nothing in it pulls the other way. A mixed take ("nice goal, but one man
+# can't carry us") is never relabelled.
+TREND_PRAISE = [
+    r"\bshowed up\b", r"\bonly (?:guy|one|player|reason)\b", r"\bstood on his head\b",
+    r"\bkept (?:us|the team|it|the boys) in (?:it|the game)\b", r"\bcarried (?:us|the team|the load)\b",
+    r"\b(?:brilliant|dominant|outstanding|phenomenal|fantastic|spectacular|electric|incredible|"
+    r"superb|terrific|sensational|amazing|great|unreal)\b",
+    r"\blights[- ]out\b", r"\bclutch\b", r"\bhero(?:ic|ics)?\b", r"\bbright spot\b",
+    r"\bsilver lining\b", r"\btip (?:of )?(?:the|my|your) cap\b", r"\bcan't say enough\b",
+    r"\bdeserve[sd]? better\b", r"\bheld up his end\b", r"\bon fire\b", r"\bred[- ]hot\b",
+    r"\bbrick wall\b", r"\bstud\b", r"\ba rock\b", r"\bsaved (?:us|me|my|our|the)\b",
+    r"\b(?:keeps?|kept) finding ways\b",
+]
+TREND_CRITICISM = [
+    r"\binvisible\b", r"\bno[- ]show\b", r"\bghost(?:ed)?\b",
+    r"\b(?:brutal|awful|terrible|pathetic|embarrassing|ugly|horrible|atrocious|dreadful|sloppy|"
+    r"shaky|leaky)\b",
+    r"\bsieve\b", r"\bliability\b", r"\b(?:needs|has|have|gotta|got) to (?:be|play) better\b",
+    r"\bnot good enough\b", r"\bdisappeared\b", r"\bstruggl\w*\b", r"\bslump\w*\b",
+    r"\bice[- ]cold\b(?! (?:veteran|presence|composure|nerves?|demeanou?r|killer|closer))",
+    r"\bbench (?:him|her)\b", r"\bwhere (?:was|is|has) he\b",
+    r"\bcan't (?:hit|stop|buy|find|throw|catch|score)\b", r"\bdisaster\b", r"\bpassenger\b",
+]
+_NEGATORS = {"not", "never", "no", "hardly", "barely", "nothing"}
+# Earlier in the same clause, these aim the words at someone other than the
+# card's player ("even when everyone else is struggling", "unlike my neighbor
+# Rick who can't find his keys") or make them hypothetical ("had the chance to
+# be the hero").
+_TREND_OTHER_TARGET = re.compile(
+    r"\b(?:everyone|everybody|anyone|anybody) else\b|\bthe rest of\b|\bunlike\b|\bneighbou?r\b|"
+    r"\bteammates\b|\bin front of (?:him|her)\b|\bothers\b|"
+    r"\bchance to\b|\b(?:could|should|would)(?: have|'ve)\b|\b(?:wanted|trying|tried) to\b|\bif only\b",
+    re.IGNORECASE,
+)
+_CLAUSE_BREAK = re.compile(r"[.;,!?:—]|\s-\s|\bbut\b|\bwhile\b|\bwhereas\b", re.IGNORECASE)
+
+
+def sentiment_hits(patterns, text: str) -> list[str]:
+    """
+    Matches in text that are about the card's player: not negated in the three
+    words before, and not inside a clause aimed at someone else or at what
+    might have been.
+    """
+    hits = []
+    for p in patterns:
+        for m in re.finditer(p, text, re.IGNORECASE):
+            before = re.findall(r"[\w']+", text[:m.start()].lower())[-3:]
+            if any(w in _NEGATORS or w.endswith("n't") for w in before):
+                continue
+            breaks = [b.end() for b in _CLAUSE_BREAK.finditer(text, 0, m.start())]
+            clause = text[(breaks[-1] if breaks else 0):m.start()]
+            if _TREND_OTHER_TARGET.search(clause):
+                continue
+            hits.append(m.group(0))
+    return hits
+
+
+def take_sentiment(take: str) -> str | None:
+    """'praise' or 'criticism' when the take is only that; None when it is
+    mixed or neutral."""
+    praise = sentiment_hits(TREND_PRAISE, take or "")
+    criticism = sentiment_hits(TREND_CRITICISM, take or "")
+    if praise and not criticism:
+        return "praise"
+    if criticism and not praise:
+        return "criticism"
+    return None
+
+
+def check_trend_category(card, rolling=None, rosters=None) -> tuple[str, str] | None:
+    """
+    (new_category, reason) when a trend card's category is wrong for its sport
+    or contradicts its own dans_take; None when it stands.
+
+    - Sport: a category outside the card's sport set becomes that sport's depth
+      label when it was another sport's depth label ("Bullpen Watch" on a
+      Celtic is "Bench Spark"), otherwise Heater/Cold Snap by the take, else
+      the depth label. Unknown team: the sport is not checked.
+    - Sentiment: Cold Snap or Slump over a praise-only take becomes Heater; a
+      Heater over a criticism-only take becomes Cold Snap.
+    """
+    if not isinstance(card, dict):
+        return None
+    category = str(card.get("category") or "").strip()
+    key = category.lower()
+    mood = take_sentiment(str(card.get("dans_take") or ""))
+    sport = TEAM_SPORT.get(trend_card_team(card, rolling, rosters))
+    if sport and category and key not in {c.lower() for c in TREND_CATEGORIES[sport]}:
+        if key in _DEPTH_CATEGORIES:
+            new = TREND_DEPTH_CATEGORY[sport]
+        elif mood == "praise":
+            new = "Heater"
+        elif mood == "criticism":
+            new = "Cold Snap"
+        else:
+            new = TREND_DEPTH_CATEGORY[sport]
+        return new, f"\"{category}\" is not one of the {sport} categories"
+    if key in TREND_NEGATIVE_CATEGORIES and mood == "praise":
+        return "Heater", f"\"{category}\" over a take that only praises him"
+    if key in TREND_POSITIVE_CATEGORIES and mood == "criticism":
+        return "Cold Snap", f"\"{category}\" over a take that only criticizes him"
+    return None
+
+
+def fix_trend_categories(parsed: dict, rolling=None, rosters=None) -> list[str]:
+    """
+    Relabel every trend_watch card check_trend_category() rejects, in place.
+    Returns one log line per change. The category is a label the frontend
+    prints above the card, so swapping it never touches a fact, and a
+    deterministic relabel is cheaper and surer than another model call.
+    """
+    cards = parsed.get("trend_watch") if isinstance(parsed, dict) else None
+    if not isinstance(cards, list):
+        return []
+    changes = []
+    for card in cards:
+        verdict = check_trend_category(card, rolling, rosters)
+        if not verdict:
+            continue
+        new, reason = verdict
+        changes.append(f"{card.get('player') or 'a card'}: {card.get('category')} -> {new} ({reason})")
+        card["category"] = new
+    return changes
+
+
 def _score_int(value) -> int:
     """
     Coerce a score to int, defaulting to 0 for anything unreadable.
@@ -1210,6 +1434,106 @@ def compute_games_today(schedule, today_iso: str | None = None) -> list[dict]:
     return today_games
 
 
+GAME_FLOW_TEAMS = ("bruins", "patriots")
+
+
+def compute_game_flows(rolling, today_iso: str | None = None) -> list[dict]:
+    """
+    Every played game in the rolling window that carries a `game_flow`, newest
+    first, hoisted into one block with the team, date, weekday and opponent.
+
+    The flow itself is built by fetch_nhl.py / fetch_nfl.py (see game_flow.py).
+    It already sits inside ROLLING_7DAY, beside `period_scores`, which are
+    per-period goal COUNTS that read like a running score. On 2026-12-02 the
+    model summed them wrong and wrote "clawed our way back to a tie" about a
+    game that was never tied in the third. Pulling the flow out under its own
+    heading is the same move as GAMES_TODAY: the fact was present, the
+    prominence was not.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    flows = []
+    for team_key in GAME_FLOW_TEAMS:
+        for game in _extract_team_games(rolling, team_key):
+            flow = game.get("game_flow")
+            gdate = str(game.get("game_date", ""))[:10]
+            if not isinstance(flow, dict) or not game.get("played") or gdate >= today_iso:
+                continue
+            entry = {"team": team_key, "game_date": gdate,
+                     "opponent": game.get("opponent", "")}
+            try:
+                entry["game_day_of_week"] = date.fromisoformat(gdate).strftime("%A")
+            except ValueError:
+                pass
+            entry["game_flow"] = flow
+            flows.append(entry)
+    flows.sort(key=lambda e: e["game_date"], reverse=True)
+    return flows
+
+
+def schedule_for_prompt(schedule) -> dict:
+    """
+    The copy of upcoming_schedule.json that a MODEL reads: Boston-time fields only.
+
+    fetch_schedule.py writes `datetime_utc` beside `date` so the file can sort
+    by start time. For any evening game the two name different days: an
+    8:00 PM ET puck drop on Tuesday 2026-12-01 is 01:00 UTC on Wednesday the
+    2nd. On 2026-12-01 the judge read the UTC one, flagged a correct "the
+    Bruins play the Avalanche tonight" under rule 15 as a game "listed for
+    Tuesday, 2026-12-02", and the retry that cleared it published "later this
+    week" on Bergeron's jersey night. A timestamp the model must not read has
+    no business in front of it, so it is dropped here rather than warned about.
+
+    Every game keeps `date` (the ET calendar date; a timestamp is converted with
+    pipeline_dates.et_date_iso(), never sliced), `day_of_week`,
+    `time_et`, `team`, `sport`, `matchup`, `home_or_away`, `venue` and
+    `season_type`, plus the doubleheader marker when there is one. The
+    deterministic checks keep reading the full file; this view is only for
+    prompts. Accepts the dict or a bare games list, like _schedule_games().
+    """
+    if isinstance(schedule, list):
+        games, header = schedule, {}
+    elif isinstance(schedule, dict):
+        games, header = schedule.get("games", []) or [], schedule
+    else:
+        return {"games": []}
+
+    view: dict = {}
+    for key in ("from_date", "to_date"):
+        if header.get(key):
+            view[key] = header[key]
+    out = []
+    for game in games:
+        if not isinstance(game, dict):
+            continue
+        home = game.get("home_team", "")
+        away = game.get("away_team", "")
+        team_key = game.get("team", "")
+        boston = BOSTON_FULL_NAMES.get(team_key)
+        entry = {
+            "date":        (et_date_iso(game.get("date"))
+                            or et_date_iso(game.get("datetime_utc")) or ""),
+            "day_of_week": game.get("day_of_week", ""),
+            "time_et":     game.get("time_et", "TBD"),
+            "team":        team_key,
+            "sport":       game.get("sport", ""),
+            "matchup":     f"{away} at {home}" if away and home else (home or away),
+        }
+        if boston and (home or away):
+            entry["home_or_away"] = "home" if str(home).strip() == boston else "away"
+        if game.get("venue"):
+            entry["venue"] = game["venue"]
+        if game.get("season_type"):
+            entry["season_type"] = game["season_type"]
+        notes = game.get("notes") if isinstance(game.get("notes"), dict) else {}
+        if notes.get("doubleheader"):
+            entry["doubleheader"] = True
+            entry["game_number"] = notes.get("game_number", 1)
+        out.append(entry)
+    view["games"] = out
+    return view
+
+
 def compute_coverage_allocation(
     season_overrides: dict | None,
     season_current: dict | None,
@@ -1419,15 +1743,29 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         "ROLLING_7DAY:\n"
         f"{json.dumps(rolling, indent=2)}\n\n"
     )
+    game_flows = compute_game_flows(rolling, today_iso)
+    if game_flows:
+        message += (
+            "GAME_FLOW (worked out from every score in the game — the ONLY source "
+            "for comebacks, ties, leads, 'pulled away', 'never trailed' and similar. "
+            "Describe how a game unfolded ONLY as its `summary` states it. "
+            "`period_scores` / `quarter_scores` in ROLLING_7DAY are goals or points "
+            "scored IN each period, not the score; never add them up yourself. A team "
+            "with no entry here (the Celtics always) has no flow data: say who won "
+            "and by how much, and make no tie, lead or comeback claim):\n"
+            f"{json.dumps(game_flows, indent=2)}\n\n"
+        )
     if emotional_context:
         message += (
             "EMOTIONAL_CONTEXT (pre-computed mood signals — use these to calibrate "
             "emotional intensity per team; see Emotional Range in the system prompt):\n"
             f"{json.dumps(emotional_context, indent=2)}\n\n"
         )
+    # Boston-time fields only: see schedule_for_prompt() for the UTC timestamp
+    # that turned an 8 PM Tuesday game into a Wednesday one on 2026-12-01.
     message += (
-        "UPCOMING_SCHEDULE:\n"
-        f"{json.dumps(schedule, indent=2)}\n\n"
+        "UPCOMING_SCHEDULE (every `date` is the Boston calendar date):\n"
+        f"{json.dumps(schedule_for_prompt(schedule), indent=2)}\n\n"
     )
     # Hoisted out of UPCOMING_SCHEDULE rather than left for the model to find.
     # See compute_games_today() for the Patriots game that got buried there.
@@ -1565,7 +1903,15 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         "trend_watch (array of objects with category, player — the trend_watch "
         "player field is a card label so it is ALWAYS the FULL first and last name, "
         "never initials or abbreviations, trend — ONE COMPLETE SENTENCE carrying the "
-        "stats, never a bare comma-separated stat line, dans_take), "
+        "stats, never a bare comma-separated stat line; the stats are FULL-GAME totals, "
+        "so never put them in a half, quarter or period ('in the second half', 'in the "
+        "fourth', 'a third-period surge') unless the input itself splits them, and only "
+        "NHL goal_scorers do (each goal's period), dans_take; category comes from the "
+        "player's own sport: Red Sox Heater/Cold Snap/Streak/Slump/Bullpen Watch, Celtics "
+        "Heater/Cold Snap/Streak/Slump/Bench Spark, Bruins Heater/Cold Snap/Streak/Slump/"
+        "Depth Watch, Patriots Heater/Cold Snap/Streak/Slump/Trench Report/Ground Game/"
+        "Depth Watch, and it must agree with dans_take: never Cold Snap or Slump over a "
+        "take that praises the player, never Heater over one that rips him), "
         "box_scores, schedule (next 3 days)."
     )
     return message
@@ -1702,7 +2048,9 @@ HARD CONSTRAINTS:
   Every number and every name stays exactly as written in the draft.
 - Keep the SAME number of morning_brew paragraphs, covering the same stories in the same order.
 - Keep the same trend_watch and news_digest entries (same players, same headlines, same URLs);
-  you may rewrite only their dans_take text — and those SHOULD get funnier too.
+  you may rewrite only their dans_take text — and those SHOULD get funnier too. A trend card's
+  dans_take keeps the draft's verdict on the player: a Heater take still praises him, a Cold Snap
+  or Slump take still rips him.
 - Do not touch box_scores or schedule.
 - All voice rules still apply: PG-13 tier, no em dashes, never start a sentence with a digit.
 
@@ -1752,13 +2100,18 @@ def punch_up_draft(parsed: dict, system_prompt: str, model_name: str) -> dict:
     return merged
 
 
-def build_schedule_from_fetcher(schedule_path: Path) -> list:
+def build_schedule_from_fetcher(schedule_path: Path, run_at=None) -> list:
     """
     Build the schedule list directly from upcoming_schedule.json instead of
     relying on Gemini, which selectively omits teams (e.g. Celtics in playoffs).
 
     Returns a list of {date, day_of_week, matchup, time_et} dicts for the next 5 days,
     sorted chronologically. Falls back to [] if the file is missing/broken.
+
+    This is the site's "Upcoming" list, so a game that is final or already
+    started is dropped here too (pipeline_dates.is_upcoming_game, Boston time),
+    whatever the schedule file says: on 2026-12-03 the list led with the
+    previous night's Celtics game.
     """
     try:
         data = json.loads(schedule_path.read_text()) if schedule_path.exists() else {}
@@ -1768,6 +2121,8 @@ def build_schedule_from_fetcher(schedule_path: Path) -> list:
 
         result = []
         for g in games:
+            if not is_upcoming_game(g, run_at):
+                continue
             home = g.get("home_team", "")
             away = g.get("away_team", "")
             if not home and not away:
@@ -1937,8 +2292,9 @@ def main():
             "No exceptions. Search the data before writing any number.\n"
             f"{numbers_warning}"
             "- Do NOT reference games that haven't happened yet, or speculate on "
-            "upcoming game numbers/series scores. Use 'tonight', 'later this week', "
-            "'coming up' — never 'Game 3' or 'down 2-1' unless those exact figures "
+            "upcoming game numbers/series scores. Use 'tonight' for a game on "
+            "today's date and 'later this week' or 'coming up' only for a later "
+            "one — never 'Game 3' or 'down 2-1' unless those exact figures "
             "are in the data.\n"
             "- Do NOT repeat phrasing, sentences, or player references that appear in "
             "RECENT_DAN_OUTPUT. Read those past outputs and avoid any phrases you used "
@@ -2024,6 +2380,15 @@ def main():
             print("  punch-up pass applied")
         except Exception as e:
             print(f"  warn: punch-up pass failed ({type(e).__name__}: {str(e)[:120]}); keeping original draft", file=sys.stderr)
+
+    # Trend labels: a sport's own set, and never Cold Snap over a take that only
+    # praises the player. Runs after the punch-up, which rewrites dans_take.
+    trend_changes = fix_trend_categories(
+        parsed, rolling, roster.get("rosters") if isinstance(roster, dict) else None)
+    for line in trend_changes:
+        print(f"  trend label: {line}", file=sys.stderr)
+    if trend_changes:
+        parsed["_trend_relabels"] = trend_changes
 
     # Normalize Gemini's box_scores into the frontend schema. This is now only
     # the FALLBACK source — build_box_scores_from_fetchers reads it solely for a

@@ -5,6 +5,77 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-04 — Seven fixes from the Dec 1–3 bug review
+
+One commit per fix, each with its regression test. Facts were checked against the
+NHL.com and CBS recaps and the published posts.
+
+- **Fix 1 (high): the judge rewrote a correct game-night preview.** On 2026-12-01 the
+  Bruins hosted the Avalanche at 8:00 PM ET on Bergeron's jersey night; the draft said
+  so, the judge failed it, and the post went out saying "later this week".
+  - The judge read `datetime_utc` (01:00 UTC Wednesday). Both models now get
+    `schedule_for_prompt()`, an ET-only copy, and rule 15 says game dates are Boston
+    calendar dates. New shared helpers `pipeline_dates.et_date_iso()` /
+    `parse_instant()` convert timestamps instead of slicing them.
+  - "Glued to the TV at eight for the hockey game" in a Celtics paragraph was read as a
+    Celtics claim. Sport words (hockey, puck, tip-off, kickoff, first pitch) now
+    outrank paragraph inheritance in the phantom-game check.
+  - Rule 16 and `_gameday_deferrals()` now fail a post that moves a team playing TODAY
+    to "later this week", "this weekend" or "next time out". The correction prompt says
+    "tonight" for today's games.
+- **Fix 2 (medium): the Upcoming list showed a game that had already ended.** The
+  2026-12-03 post (run 4:55 AM ET) led with Wednesday's 7:30 PM Hornets game. Its
+  timestamp is 00:30 UTC Thursday, and `fetch_nba.py` opened its window at 00:00 UTC.
+  The NBA and NFL windows now open at midnight ET; `fetch_schedule.py` and the Upcoming
+  list drop any game that is final or started before the run
+  (`pipeline_dates.is_upcoming_game()`); a date-only (TBD) game is anchored at midnight
+  ET instead of UTC, which had shifted it to the previous day.
+- **Fix 3 (medium): invented game flow in recaps.** The 2026-12-02 brew said the Bruins
+  "clawed our way back to a tie" before Colorado pulled away in the third. Real flow:
+  1-1 after one, 3-2 Colorado after two, never tied in the third, then two empty-netters.
+  The model only had per-period goal counts. New `scripts/game_flow.py` builds a
+  `game_flow` block from NHL `goals` and ESPN NFL `scoringPlays` (score after each
+  period, ever led or trailed, periods tied, tied in the final period, largest deficit,
+  empty-net goals, a plain `summary`); `fetch_nhl.py` / `fetch_nfl.py` attach it,
+  `generate_rant.py` hoists it into a `GAME_FLOW` block, and judge **rule 20**
+  (`detect_game_flow_contradiction`, MEDIUM) flags tie, comeback and lead claims it
+  rules out. ESPN's NBA feed has no running score, so the Celtics get no flow.
+- **Fix 4 (medium): trend cards invented time splits.** The 2026-12-03 Pritchard card
+  put his full-game 16 points, 6-of-9 and 2-of-3 "in the second half". The writer's
+  trend_watch instructions and the persona now say the stats are full-game totals and
+  never belong in a half, quarter or period unless the input splits them (only NHL goals
+  do). Judge **rule 21** (`detect_invented_time_split`, MEDIUM) flags half, quarter,
+  period and overtime qualifiers on Celtics, Patriots and Bruins cards, backs Bruins
+  period claims with the goal list, and leaves Red Sox innings alone. The card's team
+  comes from the new shared `generate_rant.trend_card_team()`.
+- **Fix 5 (low): trend categories ignored the sport and the take.** The 2026-12-03 post
+  labelled Celtic Sam Hauser "Bullpen Watch"; on 2026-12-02 Swayman's 34-of-38 night was a
+  "Cold Snap" under a take calling him the only Bruin who showed up. Each sport now has its
+  own set (Bullpen Watch for the Red Sox, Bench Spark for the Celtics, Depth Watch for the
+  Bruins, Trench Report / Ground Game / Depth Watch for the Patriots), with Heater and Cold
+  Snap defined in the persona and the writer's key list. After the punch-up,
+  `fix_trend_categories()` relabels any card whose category is outside its sport's set or
+  contradicts a one-sided take, logs it and records it in `_trend_relabels`.
+- **Fix 6 (low): the Bruins' record dropped the overtime loss.** The scoreboard said
+  16-10; NHL.com had 16-10-1. ESPN's NHL summary is two-part ("16-10") and the stat is
+  `otLosses`, but the parser asked for `OTLosses` and then preferred the summary anyway.
+  `fetch_season_memory.parse_team_record()` now reads `otLosses` (falling back to games
+  played minus wins and losses) and writes a W-L-OTL summary with 0 when there are none;
+  `publish._pulse_record()` renders the NHL as W-L-OTL even from an older file. Tested
+  against a trimmed copy of the real 2026-12-03 ESPN payload.
+- **Fix 7 (low): past days lost their widgets.** Each morning `publish_evals_to_docs()`
+  rewrote every past `docs/data/posts/<date>.json` from the slim continuity copy in
+  `data/dan_archive/`, so only today had a scoreboard, schedule and trends.
+  `publish.merge_past_post_snapshot()` now keeps the fuller snapshot already on disk and
+  lets the archive fill only what is missing (a stale, fallback or other-date snapshot is
+  still replaced). The continuity copy stays slim. The archive picker now redraws the whole
+  page from the chosen day's post instead of swapping only the headline and brew, which
+  had left today's widgets beside a past day's brew. Checked in a browser: slim-only days
+  (Nov 30, Dec 1, Dec 2) render their own headline, brew and news with no console errors.
+  Already-stripped days are not backfilled; they keep the slim copy.
+
+---
+
 ## 2026-11-28 — Dan notices holidays (Holiday Mode)
 
 The Thanksgiving 2026 brew was a straight Bruins recap with no word about

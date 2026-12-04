@@ -38,7 +38,8 @@ from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from pipeline_dates import as_of_date, target_game_date
+from game_flow import nfl_game_flow
+from pipeline_dates import ET, as_of_date, target_game_date
 
 # ---------------------------------------------------------------------------
 # Constants & paths
@@ -586,6 +587,13 @@ def fetch_boxscore() -> None:
         # Quarter scores come from the scoreboard competitors' linescores
         quarter_scores = parse_quarter_scores(competitors, pats_home)
         leaders        = parse_leaders(summary)
+        # quarter_scores are points scored IN each quarter. The running score,
+        # leads and ties come from the summary's scoringPlays (see game_flow.py).
+        try:
+            flow = nfl_game_flow(summary, PATRIOTS_ABBREV, len(quarter_scores) or None)
+        except Exception as e:  # a flow bug must never cost us the boxscore
+            print(f"  [WARN] game_flow failed: {e}")
+            flow = None
 
         loc = "home" if pats_home else "away"
         print(
@@ -607,6 +615,8 @@ def fetch_boxscore() -> None:
             "quarter_scores": quarter_scores,
             "leaders":        leaders,
         }
+        if flow:
+            result["game_flow"] = flow
         BOXSCORE_PATH.write_text(json.dumps(result, indent=2))
         print(f"  Saved boxscore to {BOXSCORE_PATH}")
 
@@ -641,8 +651,10 @@ def fetch_schedule() -> None:
     # called the next day's opener "tonight" — the 2026-09-10 phantom game,
     # reproduced by the very re-run meant to verify its fix. now_utc stays for
     # generated_at, which is a real timestamp and should track the clock.
+    # Midnight in Boston, not UTC: see fetch_nba.fetch_schedule() for the
+    # previous evening's game a 00:00 UTC anchor let through (2026-12-03).
     _as_of   = as_of_date()
-    from_dt   = datetime(_as_of.year, _as_of.month, _as_of.day, tzinfo=timezone.utc)
+    from_dt   = datetime(_as_of.year, _as_of.month, _as_of.day, tzinfo=ET)
     to_dt     = from_dt + timedelta(days=7)
 
     try:

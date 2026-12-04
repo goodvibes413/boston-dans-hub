@@ -19,6 +19,7 @@ import urllib.error
 from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 
+from game_flow import nhl_game_flow
 from pipeline_dates import as_of_date, target_game_iso
 
 # ---------------------------------------------------------------------------
@@ -368,7 +369,16 @@ def fetch_boxscore() -> None:
             })
 
         # --- 4. Period-by-period scoring ---
+        # period_scores are goals scored IN each period, not the score. The
+        # running score, leads, ties and empty-netters are game_flow's job:
+        # see game_flow.py for the 2026-12-02 "clawed back to a tie" that
+        # summing these by hand produced.
         period_scores = parse_period_scores(raw_goals)
+        try:
+            flow = nhl_game_flow(bruins_game, BRUINS_ABBREV)
+        except Exception as e:  # a flow bug must never cost us the boxscore
+            print(f"  [WARN] game_flow failed: {e}")
+            flow = None
 
         # --- 5. Goalie stats (separate boxscore endpoint) ---
         print(f"  Found game ID {game_id}. Fetching boxscore for goalie stats...")
@@ -414,6 +424,8 @@ def fetch_boxscore() -> None:
             "goal_scorers":   goal_scorers,
             "goalies":        goalies,
         }
+        if flow:
+            result["game_flow"] = flow
         BOXSCORE_PATH.write_text(json.dumps(result, indent=2))
         print(f"  Saved boxscore to {BOXSCORE_PATH}")
 

@@ -1671,7 +1671,7 @@
        replaces: it mislabelled every flag the judge worded unexpectedly, and it
        also mapped *any* medium severity to rule 11 regardless of cause. */
     var LEGACY_FLAG_RULES = [
-      ['season-phase', 19], ['phantom game', 15], ['off-roster', 11], ['coverage window', 12],
+      ['time split', 21], ['game flow', 20], ['season-phase', 19], ['phantom game', 15], ['off-roster', 11], ['coverage window', 12],
       ['coverage gap', 12], ['repetition', 10]
     ];
 
@@ -1704,6 +1704,8 @@
       if (evalsData.pre_pass && evalsData.pre_pass.weekday_check === 'fail') status[17] = 'flag';
       if (evalsData.pre_pass && evalsData.pre_pass.venue_check === 'fail') status[18] = 'flag';
       if (evalsData.pre_pass && evalsData.pre_pass.season_phase_check === 'fail') status[19] = 'flag';
+      if (evalsData.pre_pass && evalsData.pre_pass.game_flow_check === 'fail') status[20] = 'flag';
+      if (evalsData.pre_pass && evalsData.pre_pass.time_split_check === 'fail') status[21] = 'flag';
       (evalsData.attempts || []).forEach(a => {
         if (a.verdict === 'PASS') return;
         (a.flags || []).forEach(flag => { const n = flagRule(flag); if (n) status[n] = 'flag'; });
@@ -1858,7 +1860,7 @@
     }
 
     /* ================================================================
-       ARCHIVE PICKER — swap post content + evals without full re-render
+       ARCHIVE PICKER — redraw the page from the chosen day's post
     ================================================================ */
     async function switchToDate(date) {
       window.__activeDate = date;
@@ -1886,25 +1888,21 @@
 
       const rules = (window.__evalsIndex && window.__evalsIndex.rules) || [];
 
+      // The whole page comes from the chosen day's post. This used to swap only
+      // the headline, brew and date, so a past day's brew sat next to TODAY's
+      // scoreboard, trends, schedule and news. Every builder returns '' for a
+      // field the post does not have, so an older slim post (headline, brew,
+      // news only) draws just those, never another day's widgets. The click
+      // listener lives on #app, which render() keeps, so nothing re-binds.
       if (postData) {
-        // Swap headline
-        const hl = document.querySelector('.hero-headline');
-        if (hl) hl.innerHTML = buildHeroHeadline(postData.headline || '');
-
-        // Swap morning brew paragraphs
-        const brewEl = document.getElementById('brew');
-        if (brewEl) {
-          const b = postData.morning_brew || [];
-          brewEl.innerHTML = b.map(p => p ? `<p>${escapeHtml(p)}</p>` : '').join('');
-        }
-
-        // Update date label
-        const [y, m, d] = date.split('-').map(Number);
-        const dateEl = document.querySelector('.hero-date');
-        if (dateEl) dateEl.textContent = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+        const scrollY = window.scrollY;
+        render(postData, evalsData, window.__evalsIndex, date);
+        window.scrollTo(0, scrollY);
+        return;
       }
 
-      // Swap how-generated section (replace #howgen in place)
+      // No post file for that day: leave the page as it is and swap only the
+      // how-generated section (replace #howgen in place)
       const oldHowgen = document.getElementById('howgen');
       if (oldHowgen) {
         const newHtml = buildHowGenerated(evalsData, rules);
