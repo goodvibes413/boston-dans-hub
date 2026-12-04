@@ -4993,5 +4993,91 @@ class TestPastPostsKeepTheirWidgets(unittest.TestCase):
             self.assertIn("return '';", fn, builder)
 
 
+@unittest.skipUnless(__import__("shutil").which("node"), "node is not installed")
+class TestLateBrewBanner(unittest.TestCase):
+    """2026-12-04: no Morning Brew run fired, and the site served Thursday's post
+    all morning with nothing telling a reader it was not today's. The banner
+    reads the post's `date` against today's Boston (ET) date, the day
+    pipeline_dates.today_et() gives the pipeline."""
+
+    HTML = (REPO / "docs" / "index.html").read_text()
+
+    @classmethod
+    def _js(cls) -> str:
+        start = cls.HTML.index("/* LATE BREW")
+        end = cls.HTML.index("/* END LATE BREW */")
+        return cls.HTML[start:end]
+
+    def _run(self, cases: list) -> list:
+        """[(data, now_iso)] -> [{"et": ..., "days": ..., "html": ...}] from the page's own code."""
+        import subprocess
+        script = (
+            "const escapeHtml = t => String(t == null ? '' : t)"
+            ".replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\n"
+            + self._js()
+            + "\nconst cases = JSON.parse(process.argv[1]);\n"
+            "console.log(JSON.stringify(cases.map(([data, now]) => ({"
+            "et: etDateISO(new Date(now)), days: lateBrewDays(data, new Date(now)),"
+            "html: buildLateBrewBanner(data, new Date(now))}))));"
+        )
+        out = subprocess.run(["node", "-e", script, json.dumps(cases)],
+                             capture_output=True, text=True, check=True, timeout=30)
+        return json.loads(out.stdout)
+
+    def test_thursdays_post_on_friday_morning_shows_the_banner(self):
+        (r,) = self._run([({"date": "2026-12-03"}, "2026-12-04T15:00:00Z")])  # 10 AM ET Fri
+        self.assertEqual(r["days"], 1)
+        self.assertIn("Dan's running late, this is yesterday's brew.", r["html"])
+        self.assertIn('role="status"', r["html"])
+
+    def test_todays_post_shows_nothing(self):
+        (r,) = self._run([({"date": "2026-12-04"}, "2026-12-04T15:00:00Z")])
+        self.assertEqual((r["days"], r["html"]), (0, ""))
+
+    def test_the_day_is_bostons_not_utcs(self):
+        r = self._run([
+            # 9 PM ET Friday: UTC is already Saturday, the post is still today's.
+            ({"date": "2026-12-04"}, "2026-12-05T02:00:00Z"),
+            # 11:30 PM ET Thursday: Thursday's post is current.
+            ({"date": "2026-12-03"}, "2026-12-04T04:30:00Z"),
+            # 12:30 AM ET Friday: it is Friday in Boston, so Thursday's post is late.
+            ({"date": "2026-12-03"}, "2026-12-04T05:30:00Z"),
+        ])
+        self.assertEqual([x["days"] for x in r], [0, 0, 1])
+
+    def test_et_date_matches_pipeline_dates_today_et(self):
+        instants = ["2026-12-04T04:59:00Z", "2026-12-04T05:00:00Z", "2026-12-05T02:00:00Z",
+                    "2026-03-08T06:59:00Z", "2026-03-08T07:00:00Z",   # spring forward
+                    "2026-11-01T04:30:00Z", "2026-11-01T05:30:00Z"]   # fall back
+        got = [x["et"] for x in self._run([({}, t) for t in instants])]
+        want = [pipeline_dates.today_et(datetime.fromisoformat(t.replace("Z", "+00:00"))).isoformat()
+                for t in instants]
+        self.assertEqual(got, want)
+
+    def test_older_posts_name_the_day(self):
+        r = self._run([({"date": "2026-12-01"}, "2026-12-04T15:00:00Z"),
+                       ({"date": "2026-11-20"}, "2026-12-04T15:00:00Z")])
+        self.assertIn("this is Tuesday's brew.", r[0]["html"])
+        self.assertIn("this is the brew from Nov 20.", r[1]["html"])
+
+    def test_a_post_without_a_date_falls_back_to_generated_at_in_et(self):
+        # 03:30 UTC on the 4th is 10:30 PM ET on the 3rd: a Thursday post.
+        r = self._run([({"generated_at": "2026-12-04T03:30:00+00:00"}, "2026-12-04T15:00:00Z"),
+                       ({}, "2026-12-04T15:00:00Z"),
+                       ({"date": "not-a-date"}, "2026-12-04T15:00:00Z")])
+        self.assertEqual([x["days"] for x in r], [1, 0, 0])
+
+    def test_render_shows_it_on_todays_rant_only(self):
+        html = self.HTML
+        render = html[html.index("function render(data, evalsData, evalsIndex, activeDate)"):]
+        render = render[:render.index("function renderError")]
+        # Only the live post: an archive day is old on purpose.
+        self.assertIn("data === window.__todayData) ? buildLateBrewBanner(data, new Date())", render)
+        # Between the date line and the rant, on desktop and on mobile.
+        self.assertLess(render.index("${dateStr}</p>"), render.index("${lateHtml}"))
+        self.assertLess(render.index("${lateHtml}"), render.index("${brewHtml}"))
+        self.assertIn(".late-brew           { order: 1;", html)
+
+
 if __name__ == "__main__":
     unittest.main()

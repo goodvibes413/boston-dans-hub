@@ -228,7 +228,18 @@ On any fetch failure: write an empty-but-valid JSON so downstream scripts don't 
 **Where frontend work goes**: `docs/index.html`, always. There is no build step,
 no npm config, and no JS test runner — the only automated frontend coverage is
 plain-text assertions against this file in `tests/test_pipeline.py`, so a
-refactor that changes an asserted string breaks the Python suite.
+refactor that changes an asserted string breaks the Python suite. The one
+exception is the late-brew block (between `/* LATE BREW` and `/* END LATE BREW */`),
+which `TestLateBrewBanner` runs in Node; keep that block free of DOM calls other
+than `escapeHtml`, which the test stubs.
+
+**Late brew banner.** When the live post's `date` is older than today's Boston date
+(`etDateISO()`, the same day as `pipeline_dates.today_et()`; never the UTC day),
+Today's Rant shows "Dan's running late, this is yesterday's brew." (or the weekday,
+or the date, for an older post) between the date line and the rant. Archive days never
+show it. It shows between midnight ET and the first publish of the day too, since the
+post on screen really is yesterday's then. Added after 2026-12-04, when no brew ran and
+the site served Thursday's post all morning with no warning.
 
 ---
 

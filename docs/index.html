@@ -245,6 +245,19 @@
       margin-bottom: 24px;
     }
 
+    /* Late brew: the live post is for an earlier Boston day than today. */
+    .late-brew {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--warn);
+      background: rgba(224, 179, 65, 0.08);
+      border-left: 3px solid var(--warn);
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin: -12px 0 20px;
+    }
+
     /* =============================================
        ABOVE-FOLD GRID
     ============================================= */
@@ -848,6 +861,7 @@
          Every card needs an explicit order here. Anything without one defaults
          to 0 and jumps above the hero date. */
       .hero-date           { order: 1; }
+      .late-brew           { order: 1; margin: 0; } /* between the date and the rant, by DOM order */
       .morning-brew        { order: 1; } /* same as hero-date; DOM order puts date first */
       .feedback-button     { order: 2; }
       .widget.playoff-push { order: 3; }
@@ -1373,6 +1387,45 @@
        pill no run had produced -- no active pill, no button for the post on
        screen, and a Friday date line over Thursday's brew. Kept only as the
        fallback for payloads published before the stamp existed. */
+    /* LATE BREW (2026-12-04). That morning no Morning Brew run fired at all and
+       the site served Thursday's post under no warning until mid-afternoon. A
+       reader should know when the post is not today's. "Today" is the Boston
+       calendar day, the same day pipeline_dates.today_et() gives the pipeline
+       (now.astimezone(America/New_York).date()), never the UTC day: at 9 PM ET
+       UTC is already tomorrow and would call a fresh post late. */
+    function etDateISO(when) {
+      const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(when);
+      const get = type => (parts.find(p => p.type === type) || {}).value;
+      return `${get('year')}-${get('month')}-${get('day')}`;
+    }
+    // The Boston day a post is for: its `date` stamp, else generated_at read in ET.
+    function postDayISO(data) {
+      if (!data) return null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(data.date || ''))) return data.date;
+      if (data.generated_at) { const t = new Date(data.generated_at); if (!isNaN(t)) return etDateISO(t); }
+      return null;
+    }
+    // Whole days the post trails today's Boston date; 0 when current or unknown.
+    function lateBrewDays(data, now) {
+      const post = postDayISO(data);
+      if (!post) return 0;
+      const today = etDateISO(now || new Date());
+      if (post >= today) return 0;
+      const utc = iso => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+      return Math.round((utc(today) - utc(post)) / 86400000);
+    }
+    function buildLateBrewBanner(data, now) {
+      const days = lateBrewDays(data, now);
+      if (!days) return '';
+      const [y, m, d] = postDayISO(data).split('-').map(Number);
+      const when = new Date(y, m - 1, d);
+      const which = days === 1 ? "yesterday's brew"
+        : days < 7 ? `${when.toLocaleDateString('en-US', { weekday: 'long' })}'s brew`
+        : `the brew from ${when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+      return `<p class="late-brew" id="late-brew" role="status">Dan's running late, this is ${escapeHtml(which)}.</p>`;
+    }
+    /* END LATE BREW */
+
     function getTodayISO(data) { if (data && data.date) return data.date; if (data && data.generated_at) { try { return new Date(data.generated_at).toISOString().slice(0, 10); } catch(e) {} } return new Date().toISOString().slice(0, 10); }
 
     /* ================================================================
@@ -1806,6 +1859,8 @@
       // Main col: brew paragraphs only (button + howgen go outside).
       // Render EVERY paragraph — the persona may expand to 4–5 on milestone
       // days (drafts, trades), so never hardcode a 3-paragraph cap here.
+      // Only the live post can be late. An archive day is old on purpose.
+      const lateHtml = (!window.__todayData || data === window.__todayData) ? buildLateBrewBanner(data, new Date()) : '';
       const brewHtml = `<div class="morning-brew" id="brew">${brew.map(p => p ? `<p>${escapeHtml(p)}</p>` : '').join('')}</div>`;
       const howgenHtml = buildHowGenerated(evalsData, rules);
       const feedbackBtn = `<a href="https://forms.gle/mtXe54Kwa2HqCtpc6" target="_blank" rel="noopener noreferrer" class="feedback-button">Send Feedback</a>`;
@@ -1835,6 +1890,7 @@
         <div class="fold-grid">
           <div class="main-col">
             <p class="hero-date">${dateStr}</p>
+            ${lateHtml}
             ${brewHtml}
             ${feedbackBtn}
             ${howgenHtml}

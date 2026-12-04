@@ -5,6 +5,20 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-04 — No brew on Friday: a late banner and a watchdog that restarts the brew
+
+On 2026-12-04 the Morning Brew workflow had zero runs: none of its scheduled slots fired,
+nothing was dispatched, and the Content Watchdog did not run either. The site served
+Thursday's post all morning with no warning. Nothing in the repo stopped the schedules
+(no workflow file changed after 2026-11-24, PR #109 touched none, every workflow is
+`active`, and push, pull-request, Pages and Dependabot runs all fired at 03:30 UTC). The
+last scheduled run of any workflow was the watchdog's at 20:05 UTC on 2026-12-03.
+
+- **Late brew banner.** Today's Rant now says "Dan's running late, this is yesterday's
+  brew." whenever the live post's `date` is older than today's Boston date.
+
+---
+
 ## 2026-12-04 — Seven fixes from the Dec 1–3 bug review
 
 One commit per fix, each with its regression test. Facts were checked against the
