@@ -612,6 +612,16 @@ the full file. **Never slice a timestamp to get a date**: `pipeline_dates.et_dat
 converts one to the Boston date, and `pipeline_dates.parse_instant()` reads it as a UTC
 instant. They are the only date conversions schedule code should use.
 
+**The file holds only games still ahead of the run.** `fetch_schedule.py` drops every
+game that is final, whose Boston date is before the run's, or whose known start time is
+before the run (`pipeline_dates.is_upcoming_game()`), and `build_schedule_from_fetcher()`
+applies the same test to the site's Upcoming list. The NBA and NFL fetchers open their
+windows at 00:00 **ET** on the run day; at 00:00 UTC (7 PM ET the evening before) they
+let the previous night's 7:30 PM tip-off lead the 2026-12-03 Upcoming list. A TBD game
+(date only) is anchored at midnight ET and judged by its date. On an `AS_OF_DATE` replay
+the run stands at 00:00 ET of the replayed day (`run_instant()`), and a game the APIs now
+call final still counts if it starts after that.
+
 ### `data/season_static.json` (in git — hand-curated past seasons)
 ```json
 {

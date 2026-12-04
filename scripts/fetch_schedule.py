@@ -24,6 +24,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from pipeline_dates import is_replay_run, is_upcoming_game, run_instant
+
 # ---------------------------------------------------------------------------
 # Constants & paths
 # ---------------------------------------------------------------------------
@@ -104,7 +106,9 @@ def normalize_dt(game: dict, sport: str) -> tuple[datetime, bool]:
     in range, every Patriots game shipped to the site dated "9999-12-30".
 
     So the shape of the value decides how it is read, not the sport: a bare
-    date is anchored at midnight UTC and reported as time_known=False.
+    date is anchored at midnight in BOSTON and reported as time_known=False.
+    It used to be anchored at midnight UTC, which is 7 PM ET the evening
+    before, so a TBD game's `date` and `day_of_week` named the previous day.
     """
     if sport == "NBA":
         raw = game.get("date", "")
@@ -118,17 +122,15 @@ def normalize_dt(game: dict, sport: str) -> tuple[datetime, bool]:
     raw = (raw or "").replace("Z", "+00:00").strip()
 
     # A bare YYYY-MM-DD carries no time to honour; anything with a "T" does.
-    if "T" in raw:
-        candidate, time_known = raw, True
-    else:
-        candidate, time_known = raw + "T00:00:00+00:00", False
-
+    time_known = "T" in raw
     try:
-        dt = datetime.fromisoformat(candidate)
+        dt = datetime.fromisoformat(raw)
     except ValueError:
         # Unparseable — sort last, and never claim a time we don't have.
         return datetime(9999, 12, 31, tzinfo=timezone.utc), False
 
+    if not time_known:
+        return dt.replace(tzinfo=ET).astimezone(timezone.utc), False
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     return dt, time_known
@@ -256,6 +258,18 @@ def main() -> None:
     print(f"\n[2/2] Merging and writing ({len(all_games)} total games)...")
 
     all_games.sort(key=lambda g: g["datetime_utc"])
+
+    # Only games still ahead of the run: not final, not already started, and
+    # compared in Boston time. A team fetcher's window is a calendar range; a
+    # game in it can still have ended before this run (2026-12-03).
+    run_at, replay = run_instant(), is_replay_run()
+    dropped = [g for g in all_games if not is_upcoming_game(g, run_at, replay=replay)]
+    if dropped:
+        for g in dropped:
+            print(f"  dropped (already started or final): {g['team']} "
+                  f"{g['away_team']} at {g['home_team']}, {g['date']} {g['time_et']} "
+                  f"[{g['status'] or 'no status'}]")
+        all_games = [g for g in all_games if g not in dropped]
 
     now_utc   = datetime.now(timezone.utc)
     from_date = min(from_dates) if from_dates else now_utc.strftime("%Y-%m-%d")

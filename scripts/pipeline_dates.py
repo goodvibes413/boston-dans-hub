@@ -122,3 +122,71 @@ def et_date_iso(raw) -> str | None:
         return date.fromisoformat(text).isoformat()
     except ValueError:
         return None
+
+
+# ---------------------------------------------------------------------------
+# Which games are still ahead of this run
+# ---------------------------------------------------------------------------
+# The 2026-12-03 post's Upcoming list led with "WED 2 Charlotte Hornets at Boston
+# Celtics 7:30 PM ET", a game that had ended hours before the run. fetch_nba.py
+# opened its window at the run day's 00:00 UTC, which is 7 PM ET the evening
+# before, so a 7:30 PM ET tip-off (00:30 UTC) passed a "today or later" test.
+
+_FINAL_STATUSES = ("final", "game over", "completed", "post")
+
+
+def is_replay_run(now: datetime | None = None) -> bool:
+    """True when AS_OF_DATE pins the run to a day other than today in Boston."""
+    pinned = _parse(os.environ.get(AS_OF_ENV))
+    return pinned is not None and pinned != today_et(now)
+
+
+def run_instant(now: datetime | None = None) -> datetime:
+    """
+    The moment this run stands at, as an aware UTC datetime: the wall clock, or,
+    on an AS_OF_DATE replay of another day, 00:00 ET at the start of that day.
+    A replay is "as of that morning", so its own day's games are still ahead.
+    """
+    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    pinned = _parse(os.environ.get(AS_OF_ENV))
+    if pinned is None or pinned == today_et(now):
+        return now
+    return datetime(pinned.year, pinned.month, pinned.day, tzinfo=ET).astimezone(timezone.utc)
+
+
+def is_final_status(status) -> bool:
+    """A schedule status that means the game is over ("Final", "Final/OT", "Game Over")."""
+    return str(status or "").strip().lower().startswith(_FINAL_STATUSES)
+
+
+def is_upcoming_game(game: dict, run_at: datetime | None = None, *,
+                     replay: bool | None = None) -> bool:
+    """
+    Whether an upcoming_schedule.json game is still ahead of the run.
+
+    Dropped: a game that is final, a game whose Boston date is before the run's
+    Boston date, and a game with a known start time before the run. A game with
+    no announced time ("TBD") is judged by its date alone, since its stored
+    timestamp is a placeholder.
+
+    On a replay the APIs report today's status, not the replayed day's, so a
+    game that has since finished is not dropped for being final; its start time
+    decides.
+    """
+    if not isinstance(game, dict):
+        return False
+    if run_at is None:
+        run_at = run_instant()
+    if replay is None:
+        replay = is_replay_run()
+    if not replay and is_final_status(game.get("status")):
+        return False
+    run_date = run_at.astimezone(ET).date().isoformat()
+    game_date = et_date_iso(game.get("date")) or et_date_iso(game.get("datetime_utc"))
+    if game_date and game_date < run_date:
+        return False
+    if str(game.get("time_et", "")).strip().upper() != "TBD":
+        start = parse_instant(game.get("datetime_utc")) or parse_instant(game.get("date"))
+        if start is not None and start < run_at:
+            return False
+    return True

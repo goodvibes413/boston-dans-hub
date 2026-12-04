@@ -1106,8 +1106,11 @@ class TestScheduleNormalizeDt(unittest.TestCase):
         self.assertTrue(time_known)
 
     def test_bare_date_reports_no_known_time(self):
+        # Anchored at midnight in Boston, so the date survives the trip to ET.
+        # (Midnight UTC is 8 PM ET the evening before.)
         dt, time_known = fetch_schedule.normalize_dt({"date": "2026-10-15"}, "NHL")
-        self.assertEqual((dt.hour, dt.minute), (0, 0))
+        et = dt.astimezone(pipeline_dates.ET)
+        self.assertEqual((et.date().isoformat(), et.hour, et.minute), ("2026-10-15", 0, 0))
         self.assertFalse(time_known)
 
     def test_unparseable_date_still_sorts_last(self):
@@ -1952,7 +1955,9 @@ class TestScheduleCarriesTheWeekday(unittest.TestCase):
             path.write_text(json.dumps({"games": [
                 {"date": "2026-09-11", "day_of_week": "Friday", "time_et": "7:10 PM ET",
                  "home_team": "Boston Red Sox", "away_team": "Kansas City Royals"}]}))
-            built = generate_rant.build_schedule_from_fetcher(path)
+            # A 3 AM ET run on game day: the game is still ahead of it.
+            run_at = datetime(2026, 9, 11, 7, 0, tzinfo=timezone.utc)
+            built = generate_rant.build_schedule_from_fetcher(path, run_at)
             self.assertEqual(built[0]["day_of_week"], "Friday")
 
 
@@ -4231,6 +4236,123 @@ class TestGameDayDeferral(unittest.TestCase):
     def test_rule_16_prompt_covers_deferral(self):
         self.assertIn("MOVES a team scheduled today to a later time", safety_judge.JUDGE_PROMPT)
         self.assertIn("later this week", safety_judge.JUDGE_PROMPT)
+
+
+class TestUpcomingDropsGamesThatAlreadyHappened(unittest.TestCase):
+    """Fix 2. The 2026-12-03 post (run at 4:55 AM ET) listed "WED 2 Charlotte
+    Hornets at Boston Celtics 7:30 PM ET" under Upcoming. That game ended the
+    night before. Its datetime_utc is 2026-12-03T00:30Z, and fetch_nba.py's
+    window opened at 00:00 UTC on the run day, 7 PM ET the evening before."""
+
+    # 3:00 AM ET on Thursday 2026-12-03 (EST, UTC-5).
+    RUN_AT = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)
+    HORNETS = {"sport": "NBA", "team": "celtics", "date": "2026-12-02",
+               "day_of_week": "Wednesday", "time_et": "7:30 PM ET",
+               "datetime_utc": "2026-12-03T00:30:00+00:00",
+               "home_team": "Boston Celtics", "away_team": "Charlotte Hornets",
+               "status": "Scheduled"}
+    RED_WINGS = {"sport": "NHL", "team": "bruins", "date": "2026-12-05",
+                 "day_of_week": "Saturday", "time_et": "1:00 PM ET",
+                 "datetime_utc": "2026-12-05T18:00:00+00:00",
+                 "home_team": "Boston Bruins", "away_team": "Detroit Red Wings",
+                 "status": "Scheduled"}
+
+    def setUp(self):
+        os.environ.pop(pipeline_dates.AS_OF_ENV, None)
+
+    def test_last_nights_game_is_not_upcoming_at_a_3am_run(self):
+        # Even with a stale "Scheduled" status, the start time rules it out.
+        self.assertFalse(pipeline_dates.is_upcoming_game(self.HORNETS, self.RUN_AT, replay=False))
+        self.assertTrue(pipeline_dates.is_upcoming_game(self.RED_WINGS, self.RUN_AT, replay=False))
+
+    def test_a_final_game_is_never_upcoming(self):
+        final = {**self.RED_WINGS, "status": "Final/OT"}
+        self.assertFalse(pipeline_dates.is_upcoming_game(final, self.RUN_AT, replay=False))
+
+    def test_later_today_is_upcoming_and_tbd_goes_by_date(self):
+        tonight = {**self.HORNETS, "date": "2026-12-03", "datetime_utc": "2026-12-04T00:30:00+00:00"}
+        self.assertTrue(pipeline_dates.is_upcoming_game(tonight, self.RUN_AT, replay=False))
+        tbd_today = {**tonight, "time_et": "TBD", "datetime_utc": "2026-12-03T05:00:00+00:00"}
+        self.assertTrue(pipeline_dates.is_upcoming_game(tbd_today, self.RUN_AT, replay=False))
+        tbd_yesterday = {**tbd_today, "date": "2026-12-02", "datetime_utc": "2026-12-02T05:00:00+00:00"}
+        self.assertFalse(pipeline_dates.is_upcoming_game(tbd_yesterday, self.RUN_AT, replay=False))
+
+    def test_a_replay_keeps_its_own_days_games_even_once_they_are_final(self):
+        os.environ[pipeline_dates.AS_OF_ENV] = "2026-12-02"
+        try:
+            run_at = pipeline_dates.run_instant(now=datetime(2026, 12, 4, 12, tzinfo=timezone.utc))
+            self.assertTrue(pipeline_dates.is_replay_run(now=datetime(2026, 12, 4, 12, tzinfo=timezone.utc)))
+        finally:
+            os.environ.pop(pipeline_dates.AS_OF_ENV, None)
+        self.assertEqual(run_at, datetime(2026, 12, 2, 5, 0, tzinfo=timezone.utc))  # 00:00 ET
+        final_now = {**self.HORNETS, "status": "Final"}
+        self.assertTrue(pipeline_dates.is_upcoming_game(final_now, run_at, replay=True))
+
+    def test_run_instant_is_the_clock_on_a_live_run(self):
+        now = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)
+        self.assertEqual(pipeline_dates.run_instant(now=now), now)
+
+    def test_upcoming_list_drops_it(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "upcoming_schedule.json"
+            path.write_text(json.dumps({"games": [self.HORNETS, self.RED_WINGS]}))
+            built = generate_rant.build_schedule_from_fetcher(path, self.RUN_AT)
+        self.assertEqual([g["matchup"] for g in built], ["Detroit Red Wings at Boston Bruins"])
+
+    def test_merged_schedule_drops_it(self):
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            nba = {"from_date": "2026-12-03", "to_date": "2026-12-10", "games": [
+                {"game_id": "1", "date": "2026-12-03T00:30Z", "opponent": "Charlotte Hornets",
+                 "home": True, "status": "Final", "venue": "TD Garden"},
+                {"game_id": "2", "date": "2026-12-06T00:30Z", "opponent": "Detroit Pistons",
+                 "home": False, "status": "Scheduled", "venue": ""}]}
+            (tmp / "celtics_schedule.json").write_text(json.dumps(nba))
+            teams = {"celtics": {**fetch_schedule.TEAMS["celtics"], "file": tmp / "celtics_schedule.json"}}
+            out = tmp / "upcoming_schedule.json"
+            with mock.patch.object(fetch_schedule, "TEAMS", teams), \
+                    mock.patch.object(fetch_schedule, "OUTPUT_PATH", out), \
+                    mock.patch.object(fetch_schedule, "DATA_DIR", tmp), \
+                    mock.patch.object(fetch_schedule, "run_instant", lambda: self.RUN_AT), \
+                    mock.patch.object(fetch_schedule, "is_replay_run", lambda: False):
+                fetch_schedule.main()
+            games = json.loads(out.read_text())["games"]
+        self.assertEqual([(g["date"], g["away_team"]) for g in games],
+                         [("2026-12-05", "Boston Celtics")])
+
+    def test_nba_window_opens_at_midnight_in_boston(self):
+        import tempfile
+        from unittest import mock
+        events = {"events": [
+            {"id": "1", "date": "2026-12-03T00:30Z", "competitions": [{"competitors": [
+                {"team": {"id": fetch_nba.CELTICS_TEAM_ID}, "homeAway": "home"},
+                {"team": {"id": "30", "displayName": "Charlotte Hornets"}, "homeAway": "away"}],
+                "status": {"type": {"description": "Final"}}}]},
+            {"id": "2", "date": "2026-12-06T00:30Z", "competitions": [{"competitors": [
+                {"team": {"id": fetch_nba.CELTICS_TEAM_ID}, "homeAway": "away"},
+                {"team": {"id": "8", "displayName": "Detroit Pistons"}, "homeAway": "home"}],
+                "status": {"type": {"description": "Scheduled"}}}]}]}
+        os.environ[pipeline_dates.AS_OF_ENV] = "2026-12-03"
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "celtics_schedule.json"
+                with mock.patch.object(fetch_nba, "fetch_json", lambda url: events), \
+                        mock.patch.object(fetch_nba, "SCHEDULE_PATH", out):
+                    fetch_nba.fetch_schedule()
+                ids = [g["game_id"] for g in json.loads(out.read_text())["games"]]
+        finally:
+            os.environ.pop(pipeline_dates.AS_OF_ENV, None)
+        self.assertEqual(ids, ["2"])
+
+    def test_tbd_game_keeps_its_own_date(self):
+        out = fetch_schedule.normalize_game(
+            {"date": "2026-12-05", "home": True, "opponent": "Buffalo Bills"},
+            "patriots", {"sport": "NFL", "name": "New England Patriots"})
+        self.assertEqual((out["date"], out["day_of_week"], out["time_et"]),
+                         ("2026-12-05", "Saturday", "TBD"))
 
 
 if __name__ == "__main__":

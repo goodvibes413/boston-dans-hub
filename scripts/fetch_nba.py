@@ -17,7 +17,7 @@ import urllib.error
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-from pipeline_dates import as_of_date, target_game_date
+from pipeline_dates import ET, as_of_date, target_game_date
 
 # ---------------------------------------------------------------------------
 # Constants & paths
@@ -403,8 +403,12 @@ def fetch_schedule() -> None:
     # called the next day's opener "tonight" — the 2026-09-10 phantom game,
     # reproduced by the very re-run meant to verify its fix. now_utc stays for
     # generated_at, which is a real timestamp and should track the clock.
+    #
+    # The window opens at midnight in BOSTON. It used to open at 00:00 UTC, which
+    # is 7 PM ET the evening before, so on 2026-12-03 the previous night's 7:30 PM
+    # tip-off (00:30 UTC) was still "upcoming" and led the published list.
     _as_of      = as_of_date()
-    from_dt      = datetime(_as_of.year, _as_of.month, _as_of.day, tzinfo=timezone.utc)
+    from_dt      = datetime(_as_of.year, _as_of.month, _as_of.day, tzinfo=ET)
     to_dt        = from_dt + timedelta(days=7)
     from_date_str = from_dt.strftime("%Y-%m-%d")
     to_date_str   = to_dt.strftime("%Y-%m-%d")
@@ -439,7 +443,7 @@ def fetch_schedule() -> None:
                     print(f"  Warning: could not parse date '{raw_date}', skipping.")
                     continue
 
-                # Inclusive window: from today 00:00 UTC through end of day today+7
+                # Inclusive window: from today 00:00 ET through end of day today+7 (ET)
                 if not (from_dt <= game_dt < to_dt + timedelta(days=1)):
                     continue
 

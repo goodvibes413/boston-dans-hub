@@ -25,7 +25,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from pipeline_dates import as_of_iso, et_date_iso
+from pipeline_dates import as_of_iso, et_date_iso, is_upcoming_game
 from us_holidays import DEFAULT_TRADITIONS, compute_holiday_context, load_traditions
 from pathlib import Path
 
@@ -1817,13 +1817,18 @@ def punch_up_draft(parsed: dict, system_prompt: str, model_name: str) -> dict:
     return merged
 
 
-def build_schedule_from_fetcher(schedule_path: Path) -> list:
+def build_schedule_from_fetcher(schedule_path: Path, run_at=None) -> list:
     """
     Build the schedule list directly from upcoming_schedule.json instead of
     relying on Gemini, which selectively omits teams (e.g. Celtics in playoffs).
 
     Returns a list of {date, day_of_week, matchup, time_et} dicts for the next 5 days,
     sorted chronologically. Falls back to [] if the file is missing/broken.
+
+    This is the site's "Upcoming" list, so a game that is final or already
+    started is dropped here too (pipeline_dates.is_upcoming_game, Boston time),
+    whatever the schedule file says: on 2026-12-03 the list led with the
+    previous night's Celtics game.
     """
     try:
         data = json.loads(schedule_path.read_text()) if schedule_path.exists() else {}
@@ -1833,6 +1838,8 @@ def build_schedule_from_fetcher(schedule_path: Path) -> list:
 
         result = []
         for g in games:
+            if not is_upcoming_game(g, run_at):
+                continue
             home = g.get("home_team", "")
             away = g.get("away_team", "")
             if not home and not away:

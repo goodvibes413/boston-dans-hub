@@ -23,6 +23,13 @@ NHL.com and CBS recaps and the published posts.
   - Rule 16 and `_gameday_deferrals()` now fail a post that moves a team playing TODAY
     to "later this week", "this weekend" or "next time out". The correction prompt says
     "tonight" for today's games.
+- **Fix 2 (medium): the Upcoming list showed a game that had already ended.** The
+  2026-12-03 post (run 4:55 AM ET) led with Wednesday's 7:30 PM Hornets game. Its
+  timestamp is 00:30 UTC Thursday, and `fetch_nba.py` opened its window at 00:00 UTC.
+  The NBA and NFL windows now open at midnight ET; `fetch_schedule.py` and the Upcoming
+  list drop any game that is final or started before the run
+  (`pipeline_dates.is_upcoming_game()`); a date-only (TBD) game is anchored at midnight
+  ET instead of UTC, which had shifted it to the previous day.
 
 ---
 
