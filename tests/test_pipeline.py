@@ -4005,5 +4005,233 @@ class TestUSHolidays(unittest.TestCase):
         self.assertIn("holiday_games", safety_judge.JUDGE_PROMPT)
 
 
+DEC1 = "2026-12-01"
+DEC1_SCHEDULE = {
+    "generated_at": "2026-12-01T05:15:58+00:00",
+    "from_date": DEC1, "to_date": "2026-12-08",
+    "games": [
+        {"sport": "NHL", "team": "bruins", "game_id": "2026020440",
+         "date": DEC1, "day_of_week": "Tuesday", "time_et": "8:00 PM ET",
+         "datetime_utc": "2026-12-02T01:00:00+00:00",
+         "home_team": "Boston Bruins", "away_team": "Colorado Avalanche",
+         "venue": "TD Garden", "status": "", "season_type": "regular",
+         "broadcast": None, "notes": {"opponent_abbrev": "COL"}},
+        {"sport": "NBA", "team": "celtics", "game_id": "401810210",
+         "date": "2026-12-02", "day_of_week": "Wednesday", "time_et": "7:30 PM ET",
+         "datetime_utc": "2026-12-03T00:30:00+00:00",
+         "home_team": "Boston Celtics", "away_team": "Charlotte Hornets",
+         "venue": "TD Garden", "status": "", "season_type": "regular",
+         "broadcast": None, "notes": {}},
+        {"sport": "NHL", "team": "bruins", "game_id": "2026020462",
+         "date": "2026-12-05", "day_of_week": "Saturday", "time_et": "1:00 PM ET",
+         "datetime_utc": "2026-12-05T18:00:00+00:00",
+         "home_team": "Boston Bruins", "away_team": "Detroit Red Wings",
+         "venue": "TD Garden", "status": "", "season_type": "regular",
+         "broadcast": None, "notes": {"opponent_abbrev": "DET"}},
+    ],
+}
+
+
+class TestJudgeScheduleIsBostonTime(unittest.TestCase):
+    """2026-12-01, cause A: the LLM judge failed "the Bruins play the Avalanche
+    tonight" under rule 15, saying the schedule listed the game for "Tuesday,
+    2026-12-02". It had read datetime_utc. 8 PM ET on Dec 1 is 01:00 UTC Dec 2."""
+
+    def test_view_drops_utc_and_keeps_the_boston_date(self):
+        view = generate_rant.schedule_for_prompt(DEC1_SCHEDULE)
+        text = json.dumps(view)
+        self.assertNotIn("datetime_utc", text)
+        self.assertNotIn("2026-12-02T01:00", text)
+        self.assertNotIn("generated_at", text)
+        bruins = view["games"][0]
+        self.assertEqual(bruins["date"], DEC1)
+        self.assertEqual(bruins["day_of_week"], "Tuesday")
+        self.assertEqual(bruins["time_et"], "8:00 PM ET")
+        self.assertEqual(bruins["matchup"], "Colorado Avalanche at Boston Bruins")
+        self.assertEqual(bruins["home_or_away"], "home")
+        self.assertEqual(bruins["team"], "bruins")
+        self.assertEqual(bruins["sport"], "NHL")
+
+    def test_judge_payload_uses_the_view(self):
+        src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn('"upcoming_schedule": schedule_for_prompt(schedule)', src)
+
+    def test_generator_prompt_has_no_utc_timestamp(self):
+        msg = generate_rant.build_user_message({}, DEC1_SCHEDULE, [], {}, today_iso=DEC1)
+        self.assertNotIn("datetime_utc", msg)
+        self.assertNotIn("2026-12-02T01:00", msg)
+        self.assertIn('"date": "2026-12-01"', msg)
+
+    def test_rule_15_says_dates_are_boston_dates(self):
+        self.assertIn("Game dates are Boston calendar dates", safety_judge.JUDGE_PROMPT)
+        self.assertIn("Never derive a date from a UTC", safety_judge.JUDGE_PROMPT)
+
+    def test_doubleheader_marker_survives(self):
+        sched = {"games": [{"sport": "MLB", "team": "redsox", "date": "2026-09-26",
+                            "home_team": "Boston Red Sox", "away_team": "Chicago Cubs",
+                            "notes": {"doubleheader": True, "game_number": 2}}]}
+        game = generate_rant.schedule_for_prompt(sched)["games"][0]
+        self.assertTrue(game["doubleheader"])
+        self.assertEqual(game["game_number"], 2)
+
+    def test_a_timestamp_date_is_converted_not_sliced(self):
+        """A per-team schedule writes `date` as the raw UTC timestamp. Its first
+        ten characters are the UTC day, which for an evening game is tomorrow."""
+        game = generate_rant.schedule_for_prompt({"games": [
+            {"team": "bruins", "date": "2026-12-02T01:00:00Z"}]})["games"][0]
+        self.assertEqual(game["date"], DEC1)
+        game = generate_rant.schedule_for_prompt({"games": [
+            {"team": "bruins", "datetime_utc": "2026-12-02T01:00:00+00:00"}]})["games"][0]
+        self.assertEqual(game["date"], DEC1)
+
+    def test_shared_helper(self):
+        self.assertEqual(pipeline_dates.et_date_iso("2026-12-02T01:00:00+00:00"), DEC1)
+        self.assertEqual(pipeline_dates.et_date_iso("2026-12-03T00:30Z"), "2026-12-02")
+        self.assertEqual(pipeline_dates.et_date_iso(DEC1), DEC1)
+        self.assertIsNone(pipeline_dates.et_date_iso("TBD"))
+        self.assertIsNone(pipeline_dates.parse_instant(DEC1))  # a date is not an instant
+        self.assertEqual(pipeline_dates.parse_instant("2026-12-03T00:30Z").hour, 0)
+
+    def test_bare_list_and_junk_are_tolerated(self):
+        self.assertEqual(len(generate_rant.schedule_for_prompt(DEC1_SCHEDULE["games"])["games"]), 3)
+        self.assertEqual(generate_rant.schedule_for_prompt(None), {"games": []})
+
+
+class TestPhantomGameSportWords(unittest.TestCase):
+    """2026-12-01, cause B: "I'll be glued to the TV at eight o'clock for the hockey
+    game" closed a Celtics paragraph, named no team, inherited the Celtics, and was
+    flagged as a phantom Celtics game on the night the Bruins really played."""
+
+    CELTICS_PARAGRAPH = (
+        "I haven't seen the C's move the ball like that in an age, and watching them "
+        "dismantle Dallas on Monday night felt like a spiritual experience. Nothing "
+        "else happening on the Boston sports front today, so I'll be glued to the TV "
+        "at eight o'clock for the hockey game."
+    )
+
+    def _detect(self, *paragraphs):
+        post = {"headline": "C's roll in Dallas", "morning_brew": list(paragraphs)}
+        return safety_judge.detect_phantom_game(post, DEC1_SCHEDULE, DEC1)
+
+    def test_the_2026_12_01_hockey_sentence_is_not_a_celtics_game(self):
+        self.assertEqual(self._detect(self.CELTICS_PARAGRAPH), [])
+
+    def test_sport_words_map_to_their_team(self):
+        for text, team in (("for the hockey game", "bruins"), ("puck drop is at eight", "bruins"),
+                           ("back on the ice", "bruins"), ("basketball tonight", "celtics"),
+                           ("tip-off at 7:30", "celtics"), ("hoops", "celtics"),
+                           ("football Sunday", "patriots"), ("kickoff at one", "patriots"),
+                           ("baseball", "redsox"), ("first pitch at seven", "redsox")):
+            with self.subTest(text=text):
+                self.assertEqual(safety_judge._sport_words_named(text), {team})
+
+    def test_a_real_phantom_still_flags(self):
+        # The C's do not play on Dec 1; a basketball sentence in a Bruins
+        # paragraph is still the Celtics' claim, and still wrong.
+        flags = self._detect(
+            "The Bruins had a rough weekend. Tip-off is tonight at seven and I need a "
+            "big night from the bench.")
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("celtics", flags[0])
+
+    def test_named_team_still_beats_the_sport_word(self):
+        flags = self._detect("The C's play tonight, right after the hockey game ends.")
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("celtics", flags[0])
+
+    def test_sport_words_stay_out_of_other_checks(self):
+        self.assertNotIn("hockey", json.dumps(safety_judge.PHANTOM_TEAM_ALIASES))
+
+
+class TestGameDayDeferral(unittest.TestCase):
+    """2026-12-01, cause C: the retry published "wait for the Bruins to take the ice
+    at the Garden later this week" on the morning of Bergeron's jersey night, and
+    rule 16 passed it because the post named the Bruins."""
+
+    PUBLISHED = json.loads((REPO / "docs" / "data" / "posts" / "2026-12-01.json").read_text())
+
+    def _detect(self, *paragraphs, today=DEC1, schedule=DEC1_SCHEDULE):
+        post = {"headline": "C's roll in Dallas", "morning_brew": list(paragraphs)}
+        return safety_judge.detect_gameday_omission(post, schedule, today)
+
+    def test_the_published_2026_12_01_post_is_flagged(self):
+        flags = safety_judge.detect_gameday_omission(self.PUBLISHED, DEC1_SCHEDULE, DEC1)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("bruins", flags[0])
+        self.assertIn("later this week", flags[0])
+        self.assertIn("8:00 PM ET", flags[0])
+        self.assertEqual(safety_judge.flag_rule(flags[0]), 16)
+
+    def test_the_correct_first_draft_passes(self):
+        self.assertEqual(self._detect(
+            "The Bruins host the Avalanche tonight at the Garden, and Bergeron's "
+            "number goes to the rafters before puck drop. Colorado is rolling and "
+            "we need Swayman sharp from the jump."), [])
+
+    def test_other_deferral_wordings_flag(self):
+        for sentence in ("We will not see the Bruins take the ice until Saturday.",
+                         "The B's get back in action this weekend.",
+                         "We'll see what the Bruins have next time out.",
+                         "Hockey fans wait for the Bruins next week."):
+            with self.subTest(sentence=sentence):
+                flags = self._detect(sentence)
+                self.assertEqual(len(flags), 1, flags)
+                self.assertIn("deferred", flags[0])
+
+    def test_tonight_plus_a_later_game_is_fine(self):
+        self.assertEqual(self._detect(
+            "The Bruins get the Avalanche tonight and then play again this weekend."), [])
+
+    def test_a_named_later_game_is_a_real_look_ahead(self):
+        self.assertEqual(self._detect(
+            "The Bruins host the Avalanche tonight at eight. Detroit comes to the "
+            "Garden this weekend, and the Bruins will need every point."), [])
+        self.assertEqual(self._detect(
+            "Bergeron night is tonight. After that the Bruins see Detroit on Saturday "
+            "afternoon at the Garden, and later this week we find out who sticks."), [])
+
+    def test_non_game_news_later_this_week_is_fine(self):
+        self.assertEqual(self._detect(
+            "The Bruins play the Avalanche tonight. The Bruins could make a roster "
+            "decision later this week."), [])
+
+    def test_a_team_not_playing_today_can_be_deferred(self):
+        # The Celtics really are off until the 2nd.
+        self.assertEqual(self._detect(
+            "The Bruins host Colorado tonight. The C's take the floor later this week."), [])
+
+    def test_heading_home_later_is_fine_on_a_road_day(self):
+        sched = {"games": [{"sport": "MLB", "team": "redsox", "date": "2026-05-18",
+                            "time_et": "7:10 PM ET", "home_team": "Detroit Tigers",
+                            "away_team": "Boston Red Sox"}]}
+        self.assertEqual(self._detect(
+            "The Sox are in Detroit tonight. We are searching for some consistency "
+            "before the Red Sox head back to Fenway later this week.",
+            today="2026-05-18", schedule=sched), [])
+
+    def test_this_weekend_is_today_on_a_saturday(self):
+        self.assertEqual(self._detect(
+            "The Bruins finally take the ice this weekend.", today="2026-12-05"), [])
+
+    def test_deferral_flags_even_on_a_crowded_day(self):
+        sched = {"games": DEC1_SCHEDULE["games"] + [
+            {"sport": "NBA", "team": "celtics", "date": DEC1, "time_et": "7:30 PM ET",
+             "home_team": "Boston Celtics", "away_team": "Charlotte Hornets"},
+            {"sport": "NFL", "team": "patriots", "date": DEC1, "time_et": "8:15 PM ET",
+             "home_team": "New England Patriots", "away_team": "Buffalo Bills"}]}
+        flags = self._detect(
+            "The C's host Charlotte tonight. The Pats and Bills kick off tonight too. "
+            "We wait for the Bruins to take the ice later this week.", schedule=sched)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("bruins", flags[0])
+
+    def test_rule_16_prompt_covers_deferral_text(self):
+        self.assertIn("next time out", safety_judge.JUDGE_PROMPT)
+
+    def test_rule_16_prompt_covers_deferral(self):
+        self.assertIn("MOVES a team scheduled today to a later time", safety_judge.JUDGE_PROMPT)
+        self.assertIn("later this week", safety_judge.JUDGE_PROMPT)
+
+
 if __name__ == "__main__":
     unittest.main()

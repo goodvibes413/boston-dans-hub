@@ -601,6 +601,16 @@ Max 7 entries. Oldest entry dropped when a new day is appended.
   ]
 }
 ```
+`date` and `day_of_week` are the **Boston** calendar date. Each game also carries
+`datetime_utc` for sorting, and for any evening game it names the NEXT day (an 8:00 PM ET
+Tuesday puck drop is 01:00 UTC Wednesday). No model ever sees that field:
+`generate_rant.schedule_for_prompt()` builds the ET-only copy that both Dan's
+`UPCOMING_SCHEDULE` and the judge's `source_data.upcoming_schedule` use. On 2026-12-01 the
+judge read the UTC date off the raw file and rewrote a correct "the Bruins play the
+Avalanche tonight" into a wrong "later this week". The deterministic pre-passes still get
+the full file. **Never slice a timestamp to get a date**: `pipeline_dates.et_date_iso()`
+converts one to the Boston date, and `pipeline_dates.parse_instant()` reads it as a UTC
+instant. They are the only date conversions schedule code should use.
 
 ### `data/season_static.json` (in git — hand-curated past seasons)
 ```json
@@ -1152,6 +1162,22 @@ still in the rolling window. `annotate_rolling_venues()` writes a plain-English
 `venue_note`; `GAMES_TODAY` carries `home_or_away` and `venue`. **A road game's venue is
 not in the data and must never be invented** — the note says so out loud, because the
 opponent's park guessed right by luck is still a fabrication.
+
+**Rule 16 also catches a game pushed to later.** Naming the team is not coverage if the
+post then moves today's game to another day. On 2026-12-01, Bergeron's jersey night, the
+judge rewrote "the Bruins play the Avalanche tonight" into "wait for the Bruins to take the
+ice at the Garden later this week". `detect_gameday_omission()` now runs
+`_gameday_deferrals()` even when 3+ teams play: a sentence about exactly one team that
+plays TODAY, with a deferral marker ("later this week", "this weekend", "next time out",
+"until Saturday") plus a game cue and no "tonight", fails. It is skipped when the sentence
+names a later game's opponent or weekday ("Detroit comes in on Saturday" is a real
+look-ahead), or puts a road team at a home park.
+
+**Sport words resolve the team in rule 15.** `PHANTOM_SPORT_WORD_ALIASES` (hockey, puck,
+"on the ice" → Bruins; hoops, basketball, tip-off → Celtics; football, kickoff → Patriots;
+baseball, first pitch → Red Sox) is consulted before paragraph inheritance, so "glued to
+the TV at eight for the hockey game" in a Celtics paragraph is checked against the Bruins
+schedule.
 
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;

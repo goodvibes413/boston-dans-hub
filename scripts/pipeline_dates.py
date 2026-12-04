@@ -70,3 +70,55 @@ def as_of_iso() -> str:
 
 def target_game_iso() -> str:
     return target_game_date().isoformat()
+
+
+# ---------------------------------------------------------------------------
+# Schedule timestamps: UTC instants vs Boston calendar dates
+# ---------------------------------------------------------------------------
+# Every fetcher stores a game's start as a UTC timestamp. For any evening game
+# that timestamp is already the NEXT calendar day: a 7:30 PM ET tip-off on
+# Wednesday 2026-12-02 is 00:30 UTC on Thursday. Slicing "2026-12-03T00:30Z"[:10]
+# or comparing it to a UTC midnight therefore names the wrong day, and it did,
+# twice in one week: the judge read an 8 PM Tuesday puck drop as a Wednesday game
+# (2026-12-01), and the Upcoming list kept a game that had finished before the
+# run (2026-12-03). These two helpers are the only conversion the pipeline needs.
+
+
+def parse_instant(raw) -> datetime | None:
+    """
+    An aware UTC datetime from an ISO-8601 timestamp ("2026-12-03T00:30Z",
+    "2026-12-03T00:30:00+00:00"). A naive timestamp is read as UTC, the
+    fetchers' convention. A bare date or anything unparseable gives None: a
+    calendar date is not an instant.
+    """
+    if isinstance(raw, datetime):
+        dt = raw
+    else:
+        text = str(raw or "").strip()
+        if len(text) <= 10:
+            return None
+        try:
+            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def et_date_iso(raw) -> str | None:
+    """
+    The Boston calendar date of a schedule value, as YYYY-MM-DD.
+
+    A bare "YYYY-MM-DD" is returned as is: fetch_schedule.py already writes
+    `date` in ET. A timestamp is converted to America/New_York first, never
+    sliced. None when the value is neither.
+    """
+    instant = parse_instant(raw)
+    if instant is not None:
+        return instant.astimezone(ET).date().isoformat()
+    text = str(raw or "").strip()
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        return None

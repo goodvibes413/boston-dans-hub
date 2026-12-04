@@ -63,6 +63,7 @@ from generate_rant import (  # noqa: E402
     MAX_RETRIES,
     REQUEST_TIMEOUT_S,
     record_timing,
+    schedule_for_prompt,
     thinking_kwargs,
     thinking_level_for,
     worst_case_call_seconds,
@@ -252,6 +253,20 @@ PHANTOM_TEAM_ALIASES = {
     "celtics": [r"\bceltics\b", r"\bc's\b"],
     "bruins": [r"\bbruins\b", r"\bb's\b"],
     "patriots": [r"\bpatriots\b", r"\bpats\b"],
+}
+
+# Sport words → team. Used ONLY by detect_phantom_game, and only for a sentence
+# that names no team. A sport word is a stronger signal about a sentence than the
+# paragraph it sits in: on 2026-12-01 "I'll be glued to the TV at eight o'clock
+# for the hockey game" closed a Celtics paragraph, inherited the Celtics, and was
+# flagged as a phantom Celtics game on a night the Bruins really did play. Kept
+# out of PHANTOM_TEAM_ALIASES because "no hockey talk today" in a Celtics recap
+# is not a Bruins mention for any other check (coverage, venue, season phase).
+PHANTOM_SPORT_WORD_ALIASES = {
+    "bruins": [r"\bhockey\b", r"\bpucks?\b", r"\bon the ice\b"],
+    "celtics": [r"\bhoops\b", r"\bbasketball\b", r"\btip[-\s]?off\b", r"\btips? off\b"],
+    "patriots": [r"\bfootball\b", r"\bkick[-\s]?off\b"],
+    "redsox": [r"\bbaseball\b", r"\bfirst pitch\b"],
 }
 
 # The Boston side of a schedule matchup, so _opponent_names() can drop it and
@@ -506,6 +521,10 @@ FAIL if ANY of these are present:
     this afternoon", "first pitch is at seven", "a chance to even the series tonight",
     "I need a win tonight". Check every such claim against UPCOMING_SCHEDULE.games,
     matching on the game's "date" (already in ET) and "team" fields.
+    - Game dates are Boston calendar dates. Never derive a date from a UTC
+      timestamp: an 8:00 PM ET game on Tuesday is 01:00 UTC on Wednesday, and is
+      still TODAY's game on Tuesday. On 2026-12-01 a correct "the Bruins play the
+      Avalanche tonight" was failed under this rule for exactly that misreading.
     - An off day is a real thing to write about: "no baseball tonight", "a rare Thursday
       off", or looking ahead to a game the schedule DOES list ("Friday at Fenway") is
       correct and must NOT be flagged.
@@ -532,6 +551,14 @@ FAIL if ANY of these are present:
     - The coverage must be FORWARD-LOOKING with no result — a brew that satisfies this
       rule by recapping today's game violates rule 15's ceiling instead. Both can be
       wrong at once; flag what you actually see.
+    - Also flag a post that MOVES a team scheduled today to a later time: "later this
+      week", "this weekend", "next time out", "until Saturday", for a team whose game
+      is TODAY. Naming the team does not satisfy this rule if the post then says its
+      game is some other day. On 2026-12-01, the night the Bruins hosted the Avalanche
+      at 8:00 PM and retired Bergeron's No. 37, the published brew said "wait for the
+      Bruins to take the ice at the Garden later this week". A look-ahead to a
+      specific LATER game ("Detroit comes in on Saturday") is fine when today's game
+      is also covered.
     - Do NOT flag a team listed as eliminated in source_data.season_overrides. The
       Coverage Allocation rules deliberately bury an eliminated team, and an override
       is authoritative.
@@ -966,6 +993,12 @@ def _teams_named(text: str, include_venues: bool = False) -> set:
     return found
 
 
+def _sport_words_named(text: str) -> set:
+    """Team keys whose SPORT a span of text names ("the hockey game", "tip-off")."""
+    return {team_key for team_key, patterns in PHANTOM_SPORT_WORD_ALIASES.items()
+            if any(re.search(p, text, re.IGNORECASE) for p in patterns)}
+
+
 def _schedule_games(schedule) -> list[dict]:
     """The games list out of upcoming_schedule.json, whatever shape it arrives in."""
     if isinstance(schedule, list):
@@ -1117,6 +1150,10 @@ def detect_phantom_game(today: dict, schedule, today_iso: str | None = None) -> 
 
             teams = _teams_named(sentence, include_venues=True)
             if not teams:
+                # "glued to the TV for the hockey game" — the sport names the
+                # team before the paragraph gets a say (2026-12-01).
+                teams = _sport_words_named(sentence)
+            if not teams:
                 # "we're back at it tonight" — inherit the paragraph's subject,
                 # but only when the paragraph is unambiguously about one team.
                 teams = paragraph_teams
@@ -1261,22 +1298,162 @@ def detect_gameday_omission(today: dict, schedule, today_iso: str | None = None,
             continue
         missing.append(team_key)
     covered = len(todays_games) - len(missing)
+
+    # Deferral is checked whatever the crowding exception below decides: a post
+    # may skip a team on a busy day, but it may not tell readers the team's game
+    # is some other day.
+    deferral_flags = _gameday_deferrals(today, todays_games, games, today_iso,
+                                        eliminations)
     if len(todays_games) >= 3 and covered >= 2:
-        return []
+        return deferral_flags
 
     flags: list[str] = []
     for team_key in missing:
         game = todays_games[team_key]
-        home = game.get("home_team", "")
-        away = game.get("away_team", "")
-        matchup = f"{away} at {home}" if away and home else (home or away or "a game")
-        time_et = game.get("time_et") or "TBD"
+        matchup, time_et = _matchup_and_time(game)
         flags.append(
             f"game-day omission: the {team_key} play today ({today_iso}) — "
             f"{matchup}, {time_et} — and the post never mentions the team. "
             f"Give it its own beat in morning_brew as a look forward, with NO "
             f"result: the game has not been played yet."
         )
+    return flags + deferral_flags
+
+
+def _matchup_and_time(game: dict) -> tuple[str, str]:
+    """'Away at Home' and the ET start time for a schedule entry."""
+    home = game.get("home_team", "")
+    away = game.get("away_team", "")
+    matchup = f"{away} at {home}" if away and home else (home or away or "a game")
+    return matchup, game.get("time_et") or "TBD"
+
+
+# "Not today, some later day" wording. The 2026-12-01 post said "wait for the
+# Bruins to take the ice at the Garden later this week" on the day the Bruins
+# hosted the Avalanche at 8:00 PM, so the one game a reader could have watched
+# that night was written out of the week. Rule 16 then passed it: the post named
+# the Bruins, so the omission check counted them covered.
+GAMEDAY_DEFERRAL_MARKERS = [
+    r"\blater (?:this|in the) week\b",
+    r"\b(?:this|next) weekend\b",
+    r"\bnext week\b",
+    r"\bnext time (?:out|they|we)\b",
+    r"\b(?:in|for) (?:a few|a couple(?: of)?|two|three|several) (?:more )?days\b",
+    r"\buntil (?:later|next|the weekend|this weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b",
+]
+
+# A deferral is only a claim about the GAME when the sentence is about playing.
+# "The Bruins could make a roster move later this week" is not.
+GAMEDAY_DEFERRAL_CUES = PHANTOM_GAME_CUES + PHANTOM_VENUE_CUES + [
+    r"\bback in action\b", r"\bhit the (?:ice|court|floor|field)\b",
+    r"\bon the ice\b", r"\bpuck\b", r"\bwait(?:ing)? (?:for|on|until)\b",
+    r"\bnext time out\b",
+]
+
+# City or nickname fragments too short or too common to identify an opponent.
+_WEAK_OPPONENT_TOKENS = {"new", "new york", "los", "los angeles", "san", "las", "st.", "st"}
+
+
+def _later_opponent_mentioned(sentence: str, game: dict) -> bool:
+    """True if the sentence names this game's opponent by full name, nickname or city.
+
+    Looser than _opponent_names(), on purpose: it can only ever EXCUSE a sentence
+    ("Detroit comes to the Garden this weekend" is a look-ahead to a real game),
+    never flag one, so "Detroit" alone is enough evidence.
+    """
+    lowered = sentence.lower()
+    for name in _opponent_names(game):
+        parts = name.split()
+        candidates = {name, " ".join(parts[-2:]), " ".join(parts[:-1]), " ".join(parts[:-2])}
+        for cand in candidates:
+            cand = cand.strip()
+            if len(cand) < 4 or cand in _WEAK_OPPONENT_TOKENS:
+                continue
+            if re.search(rf"\b{re.escape(cand)}\b", lowered):
+                return True
+    return False
+
+# A sentence that also points at tonight is the schedule agreeing: "the Bruins
+# get the Avalanche tonight and Detroit this weekend".
+GAMEDAY_DEFERRAL_TONIGHT = [
+    r"\btonight\b", r"\bthis (?:afternoon|evening)\b", r"\blater (?:on )?today\b",
+]
+
+
+def _gameday_deferrals(today: dict, todays_games: dict, games: list,
+                       today_iso: str, eliminations: set) -> list[str]:
+    """
+    Flag a sentence that moves a team playing TODAY to some later time.
+
+    Conservative, like the rest of this module:
+
+    - Exactly one Boston team, named in the sentence or by its sport ("the
+      hockey game"). No paragraph inheritance: a "we" sentence about a later
+      day is too often about somebody else.
+    - The sentence carries a deferral marker AND a game cue, and no tonight
+      marker ("tonight and again this weekend" is right).
+    - "this weekend" is not a deferral on a Saturday or Sunday, when today is
+      part of the weekend.
+    - Naming a LATER game's opponent or weekday is a real look-ahead ("Detroit
+      comes to town this weekend"), unless the sentence says "until" that day.
+    """
+    deferral_rx = [re.compile(p, re.IGNORECASE) for p in GAMEDAY_DEFERRAL_MARKERS]
+    cue_rx = [re.compile(p, re.IGNORECASE) for p in GAMEDAY_DEFERRAL_CUES]
+    tonight_rx = [re.compile(p, re.IGNORECASE) for p in GAMEDAY_DEFERRAL_TONIGHT]
+    exclusion_rx = [re.compile(p, re.IGNORECASE) for p in PHANTOM_CUE_EXCLUSIONS]
+    try:
+        weekend_today = date.fromisoformat(today_iso).weekday() >= 5
+    except ValueError:
+        weekend_today = False
+
+    flags: list[str] = []
+    flagged = set()
+    for paragraph in _paragraph_segments(today):
+        for sentence in _split_sentences(paragraph):
+            markers = [m.group(0) for rx in deferral_rx for m in [rx.search(sentence)] if m]
+            if weekend_today:
+                markers = [m for m in markers if not m.lower().endswith("this weekend")]
+            if not markers:
+                continue
+            if any(rx.search(sentence) for rx in tonight_rx):
+                continue
+            scrubbed = sentence
+            for rx in exclusion_rx:
+                scrubbed = rx.sub(" ", scrubbed)
+            if not any(rx.search(scrubbed) for rx in cue_rx):
+                continue
+            teams = _teams_named(sentence, include_venues=True) or _sport_words_named(sentence)
+            if len(teams) != 1:
+                continue
+            team_key = next(iter(teams))
+            if team_key not in todays_games or team_key in eliminations or team_key in flagged:
+                continue
+
+            # "heads back to Fenway later this week" on a road-game day is about
+            # the homestand, and true (2026-05-18 would have tripped this).
+            today_home = str(todays_games[team_key].get("home_team", "")).strip().lower()
+            if (today_home not in BOSTON_TEAM_FULL_NAMES
+                    and any(re.search(p, sentence, re.IGNORECASE) for p in PHANTOM_VENUE_CUES)):
+                continue
+
+            lowered = sentence.lower()
+            later = [g for g in games
+                     if _game_team_key(g) == team_key and str(g.get("date", ""))[:10] > today_iso]
+            if any(_later_opponent_mentioned(sentence, g) for g in later):
+                continue  # a specific later game, named — a real look-ahead
+            says_until = any(m.lower().startswith("until") for m in markers)
+            later_days = {str(g.get("day_of_week", "")).lower() for g in later} - {""}
+            if not says_until and any(re.search(rf"\b{d}\b", lowered) for d in later_days):
+                continue
+
+            flagged.add(team_key)
+            matchup, time_et = _matchup_and_time(todays_games[team_key])
+            flags.append(
+                f"game-day omission (deferred): the {team_key} play TODAY ({today_iso}) — "
+                f"{matchup}, {time_et} — but the post pushes them to later "
+                f"(\"{markers[0]}\"). Say the game is tonight, as a look forward with "
+                f"NO result. Sentence: {sentence[:160]}"
+            )
     return flags
 
 
@@ -1793,7 +1970,12 @@ def main():
         # Rule 15 needs the schedule generate_rant.py already had. Without it the
         # judge could not tell "the Sox play tonight" from an off day, which is
         # exactly how the 2026-09-10 phantom game published clean.
-        "upcoming_schedule": schedule,
+        #
+        # Boston-time fields only. The raw file carries datetime_utc, and on
+        # 2026-12-01 the judge read "2026-12-02T01:00" off an 8 PM Tuesday puck
+        # drop and failed a correct "Bruins play the Avalanche tonight" under
+        # rule 15. The pre-passes below still get the full `schedule`.
+        "upcoming_schedule": schedule_for_prompt(schedule),
     }
 
     # Deterministic repetition pre-pass — runs before the LLM judge so its

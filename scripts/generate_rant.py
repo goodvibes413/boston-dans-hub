@@ -25,7 +25,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from pipeline_dates import as_of_iso
+from pipeline_dates import as_of_iso, et_date_iso
 from us_holidays import DEFAULT_TRADITIONS, compute_holiday_context, load_traditions
 from pathlib import Path
 
@@ -1210,6 +1210,69 @@ def compute_games_today(schedule, today_iso: str | None = None) -> list[dict]:
     return today_games
 
 
+def schedule_for_prompt(schedule) -> dict:
+    """
+    The copy of upcoming_schedule.json that a MODEL reads: Boston-time fields only.
+
+    fetch_schedule.py writes `datetime_utc` beside `date` so the file can sort
+    by start time. For any evening game the two name different days: an
+    8:00 PM ET puck drop on Tuesday 2026-12-01 is 01:00 UTC on Wednesday the
+    2nd. On 2026-12-01 the judge read the UTC one, flagged a correct "the
+    Bruins play the Avalanche tonight" under rule 15 as a game "listed for
+    Tuesday, 2026-12-02", and the retry that cleared it published "later this
+    week" on Bergeron's jersey night. A timestamp the model must not read has
+    no business in front of it, so it is dropped here rather than warned about.
+
+    Every game keeps `date` (the ET calendar date; a timestamp is converted with
+    pipeline_dates.et_date_iso(), never sliced), `day_of_week`,
+    `time_et`, `team`, `sport`, `matchup`, `home_or_away`, `venue` and
+    `season_type`, plus the doubleheader marker when there is one. The
+    deterministic checks keep reading the full file; this view is only for
+    prompts. Accepts the dict or a bare games list, like _schedule_games().
+    """
+    if isinstance(schedule, list):
+        games, header = schedule, {}
+    elif isinstance(schedule, dict):
+        games, header = schedule.get("games", []) or [], schedule
+    else:
+        return {"games": []}
+
+    view: dict = {}
+    for key in ("from_date", "to_date"):
+        if header.get(key):
+            view[key] = header[key]
+    out = []
+    for game in games:
+        if not isinstance(game, dict):
+            continue
+        home = game.get("home_team", "")
+        away = game.get("away_team", "")
+        team_key = game.get("team", "")
+        boston = BOSTON_FULL_NAMES.get(team_key)
+        entry = {
+            "date":        (et_date_iso(game.get("date"))
+                            or et_date_iso(game.get("datetime_utc")) or ""),
+            "day_of_week": game.get("day_of_week", ""),
+            "time_et":     game.get("time_et", "TBD"),
+            "team":        team_key,
+            "sport":       game.get("sport", ""),
+            "matchup":     f"{away} at {home}" if away and home else (home or away),
+        }
+        if boston and (home or away):
+            entry["home_or_away"] = "home" if str(home).strip() == boston else "away"
+        if game.get("venue"):
+            entry["venue"] = game["venue"]
+        if game.get("season_type"):
+            entry["season_type"] = game["season_type"]
+        notes = game.get("notes") if isinstance(game.get("notes"), dict) else {}
+        if notes.get("doubleheader"):
+            entry["doubleheader"] = True
+            entry["game_number"] = notes.get("game_number", 1)
+        out.append(entry)
+    view["games"] = out
+    return view
+
+
 def compute_coverage_allocation(
     season_overrides: dict | None,
     season_current: dict | None,
@@ -1425,9 +1488,11 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "emotional intensity per team; see Emotional Range in the system prompt):\n"
             f"{json.dumps(emotional_context, indent=2)}\n\n"
         )
+    # Boston-time fields only: see schedule_for_prompt() for the UTC timestamp
+    # that turned an 8 PM Tuesday game into a Wednesday one on 2026-12-01.
     message += (
-        "UPCOMING_SCHEDULE:\n"
-        f"{json.dumps(schedule, indent=2)}\n\n"
+        "UPCOMING_SCHEDULE (every `date` is the Boston calendar date):\n"
+        f"{json.dumps(schedule_for_prompt(schedule), indent=2)}\n\n"
     )
     # Hoisted out of UPCOMING_SCHEDULE rather than left for the model to find.
     # See compute_games_today() for the Patriots game that got buried there.
@@ -1937,8 +2002,9 @@ def main():
             "No exceptions. Search the data before writing any number.\n"
             f"{numbers_warning}"
             "- Do NOT reference games that haven't happened yet, or speculate on "
-            "upcoming game numbers/series scores. Use 'tonight', 'later this week', "
-            "'coming up' — never 'Game 3' or 'down 2-1' unless those exact figures "
+            "upcoming game numbers/series scores. Use 'tonight' for a game on "
+            "today's date and 'later this week' or 'coming up' only for a later "
+            "one — never 'Game 3' or 'down 2-1' unless those exact figures "
             "are in the data.\n"
             "- Do NOT repeat phrasing, sentences, or player references that appear in "
             "RECENT_DAN_OUTPUT. Read those past outputs and avoid any phrases you used "

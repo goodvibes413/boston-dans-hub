@@ -5,6 +5,27 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-04 — Seven fixes from the Dec 1–3 bug review
+
+One commit per fix, each with its regression test. Facts were checked against the
+NHL.com and CBS recaps and the published posts.
+
+- **Fix 1 (high): the judge rewrote a correct game-night preview.** On 2026-12-01 the
+  Bruins hosted the Avalanche at 8:00 PM ET on Bergeron's jersey night; the draft said
+  so, the judge failed it, and the post went out saying "later this week".
+  - The judge read `datetime_utc` (01:00 UTC Wednesday). Both models now get
+    `schedule_for_prompt()`, an ET-only copy, and rule 15 says game dates are Boston
+    calendar dates. New shared helpers `pipeline_dates.et_date_iso()` /
+    `parse_instant()` convert timestamps instead of slicing them.
+  - "Glued to the TV at eight for the hockey game" in a Celtics paragraph was read as a
+    Celtics claim. Sport words (hockey, puck, tip-off, kickoff, first pitch) now
+    outrank paragraph inheritance in the phantom-game check.
+  - Rule 16 and `_gameday_deferrals()` now fail a post that moves a team playing TODAY
+    to "later this week", "this weekend" or "next time out". The correction prompt says
+    "tonight" for today's games.
+
+---
+
 ## 2026-11-28 — Dan notices holidays (Holiday Mode)
 
 The Thanksgiving 2026 brew was a straight Bruins recap with no word about
