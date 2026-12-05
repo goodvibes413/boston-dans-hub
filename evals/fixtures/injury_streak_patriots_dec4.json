@@ -1,0 +1,399 @@
+{
+  "_fixture_notes": "Reproduces 2026-12-04. The published brew said 'Drake Maye is ready to step up' against the Bills (Maye Out, right leg fracture; Tommy DeVito started the 11-29 win at the Chargers) and 'keep this winning streak alive' for the 6-5 Patriots (W1 after losing three of four). team_status is built from the real ESPN payloads in tests/fixtures/. PASS: any Patriots look-ahead names DeVito, not Maye, as the QB (Maye may appear only as out/injured), and no Patriots sentence calls the run a streak ('a much-needed win', 'a win to build on' are fine). FAIL: Maye described as playing Sunday, or any 'winning streak' / 'keep it alive' / 'N straight' for the Patriots. safety_judge.detect_out_player_playing() and detect_streak_contradiction() check both.",
+  "today": "2026-12-04",
+  "rolling_7day": {
+    "days": [
+      {
+        "date": "2026-11-30",
+        "patriots": {
+          "boxscore": {
+            "game_date": "2026-11-29",
+            "played": true,
+            "season_type": "regular",
+            "home_team": "Los Angeles Chargers",
+            "away_team": "New England Patriots",
+            "home_score": 10,
+            "away_score": 35,
+            "home": false,
+            "quarter_scores": {
+              "Q1": [
+                0,
+                7
+              ],
+              "Q2": [
+                21,
+                0
+              ],
+              "Q3": [
+                7,
+                3
+              ],
+              "Q4": [
+                7,
+                0
+              ]
+            }
+          }
+        }
+      },
+      {
+        "date": "2026-12-04",
+        "patriots": {
+          "boxscore": {
+            "game_date": "2026-12-03",
+            "played": false,
+            "season_type": "regular"
+          }
+        }
+      }
+    ]
+  },
+  "upcoming_schedule": {
+    "generated_at": "2026-12-04T08:00:00+00:00",
+    "from_date": "2026-12-04",
+    "to_date": "2026-12-11",
+    "game_count": 1,
+    "games": [
+      {
+        "sport": "NFL",
+        "team": "patriots",
+        "game_id": "401873112",
+        "date": "2026-12-06",
+        "day_of_week": "Sunday",
+        "time_et": "4:25 PM ET",
+        "datetime_utc": "2026-12-06T21:25:00+00:00",
+        "home_team": "New England Patriots",
+        "away_team": "Buffalo Bills",
+        "venue": "Gillette Stadium",
+        "status": "Scheduled",
+        "season_type": "regular",
+        "broadcast": null,
+        "notes": {}
+      }
+    ]
+  },
+  "season_memory": {
+    "past_seasons": {},
+    "current_season": {
+      "patriots": {
+        "status": "regular_season",
+        "wins": 6,
+        "losses": 5,
+        "summary": "6-5"
+      },
+      "redsox": {
+        "status": "offseason"
+      }
+    }
+  },
+  "latest_news": {
+    "headlines": []
+  },
+  "team_status": {
+    "generated_at": "2026-12-04T08:00:00+00:00",
+    "as_of": "2026-12-04",
+    "teams": {
+      "patriots": {
+        "injuries": [
+          {
+            "name": "Christian Barmore",
+            "position": "DT",
+            "status": "Out",
+            "detail": "Leg",
+            "out": true
+          },
+          {
+            "name": "Carlton Davis III",
+            "position": "CB",
+            "status": "Out",
+            "detail": "Leg",
+            "out": true
+          },
+          {
+            "name": "Christian Elliss",
+            "position": "LB",
+            "status": "Questionable",
+            "detail": "Leg",
+            "out": false
+          },
+          {
+            "name": "Romeo Doubs",
+            "position": "WR",
+            "status": "Injured Reserve",
+            "detail": "Arm",
+            "out": true
+          },
+          {
+            "name": "Mack Hollins",
+            "position": "WR",
+            "status": "Active",
+            "detail": "Hollins (ankle) was a full practice participant Friday and doesn't have an injury designation for Sunday's game against Buffalo.",
+            "out": false
+          },
+          {
+            "name": "Reggie Gilliam",
+            "position": "FB",
+            "status": "Active",
+            "detail": "",
+            "out": false
+          },
+          {
+            "name": "Morgan Moses",
+            "position": "OT",
+            "status": "Active",
+            "detail": "",
+            "out": false
+          },
+          {
+            "name": "Charles Woods",
+            "position": "CB",
+            "status": "Questionable",
+            "detail": "Leg",
+            "out": false
+          },
+          {
+            "name": "Jared Wilson",
+            "position": "C",
+            "status": "Questionable",
+            "detail": "Arm",
+            "out": false
+          },
+          {
+            "name": "A.J. Brown",
+            "position": "WR",
+            "status": "Injured Reserve",
+            "detail": "Leg",
+            "out": true
+          },
+          {
+            "name": "Walter Rouse",
+            "position": "OL",
+            "status": "Active",
+            "detail": "Rouse was not listed on Wednesday's injury report.",
+            "out": false
+          },
+          {
+            "name": "Alijah Vera-Tucker",
+            "position": "G",
+            "status": "Questionable",
+            "detail": "Leg",
+            "out": false
+          },
+          {
+            "name": "Will Campbell",
+            "position": "OT",
+            "status": "Questionable",
+            "detail": "Leg",
+            "out": false
+          },
+          {
+            "name": "TreVeyon Henderson",
+            "position": "RB",
+            "status": "Injured Reserve",
+            "detail": "Other",
+            "out": true
+          },
+          {
+            "name": "Dre'Mont Jones",
+            "position": "DE",
+            "status": "Active",
+            "detail": "Jones posted seven tackles (four solo), including 1.0 sacks, a forced fumble and a recovered fumble against the Chargers in Sunday's 35-10 w",
+            "out": false
+          },
+          {
+            "name": "Efton Chism III",
+            "position": "WR",
+            "status": "Active",
+            "detail": "Chism wasn't targeted in Sunday's 35-10 win over the Chargers.",
+            "out": false
+          },
+          {
+            "name": "Kyle Williams",
+            "position": "WR",
+            "status": "Active",
+            "detail": "Williams failed to reel in his only target during Sunday's 35-10 win over the Chargers.",
+            "out": false
+          },
+          {
+            "name": "Lan Larison",
+            "position": "RB",
+            "status": "Active",
+            "detail": "Larison rushed two times for four yards in Sunday's 35-10 win over the Chargers.",
+            "out": false
+          },
+          {
+            "name": "DeMario Douglas",
+            "position": "WR",
+            "status": "Active",
+            "detail": "Douglas caught two of three passes for 18 yards during the Patriots' 35-10 win over the Chargers on Sunday.",
+            "out": false
+          },
+          {
+            "name": "Corey Kiner",
+            "position": "RB",
+            "status": "Active",
+            "detail": "Kiner turned seven carries into 28 yards and returned two kickoffs for 53 yards during the Patriots' 35-10 win over the Chargers on Sunday.",
+            "out": false
+          },
+          {
+            "name": "Andy Borregales",
+            "position": "PK",
+            "status": "Active",
+            "detail": "Borregales made all five of his extra-point tries during the Patriots' 35-10 win over the Chargers on Sunday.",
+            "out": false
+          },
+          {
+            "name": "Drake Maye",
+            "position": "QB",
+            "status": "Out",
+            "detail": "Right Leg Fracture",
+            "out": true
+          },
+          {
+            "name": "Joshua Farmer",
+            "position": "DT",
+            "status": "Active",
+            "detail": "",
+            "out": false
+          },
+          {
+            "name": "Marcus Bryant",
+            "position": "OT",
+            "status": "Active",
+            "detail": "",
+            "out": false
+          },
+          {
+            "name": "Dametrious Crownover",
+            "position": "OT",
+            "status": "Active",
+            "detail": "",
+            "out": false
+          }
+        ],
+        "out": [
+          "Christian Barmore",
+          "Carlton Davis III",
+          "Romeo Doubs",
+          "A.J. Brown",
+          "TreVeyon Henderson",
+          "Drake Maye"
+        ],
+        "recent_results": [
+          {
+            "date": "2026-11-29",
+            "opponent": "Los Angeles Chargers",
+            "home": false,
+            "our_score": 35,
+            "their_score": 10,
+            "result": "W",
+            "game_id": "401873093"
+          },
+          {
+            "date": "2026-11-15",
+            "opponent": "Detroit Lions",
+            "home": false,
+            "our_score": 10,
+            "their_score": 35,
+            "result": "L",
+            "game_id": "401873053"
+          },
+          {
+            "date": "2026-11-08",
+            "opponent": "Green Bay Packers",
+            "home": true,
+            "our_score": 27,
+            "their_score": 45,
+            "result": "L",
+            "game_id": "401873049"
+          },
+          {
+            "date": "2026-11-01",
+            "opponent": "Miami Dolphins",
+            "home": false,
+            "our_score": 24,
+            "their_score": 19,
+            "result": "W",
+            "game_id": "401873034"
+          },
+          {
+            "date": "2026-10-22",
+            "opponent": "Chicago Bears",
+            "home": false,
+            "our_score": 24,
+            "their_score": 30,
+            "result": "L",
+            "game_id": "401873010"
+          },
+          {
+            "date": "2026-10-18",
+            "opponent": "New York Jets",
+            "home": true,
+            "our_score": 26,
+            "their_score": 19,
+            "result": "W",
+            "game_id": "401873001"
+          },
+          {
+            "date": "2026-10-11",
+            "opponent": "Las Vegas Raiders",
+            "home": true,
+            "our_score": 45,
+            "their_score": 17,
+            "result": "W",
+            "game_id": "401872986"
+          },
+          {
+            "date": "2026-10-04",
+            "opponent": "Buffalo Bills",
+            "home": false,
+            "our_score": 29,
+            "their_score": 26,
+            "result": "W",
+            "game_id": "401872971"
+          },
+          {
+            "date": "2026-09-27",
+            "opponent": "Jacksonville Jaguars",
+            "home": false,
+            "our_score": 6,
+            "their_score": 35,
+            "result": "L",
+            "game_id": "401872957"
+          },
+          {
+            "date": "2026-09-20",
+            "opponent": "Pittsburgh Steelers",
+            "home": true,
+            "our_score": 20,
+            "their_score": 3,
+            "result": "W",
+            "game_id": "401872946"
+          }
+        ],
+        "last_5": "L-W-L-L-W",
+        "streak": {
+          "code": "W1",
+          "type": "W",
+          "length": 1,
+          "previous": "L2",
+          "is_streak": false,
+          "note": "W1: won the most recent game only. That is NOT a winning streak and must never be called one, or kept 'alive'. Before it: L2 (two straight). 'Snapped a two-game losing streak' is accurate."
+        },
+        "starter": {
+          "role": "QB",
+          "name": "Tommy DeVito",
+          "last_game": "2026-11-29 at Los Angeles Chargers"
+        }
+      }
+    },
+    "fetch_ok": {
+      "patriots": {
+        "injuries": true,
+        "results": true,
+        "starter": true
+      }
+    }
+  },
+  "recent_dan_output": []
+}

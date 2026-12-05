@@ -236,6 +236,16 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 scripts/fetch_season_memory.py
 
+      - name: Fetch team status (injuries, starters, streaks)
+        if: steps.freshness.outputs.skip != 'true'
+        # Writes data/team_status.json: each team's OUT list, the QB/goalie who
+        # started the last game, and the streak computed from the whole season.
+        # Never fails the run: a missing section reads as "unknown", and judge
+        # rules 22 and 23 skip that team rather than guess.
+        run: |
+          python3 scripts/fetch_team_status.py \
+            || echo "::warning::team status fetch degraded — rules 22/23 skip affected teams (see log)"
+
       - name: Generate Dan commentary
         if: steps.freshness.outputs.skip != 'true'
         env:

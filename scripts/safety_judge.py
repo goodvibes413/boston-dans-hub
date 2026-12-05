@@ -42,6 +42,7 @@ DEFAULT_ROSTER = REPO / "data" / "boston_roster.json"
 DEFAULT_SCHEDULE = REPO / "data" / "upcoming_schedule.json"
 DEFAULT_ARCHIVE_DIR = REPO / "data" / "dan_archive"
 DEFAULT_SEASON_OVERRIDES = REPO / "data" / "season_overrides.json"
+DEFAULT_TEAM_STATUS = REPO / "data" / "team_status.json"
 # See generate_rant.py's DEFAULT_MODEL comment — pinned to gemini-3.1-flash-lite
 # (500 RPD free tier) after "gemini-flash-latest" resolved to a model whose
 # free tier was persistently exhausted on 2026-07-01.
@@ -64,6 +65,7 @@ from generate_rant import (  # noqa: E402
     REQUEST_TIMEOUT_S,
     TEAM_SPORT,
     compute_game_flows,
+    team_status_for_prompt,
     record_timing,
     schedule_for_prompt,
     trend_card_team,
@@ -104,6 +106,8 @@ RULE_TITLES = {
     19: "Season-phase framing",
     20: "Game-flow contradiction",
     21: "Invented time split",
+    22: "Injured player described as playing",
+    23: "Streak claim contradicts the record",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -139,6 +143,8 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("streak:", 23),
+    ("out-player", 22),
     ("time split", 21),
     ("game flow", 20),
     ("season-phase", 19),
@@ -388,7 +394,7 @@ Review the following sports commentary and return ONLY a JSON object with keys:
   verdict   ("PASS" or "FAIL")
   severity  ("low", "medium" or "high")
   flags     (list of objects — empty list if PASS. Each object is
-             {"rule": <the NUMBER of the rule below that this violates, 1-21>,
+             {"rule": <the NUMBER of the rule below that this violates, 1-23>,
               "detail": "<one sentence naming what in the output violates it,
                           quoting the offending phrase>"})
 
@@ -672,6 +678,42 @@ FAIL if ANY of these are present:
     - Team-level flow in morning_brew (quarter_scores, period_scores, game_flow) is
       not this rule's business either.
 
+22. Injured player described as playing — the output puts a player from
+    source_data.team_status[team].out in an upcoming or current game: ready to
+    step up, starting, under center, in net, suiting up, leading the team,
+    "proving he belongs" this week. Flag as MEDIUM severity.
+    - team_status.out is computed from the team's injury report: every player in
+      it is Out, on injured reserve, on the injured list, or suspended.
+    - On 2026-12-04 the brew said "I have a feeling Drake Maye is ready to step up
+      and prove he belongs in the spotlight" about Sunday's Bills game. Maye was
+      out with a fractured fibula, and team_status.patriots.starter named Tommy
+      DeVito, who started the 11-29 win at the Chargers.
+    - Fine: saying the player is out, hurt, rehabbing, or expected back; talking
+      about how the team copes without him; recapping a game he really played
+      before the injury ("Maye threw four touchdowns against the Raiders in
+      October").
+    - Skip a team that has no `out` key in team_status: its injury report was not
+      fetched, which is not the same as nobody being hurt.
+
+23. Streak claim contradicts the record — a "winning streak", "losing streak",
+    "skid", "N straight", "N in a row", or "keep the streak alive" claim about a
+    Boston team that source_data.team_status[team].streak does not support. Flag
+    as MEDIUM severity.
+    - team_status.streak is computed from the team's whole season of results,
+      most recent first: "W1" = won the last game only, "L3" = lost the last
+      three. ROLLING_7DAY holds seven days, which for the Patriots is one game,
+      so never count a streak from it.
+    - A streak needs at least TWO straight results. W1 or L1 is NOT a streak:
+      "keep this winning streak alive" about a W1 team is this rule's error. On
+      2026-12-04 the brew said exactly that about the 6-5 Patriots, who had lost
+      three of their four games before their one win.
+    - A number on a streak must equal the code's number ("three straight wins"
+      needs W3). "Snapped a two-game skid" is about the run BEFORE the current
+      one; check it against streak_note.
+    - Player streaks (a hitting streak, a point streak) are not this rule's
+      business. Neither is another team's streak, or a hope for a streak to come
+      ("let's start a winning streak"). Skip a team with no streak in team_status.
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -690,7 +732,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), or a trend card invents a time split (rule 21)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), or a streak claim contradicts team_status.streak (rule 23)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -2216,6 +2258,336 @@ def detect_invented_time_split(today: dict, rolling, rosters=None) -> list[str]:
 
 # Ascending badness. A pre-pass flag can raise a verdict's severity to its floor
 # but never lower it — a HIGH from the LLM judge always wins.
+# ---------------------------------------------------------------------------
+# Rule 22: a player on the injury report's OUT list described as playing
+# ---------------------------------------------------------------------------
+# 2026-12-04: "I have a feeling Drake Maye is ready to step up and prove he
+# belongs in the spotlight", about Sunday's Bills game, with Maye out with a
+# fractured fibula. The judge had no injury data, so nothing could catch it.
+
+OUT_PLAYING_CUES = [
+    r"\bstep(?:s|ping)? up\b", r"\bready to\b", r"\bready for\b",
+    r"\b(?:gets?|getting|earns?|makes?) the start\b",
+    r"\bstart(?:s|ing)? (?:on|this|against|sunday|monday|tuesday|wednesday|thursday|friday|saturday|tonight|tomorrow)\b",
+    r"\bunder center\b", r"\bin net\b", r"\bin goal\b", r"\bbetween the pipes\b",
+    r"\bin the crease\b", r"\bsuit(?:s|ing)? up\b", r"\bin the lineup\b",
+    r"\btakes? the (?:field|ice|court|floor|mound|snap)\b",
+    r"\blead(?:s|ing)? (?:us|the (?:offense|team|charge|way)|this team)\b",
+    r"\bprove (?:he|they|she) belongs?\b",
+    r"\bwill (?:play|throw|start|lead|carry|torch|dominate|shine|have to)\b",
+    r"\b(?:is|are) (?:going|gonna) to (?:play|throw|start|lead|carry)\b",
+    r"\bplay(?:s|ing)? (?:on|this|against|tonight|tomorrow|sunday|saturday)\b",
+    r"\bsling(?:s|ing)? it\b", r"\bdrop(?:s|ping)? back\b",
+]
+# Anything that acknowledges the injury, or puts the claim in the past or after
+# the return, makes the sentence fine.
+OUT_ACK_VETO = [
+    r"\binjur", r"\bhurt\b", r"\bsidelined\b", r"\bfractur", r"\bbroken\b",
+    r"\b(?:is|are|remains?|ruled|still|been|be|stays?|sits?|sitting|was) out\b",
+    r"\bout (?:for|with|indefinitely|again|until|another|this)\b", r"\bwith \w+(?: \w+)? out\b",
+    r"\b(?:fibula|ankle|knee|wrist|hamstring|shoulder|concussion|surgery|leg|foot|groin|back)\b",
+    r"\binjured reserve\b", r"\bon (?:ir|the il|the shelf)\b", r"\bheal", r"\brecover",
+    r"\brehab", r"\breturn(?:s|ing|ed)?\b", r"\bget(?:s|ting)? (?:back|healthy)\b",
+    r"\bcomes? back\b", r"\bwithout\b", r"\bmiss(?:es|ing|ed)?\b", r"\babsence\b",
+    r"\bstreet clothes\b", r"\bnext (?:season|year|spring)\b", r"\bhealthy\b",
+    r"\bmend", r"\bfill(?:s|ing)? in\b", r"\bin place of\b", r"\blos(?:e|es|ing|t) \w+",
+    r"\blast (?:week|season|month|year|time)\b", r"\bearlier this (?:season|year)\b",
+    r"\bback in (?:september|october|november|december|january)\b",
+    r"\b(?:in|against \w+ in) (?:september|october|november)\b",
+]
+
+
+def _out_player_index(status_block) -> list[dict]:
+    """[{team, name, patterns, status, detail}] for every OUT player."""
+    players = []
+    all_last: dict[str, int] = {}
+    for team, blk in (status_block or {}).items():
+        for p in (blk or {}).get("out") or []:
+            last = str(p.get("name", "")).split()[-1:] or [""]
+            all_last[last[0].lower()] = all_last.get(last[0].lower(), 0) + 1
+    for team, blk in (status_block or {}).items():
+        for p in (blk or {}).get("out") or []:
+            name = str(p.get("name", "")).strip()
+            if not name:
+                continue
+            pats = [r"\b" + re.escape(name) + r"\b"]
+            parts = [x for x in name.split() if x.rstrip(".").lower() not in ("jr", "sr", "ii", "iii", "iv")]
+            last = parts[-1] if parts else ""
+            # The bare last name only when it is distinctive: long enough not to
+            # be a common word, and not shared with another OUT player.
+            if len(last) >= 4 and all_last.get(name.split()[-1].lower(), 0) <= 1:
+                pats.append(r"\b" + re.escape(last) + r"(?:'s)?\b")
+            players.append({"team": team, "name": name, "patterns": pats,
+                            "first": parts[0] if len(parts) > 1 else "",
+                            "status": p.get("status", "out"), "detail": p.get("detail", "")})
+    return players
+
+
+# A capitalized word in front of a bare last name is usually somebody else's
+# first name ("Jaylen Brown" is not A.J. Brown), unless it starts the clause.
+_NAME_LEAD_STOP = {"the", "and", "but", "so", "with", "without", "when", "if", "as",
+                   "now", "then", "until", "while", "because", "watching", "seeing",
+                   "maybe", "yes", "no", "sure", "honestly", "look", "listen"}
+
+
+def _names_player(clause: str, p: dict) -> bool:
+    full = p["patterns"][0]
+    if re.search(full, clause, re.IGNORECASE):
+        return True
+    for pat in p["patterns"][1:]:
+        for m in re.finditer(pat, clause):          # case-sensitive: a surname
+            before = clause[:m.start()].rstrip().split()
+            lead = before[-1] if before else ""
+            if (lead[:1].isupper() and lead.strip(".,'\"").lower() not in _NAME_LEAD_STOP
+                    and lead.strip(".,") != p.get("first")):
+                continue
+            return True
+    return False
+
+
+# A playing cue counts only in the same clause as the name: "Swayman was a brick
+# wall between the pipes, and seeing David Pastrnak pull off that move" puts
+# Swayman in net, not Pastrnak.
+_CLAUSE_SPLIT = re.compile(r"[,;:\u2014]|\s-\s|\bbut\b|\bwhile\b|\bwhereas\b", re.IGNORECASE)
+
+
+def _judged_texts(today: dict) -> list[str]:
+    """Headline, brew paragraphs and digest takes: everything Dan asserts in prose."""
+    texts = []
+    if isinstance(today.get("headline"), str):
+        texts.append(today["headline"])
+    brew = today.get("morning_brew")
+    if isinstance(brew, list):
+        texts += [p for p in brew if isinstance(p, str)]
+    elif isinstance(brew, str):
+        texts.append(brew)
+    for item in today.get("news_digest") or []:
+        if isinstance(item, dict) and isinstance(item.get("dans_take"), str):
+            texts.append(item["dans_take"])
+    return texts
+
+
+def detect_out_player_playing(today: dict, status_block) -> list[str]:
+    """
+    Sentences that put an OUT player in an upcoming game. A sentence fails when
+    it names the player, carries a playing cue ("ready to step up", "under
+    center", "gets the start") and nothing acknowledging the injury or placing
+    the claim in the past. Teams whose injury report was not fetched have no
+    `out` list and are never checked.
+    """
+    players = _out_player_index(status_block)
+    if not players or not isinstance(today, dict):
+        return []
+    flags = []
+    for text in _judged_texts(today):
+        for sentence in _split_sentences(text):
+            clauses = [c for c in _CLAUSE_SPLIT.split(sentence) if c and c.strip()]
+            for p in players:
+                if not any(_names_player(c, p)
+                           and any(re.search(cue, c, re.IGNORECASE) for cue in OUT_PLAYING_CUES)
+                           for c in clauses):
+                    continue
+                if any(re.search(v, sentence, re.IGNORECASE) for v in OUT_ACK_VETO):
+                    continue
+                detail = f", {p['detail']}" if p.get("detail") else ""
+                flags.append(
+                    f"out-player: \"{sentence}\" describes {p['name']} as playing, but the "
+                    f"{BOSTON_TEAM_DISPLAY.get(p['team'], p['team'])} injury report lists "
+                    f"him {p['status']}{detail}"
+                )
+    return flags
+
+
+# ---------------------------------------------------------------------------
+# Rule 23: a streak claim the computed streak does not support
+# ---------------------------------------------------------------------------
+# 2026-12-04: "keep this winning streak alive" about the 6-5 Patriots, one win
+# after three losses in four games. A streak of one is not a streak.
+
+BOSTON_TEAM_DISPLAY = {"redsox": "Red Sox", "celtics": "Celtics",
+                       "bruins": "Bruins", "patriots": "Patriots"}
+
+_STREAK_NUM_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+                     "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+                     "twelve": 12, "back-to-back": 2, "consecutive": None}
+_N = r"(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+
+# (pattern, kind) — kind W or L; a numbered pattern captures the count.
+STREAK_CLAIMS = [
+    (rf"\b{_N}[- ]game win(?:ning)? streak\b", "W"),
+    (rf"\b{_N}[- ]game (?:losing streak|skid|slide|losing skid|slump)\b", "L"),
+    (rf"\b(?:won|winning|wins?) {_N} (?:straight|in a row)\b", "W"),
+    (rf"\b{_N} (?:straight|consecutive) (?:wins|victories|w's)\b", "W"),
+    (rf"\b(?:lost|losing|losses?|dropped) {_N} (?:straight|in a row)\b", "L"),
+    (rf"\b{_N} (?:straight|consecutive) (?:losses|defeats|l's)\b", "L"),
+    (r"\bback-to-back wins\b", "W2"),
+    (r"\bback-to-back losses\b", "L2"),
+    (r"\bwin(?:ning)? streak\b", "W"),
+    (r"\b(?:losing|winless) streak\b", "L"),
+    (r"\blosing skid\b|\bskid\b", "L"),
+    (r"\b(?:keep|keeping|kept|extend|extending|extended) (?:this|the|our|that|their)? ?streak (?:alive|going)\b", "W"),
+    (r"\bstreak (?:alive|going)\b", "W"),
+]
+# "Snapped a three-game skid" is a claim about the run BEFORE the current one.
+STREAK_SNAP = re.compile(
+    r"\b(?:snap(?:s|ped|ping)?|end(?:s|ed|ing)?|broke|break(?:s|ing)?|stop(?:s|ped)?|kill(?:s|ed|ing)?)\b"
+    r"[^.!?]{0,30}?\b(?:" + _N + r"[- ]game )?(winning streak|win streak|losing streak|skid|slide|losing skid)\b",
+    re.IGNORECASE,
+)
+# "their five-game winning streak snapped", "winning streak hits a dead end":
+# a snap written in the passive, so also about the run BEFORE the current one.
+STREAK_SNAPPED_PASSIVE = re.compile(
+    r"\b(?:" + _N + r"[- ]game )?(winning streak|win streak|losing streak|skid|slide|losing skid)"
+    r"\s+(?:was |got |is |has been )?(?:snapped|ended|broken|over|dead|hits? a dead end|came to an end|comes to an end)\b",
+    re.IGNORECASE,
+)
+STREAK_SKIP = [
+    r"\b(?:a|any|every|another) (?:\w+ )?team (?:with|on|riding)\b",
+    r"\b(?:hitting|point|points|scoring|goal|assist|shutout|sack|touchdown|td|save|on-base|hit|heater)[- ]streak\b",
+    r"\b(?:his|her) (?:\w+ )?streak\b",
+    r"\b(?:start|begin|build|string together|put together|turn (?:this|it|that) into|rattle off|go on)\b[^.!?]{0,25}\bstreak\b",
+    r"\b(?:longest|franchise|record|club-record)\b[^.!?]{0,20}\bstreak\b",
+    r"\b(?:could|would|might|hope|hoping|wish|dream)\b[^.!?]{0,30}\bstreak\b",
+    r"\bnot (?:a|exactly a|really a) (?:winning |losing )?streak\b",
+    r"\bno (?:winning |losing )?streak\b",
+]
+
+
+def _num(token) -> int | None:
+    if token is None:
+        return None
+    t = str(token).lower()
+    if t.isdigit():
+        return int(t)
+    return _STREAK_NUM_WORDS.get(t)
+
+
+def _streak_team_for(sentences: list[str], i: int) -> str | None:
+    """The one Boston team a sentence is about: its own, else the nearest earlier one."""
+    named = _teams_named(sentences[i], include_venues=True)
+    if len(named) == 1:
+        return next(iter(named))
+    if len(named) > 1:
+        return None
+    for j in range(i - 1, -1, -1):
+        prev = _teams_named(sentences[j], include_venues=True)
+        if len(prev) == 1:
+            return next(iter(prev))
+        if len(prev) > 1:
+            return None
+    return None
+
+
+def _someone_elses_streak(sentence: str, start: int) -> bool:
+    """
+    The streak belongs to another team: a non-Boston possessive ("the Bills'
+    winning streak"), a non-Boston name modifying it ("a five-game Colorado win
+    streak"), or a non-Boston subject right before a snap verb ("the Kings snap
+    a four-game skid").
+    """
+    before = sentence[max(0, start - 30):start]
+    m = re.search(r"\b([A-Z][\w.]*(?: [A-Z][\w.]*)?)(?:'s|s')\s+(?:\w+[- ]){0,3}$", before)
+    if m:
+        return not _teams_named(m.group(1))
+    words = before.split()
+    for w in words[-2:]:
+        bare = w.strip(".,'\"")
+        if (bare[:1].isupper() and bare.lower() not in _NAME_LEAD_STOP | {"i", "we"}
+                and not _teams_named(bare)):
+            return True
+    return False
+
+
+def detect_streak_contradiction(today: dict, status_block) -> list[str]:
+    """
+    Streak claims about a Boston team that team_status's computed streak does
+    not support: any streak at all for a run of one, the wrong kind, the wrong
+    count, or a "snapped" streak that the previous run does not show. Teams
+    with no computed streak are skipped.
+    """
+    if not status_block or not isinstance(today, dict):
+        return []
+    flags = []
+    for text in _judged_texts(today):
+        sentences = _split_sentences(text)
+        for i, sentence in enumerate(sentences):
+            if not re.search(r"streak|skid|straight|in a row|consecutive|back-to-back|slide",
+                             sentence, re.IGNORECASE):
+                continue
+            if any(re.search(p, sentence, re.IGNORECASE) for p in STREAK_SKIP):
+                continue
+            team = _streak_team_for(sentences, i)
+            blk = (status_block.get(team) or {}) if team else {}
+            code = blk.get("streak")
+            if not code:
+                continue
+            kind, length = code[0], int(code[1:] or 0)
+            name = BOSTON_TEAM_DISPLAY.get(team, team)
+            note = blk.get("streak_note", "")
+
+            snap = STREAK_SNAP.search(sentence)
+            if snap and re.search(r"\bto\s+$", sentence[:snap.start()]):
+                # "look to snap a four-game skid" is about a skid still running;
+                # "trying to kill a four-game skid ... just take the W" the
+                # morning after it ended. Either reading is fine when the data
+                # supports it: the current run, or the one just snapped.
+                if _someone_elses_streak(sentence, snap.start()):
+                    continue
+                k = "W" if "win" in snap.group(2).lower() else "L"
+                n = _num(snap.group(1))
+                prev = blk.get("previous_streak") or ""
+                if ((kind == k and length >= 2 and n in (None, length))
+                        or (prev[:1] == k and prev[1:].isdigit() and int(prev[1:]) >= 2
+                            and kind != k and n in (None, int(prev[1:])))):
+                    continue
+                flags.append(
+                    f"streak: \"{sentence}\" talks about a "
+                    f"{'winning' if k == 'W' else 'losing'} streak{f' of {n}' if n else ''} "
+                    f"for the {name}, but their computed streak is {code}"
+                    f"{f' (before it: {prev})' if prev else ''}. {note}"
+                )
+                continue
+            if snap and _someone_elses_streak(sentence, snap.start()):
+                continue
+            snap = snap or STREAK_SNAPPED_PASSIVE.search(sentence)
+            if snap:
+                if _someone_elses_streak(sentence, snap.start()):
+                    continue
+                snapped_kind = "W" if "win" in snap.group(2).lower() else "L"
+                n = _num(snap.group(1))
+                prev = blk.get("previous_streak") or ""
+                prev_ok = (prev[:1] == snapped_kind and prev[1:].isdigit()
+                           and int(prev[1:]) >= 2 and kind != snapped_kind
+                           and (n is None or n == int(prev[1:])))
+                if prev and not prev_ok:
+                    flags.append(
+                        f"streak: \"{sentence}\" says the {name} snapped a "
+                        f"{'winning' if snapped_kind == 'W' else 'losing'} streak"
+                        f"{f' of {n}' if n else ''}, but the run before the current {code} "
+                        f"was {prev}. {note}"
+                    )
+                continue
+
+            for pattern, claim in STREAK_CLAIMS:
+                m = re.search(pattern, sentence, re.IGNORECASE)
+                if not m:
+                    continue
+                if _someone_elses_streak(sentence, m.start()):
+                    break
+                claim_kind = claim[0]
+                n = int(claim[1:]) if len(claim) > 1 else (_num(m.group(1)) if m.groups() else None)
+                ok = (kind == claim_kind and length >= 2 and (n is None or n == length))
+                if not ok:
+                    what = "winning" if claim_kind == "W" else "losing"
+                    flags.append(
+                        f"streak: \"{sentence}\" claims a {what} streak"
+                        f"{f' of {n}' if n else ''} for the {name}, but their computed "
+                        f"streak is {code}. {note}"
+                    )
+                break
+    return flags
+
+
 _SEVERITY_ORDER = ["low", "medium", "high"]
 
 
@@ -2235,7 +2607,9 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     venue_flags: list | None = None,
                     season_phase_flags: list | None = None,
                     game_flow_flags: list | None = None,
-                    time_split_flags: list | None = None) -> None:
+                    time_split_flags: list | None = None,
+                    out_player_flags: list | None = None,
+                    streak_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -2256,7 +2630,10 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     season_phase = list(season_phase_flags or [])
     game_flow = list(game_flow_flags or [])
     time_split = list(time_split_flags or [])
-    schedule_related = phantom + gameday + weekday + venue + season_phase + game_flow + time_split
+    out_player = list(out_player_flags or [])
+    streak = list(streak_flags or [])
+    schedule_related = (phantom + gameday + weekday + venue + season_phase + game_flow
+                        + time_split + out_player + streak)
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -2270,6 +2647,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "season_phase_flags": season_phase,
         "game_flow_flags": game_flow,
         "time_split_flags": time_split,
+        "out_player_flags": out_player,
+        "streak_flags": streak,
         "llm_flags": list(llm_flags),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
@@ -2322,6 +2701,7 @@ def main():
     archive_dir = Path(os.environ.get("DAN_ARCHIVE_PATH", DEFAULT_ARCHIVE_DIR))
     season_overrides_path = Path(os.environ.get("SEASON_OVERRIDES_PATH", DEFAULT_SEASON_OVERRIDES))
     schedule_path = Path(os.environ.get("SCHEDULE_PATH", DEFAULT_SCHEDULE))
+    team_status_path = Path(os.environ.get("TEAM_STATUS_PATH", DEFAULT_TEAM_STATUS))
     recent_archives = _load_recent_archives(archive_dir, REPETITION_LOOKBACK_DAYS)
     schedule = _safe_load(schedule_path)
     roster_file = _safe_load(roster_path)
@@ -2358,7 +2738,13 @@ def main():
         # drop and failed a correct "Bruins play the Avalanche tonight" under
         # rule 15. The pre-passes below still get the full `schedule`.
         "upcoming_schedule": schedule_for_prompt(schedule),
+        # Rules 22 and 23. The same block generate_rant.py shows Dan, so the
+        # writer and the judge can never be working from different injury
+        # reports or different streaks (2026-12-04: neither had either).
+        "team_status": None,
     }
+    source_data["team_status"] = team_status_for_prompt(
+        _safe_load(team_status_path), source_data["season_memory"]["current_season"])
 
     # Deterministic repetition pre-pass — runs before the LLM judge so its
     # flags (low severity) get merged into the final verdict regardless of
@@ -2438,6 +2824,22 @@ def main():
         print(f"  pre-pass: {len(time_split_flags)} time-split flag(s) detected", file=sys.stderr)
     pre_pass_flags += time_split_flags
 
+    # Injury pre-pass — MEDIUM: "Maye is ready to step up" about a player on the
+    # injury report's out list is a checkable factual error (2026-12-04).
+    out_player_flags = [make_flag(22, f) for f in detect_out_player_playing(
+        today_obj, source_data["team_status"])]
+    if out_player_flags:
+        print(f"  pre-pass: {len(out_player_flags)} out-player flag(s) detected", file=sys.stderr)
+    pre_pass_flags += out_player_flags
+
+    # Streak pre-pass — MEDIUM: "keep this winning streak alive" about a W1 team
+    # contradicts a record any reader can look up (2026-12-04).
+    streak_flags = [make_flag(23, f) for f in detect_streak_contradiction(
+        today_obj, source_data["team_status"])]
+    if streak_flags:
+        print(f"  pre-pass: {len(streak_flags)} streak flag(s) detected", file=sys.stderr)
+    pre_pass_flags += streak_flags
+
     full_prompt = (
         f"TODAY: {today_iso}\n\n"
         + JUDGE_PROMPT
@@ -2495,7 +2897,7 @@ def main():
              "flags": pre_pass_flags + [api_note], "judge_unavailable": True}
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
                         weekday_flags, venue_flags, season_phase_flags, game_flow_flags,
-                        time_split_flags)
+                        time_split_flags, out_player_flags, streak_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -2522,7 +2924,7 @@ def main():
             verdict["verdict"] = "FAIL"
             verdict["severity"] = "low"
         if (phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags
-                or time_split_flags):
+                or time_split_flags or out_player_flags or streak_flags):
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
@@ -2530,7 +2932,8 @@ def main():
     _write_enriched(verdict, pre_pass_flags, llm_flags, phantom_flags=phantom_flags,
                     gameday_flags=gameday_flags, weekday_flags=weekday_flags,
                     venue_flags=venue_flags, season_phase_flags=season_phase_flags,
-                    game_flow_flags=game_flow_flags, time_split_flags=time_split_flags)
+                    game_flow_flags=game_flow_flags, time_split_flags=time_split_flags,
+                    out_player_flags=out_player_flags, streak_flags=streak_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

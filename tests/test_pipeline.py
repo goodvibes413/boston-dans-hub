@@ -34,6 +34,7 @@ import fetch_news  # noqa: E402
 import fetch_schedule  # noqa: E402
 import safety_judge  # noqa: E402
 import us_holidays  # noqa: E402
+import fetch_team_status  # noqa: E402
 
 
 def make_rolling(date_str, team="redsox", played=True, games=None):
@@ -3986,7 +3987,7 @@ class TestSeasonPhaseFraming(unittest.TestCase):
     def test_rule_19_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[19], "Season-phase framing")
         self.assertIn("\n19. Season-phase framing", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-21", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("season_phase_check === 'fail') status[19]", html)
         self.assertIn('"season_phase_check"', (REPO / "scripts" / "publish.py").read_text())
@@ -4636,7 +4637,7 @@ class TestGameFlowContradiction(unittest.TestCase):
     def test_rule_20_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[20], "Game-flow contradiction")
         self.assertIn("\n20. Game-flow contradiction", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-21", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule("game flow: \"to a tie\" contradicts"), 20)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("game_flow_check === 'fail') status[20]", html)
@@ -4780,7 +4781,7 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
     def test_rule_21_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[21], "Invented time split")
         self.assertIn("\n21. Invented time split", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-21", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule('time split: "second half" on a card'), 21)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("time_split_check === 'fail') status[21]", html)
@@ -4791,7 +4792,7 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         self.assertIn("make_flag(21, f) for f in detect_invented_time_split(", judge_src)
         self.assertIn('source_data.get("rosters"))]', judge_src)
-        self.assertIn("or time_split_flags):", judge_src)  # MEDIUM floor
+        self.assertIn("or time_split_flags or out_player_flags or streak_flags):", judge_src)  # MEDIUM floor
 
 
 class TestTrendCategoriesFitSportAndTake(unittest.TestCase):
@@ -5242,6 +5243,347 @@ exit 0
                 # earlier, yesterday's post is still current and nothing is missed.
                 self.assertGreaterEqual(hour, 11)
         self.assertIn("workflow_dispatch:", self.WF.split("jobs:", 1)[0])
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-04: "Drake Maye is ready to step up" (Maye was out, fractured fibula;
+# Tommy DeVito started the 11-29 win at the Chargers) and "keep this winning
+# streak alive" (the 6-5 Patriots were W1, having lost three of four before).
+# Both passed every check. The fixtures below are the real ESPN payloads and
+# the real published brew.
+# ---------------------------------------------------------------------------
+
+FIXTURES = REPO / "tests" / "fixtures"
+
+
+def _fixture(name):
+    return json.loads((FIXTURES / name).read_text())
+
+
+def dec4_patriots_status() -> dict:
+    """team_status.json's Patriots block exactly as the 2026-12-04 run would build it."""
+    injuries = fetch_team_status.parse_espn_injuries(
+        _fixture("espn_nfl_injuries_2026-12-05.json"), "17")
+    results = fetch_team_status.parse_espn_results(
+        _fixture("espn_nfl_schedule_2026-12-05_ne.json"), "17", date(2026, 12, 4))
+    qb = fetch_team_status.parse_nfl_starting_qb(
+        _fixture("espn_nfl_summary_2026-11-29_passing.json"))
+    starter = fetch_team_status.starter_entry(
+        "QB", qb, results[0], fetch_team_status.out_players(injuries))
+    return fetch_team_status.build_team_status("patriots", injuries, results, starter)
+
+
+def dec4_status_block() -> dict:
+    """What Dan and the judge both read: team_status_for_prompt() of the above."""
+    return generate_rant.team_status_for_prompt(
+        {"teams": {"patriots": dec4_patriots_status()}},
+        {"patriots": {"status": "regular_season", "summary": "6-5"}})
+
+
+class TestTeamStatusFetcher(unittest.TestCase):
+    def test_injury_report_puts_maye_out(self):
+        injuries = fetch_team_status.parse_espn_injuries(
+            _fixture("espn_nfl_injuries_2026-12-05.json"), "17")
+        maye = [i for i in injuries if i["name"] == "Drake Maye"]
+        self.assertEqual(len(maye), 1)
+        self.assertTrue(maye[0]["out"])
+        self.assertEqual(maye[0]["status"], "Out")
+        self.assertEqual(maye[0]["position"], "QB")
+        self.assertIn("Fracture", maye[0]["detail"])
+        self.assertIn("Drake Maye", fetch_team_status.out_players(injuries))
+
+    def test_league_wide_report_is_filtered_to_the_team(self):
+        data = _fixture("espn_nfl_injuries_2026-12-05.json")
+        ne = {i["name"] for i in fetch_team_status.parse_espn_injuries(data, "17")}
+        other = {i["name"] for i in fetch_team_status.parse_espn_injuries(data, "2")}
+        self.assertTrue(other)
+        self.assertFalse(ne & other)
+
+    def test_questionable_and_active_are_not_out(self):
+        injuries = fetch_team_status.parse_espn_injuries(
+            _fixture("espn_nfl_injuries_2026-12-05.json"), "17")
+        out = set(fetch_team_status.out_players(injuries))
+        for i in injuries:
+            if i["status"] in ("Questionable", "Active"):
+                self.assertNotIn(i["name"], out, i)
+
+    def test_out_statuses(self):
+        is_out = fetch_team_status.is_out_status
+        for label in ("Out", "Injured Reserve", "INJURY_STATUS_IR", "INJURY_STATUS_OUT",
+                      "10-Day IL", "60-Day IL", "Suspension", "Physically Unable to Perform",
+                      "Long Term Injured Reserve"):
+            self.assertTrue(is_out(label), label)
+        for label in ("Questionable", "Doubtful", "Day-To-Day", "Probable", "Active",
+                      "INJURY_STATUS_ACTIVE", "INJURY_STATUS_QUESTIONABLE", "", None):
+            self.assertFalse(is_out(label), label)
+
+    def test_an_empty_payload_is_unknown_not_healthy(self):
+        # The per-team endpoint answered {} on 2026-12-05. That must read as "no
+        # report", so the fetcher falls back to the league-wide one, and never as
+        # an empty list ("nobody is hurt").
+        self.assertIsNone(fetch_team_status.parse_espn_injuries({}))
+        self.assertIsNone(fetch_team_status.parse_espn_injuries(None))
+        self.assertEqual(fetch_team_status.parse_espn_injuries({"injuries": []}), [])
+
+    def test_patriots_streak_on_dec_4_is_w1(self):
+        results = fetch_team_status.parse_espn_results(
+            _fixture("espn_nfl_schedule_2026-12-05_ne.json"), "17", date(2026, 12, 4))
+        self.assertEqual(len(results), 11)
+        self.assertEqual(sum(r["result"] == "W" for r in results), 6)   # 6-5
+        last = results[0]
+        self.assertEqual((last["date"], last["result"], last["our_score"], last["their_score"],
+                          last["home"]), ("2026-11-29", "W", 35, 10, False))
+        self.assertEqual(last["opponent"], "Los Angeles Chargers")
+        # Lost three of the four before it.
+        self.assertEqual([r["result"] for r in results[1:5]].count("L"), 3)
+        streak = fetch_team_status.compute_streak(results)
+        self.assertEqual(streak["code"], "W1")
+        self.assertFalse(streak["is_streak"])
+        self.assertEqual(streak["previous"], "L2")
+        self.assertIn("NOT a winning streak", streak["note"])
+        self.assertEqual(fetch_team_status.last_n_summary(results), "L-W-L-L-W")
+
+    def test_results_never_include_the_run_day_or_later(self):
+        results = fetch_team_status.parse_espn_results(
+            _fixture("espn_nfl_schedule_2026-12-05_ne.json"), "17", date(2026, 11, 29))
+        self.assertEqual(results[0]["date"], "2026-11-15")
+        self.assertEqual(fetch_team_status.compute_streak(results)["code"], "L2")
+
+    def test_starting_qb_is_devito(self):
+        self.assertEqual(fetch_team_status.parse_nfl_starting_qb(
+            _fixture("espn_nfl_summary_2026-11-29_passing.json")), "Tommy DeVito")
+        status = dec4_patriots_status()
+        self.assertEqual(status["starter"]["name"], "Tommy DeVito")
+        self.assertEqual(status["starter"]["last_game"], "2026-11-29 at Los Angeles Chargers")
+        self.assertNotIn("now_out", status["starter"])
+
+    def test_starter_on_the_out_list_is_marked(self):
+        game = {"date": "2026-11-29", "home": False, "opponent": "Los Angeles Chargers"}
+        entry = fetch_team_status.starter_entry("QB", "Drake Maye", game, ["Drake Maye"])
+        self.assertTrue(entry["now_out"])
+
+    def test_compute_streak_shapes(self):
+        cs = fetch_team_status.compute_streak
+        self.assertIsNone(cs([]))
+        self.assertEqual(cs([{"result": "W"}, {"result": "W"}, {"result": "L"}])["code"], "W2")
+        self.assertTrue(cs([{"result": "W"}, {"result": "W"}])["is_streak"])
+        # An OT loss ends a winning streak and extends a losing one.
+        self.assertEqual(cs([{"result": "OTL"}, {"result": "L"}, {"result": "W"}])["code"], "L2")
+        three = cs([{"result": "L"}] * 3)
+        self.assertIn("three-game losing streak", three["note"])
+
+    def test_bruins_results_and_goalie(self):
+        sched = _fixture("nhl_club_schedule_bos_2026-12-05.json")
+        results = fetch_team_status.parse_nhl_results(sched, date(2026, 12, 5))
+        self.assertTrue(all(r["date"] >= "2026-10-01" for r in results))   # no preseason
+        self.assertEqual(results[0]["date"], "2026-12-01")
+        self.assertEqual(results[0]["result"], "L")
+        self.assertEqual(results[0]["opponent"], "Colorado Avalanche")
+        self.assertIn("OTL", {r["result"] for r in results})
+        box = _fixture("nhl_boxscore_2026-12-01_goalies.json")
+        self.assertEqual(fetch_team_status.parse_nhl_starting_goalie(box), "J. Swayman")
+        self.assertEqual(fetch_team_status.parse_nhl_starting_goalie(
+            box, {8480280: "Jeremy Swayman"}), "Jeremy Swayman")
+
+
+class TestTeamStatusReachesTheWriter(unittest.TestCase):
+    def test_block_carries_out_list_starter_and_streak(self):
+        blk = dec4_status_block()["patriots"]
+        self.assertIn("Drake Maye", [p["name"] for p in blk["out"]])
+        self.assertEqual(blk["starter"]["name"], "Tommy DeVito")
+        self.assertEqual(blk["streak"], "W1")
+        self.assertEqual(blk["previous_streak"], "L2")
+        self.assertTrue(blk["last_game"].startswith("2026-11-29 W 35-10 at Los Angeles Chargers"))
+
+    def test_offseason_team_is_left_out(self):
+        status = {"teams": {"redsox": {"injuries": [{"name": "Roman Anthony", "out": True}],
+                                       "streak": {"code": "L3", "note": ""}}}}
+        self.assertEqual(generate_rant.team_status_for_prompt(
+            status, {"redsox": {"status": "offseason"}}), {})
+
+    def test_unknown_phase_with_no_games_is_left_out(self):
+        status = {"teams": {"redsox": {"injuries": [{"name": "Roman Anthony", "out": True}]}}}
+        self.assertEqual(generate_rant.team_status_for_prompt(status, {}), {})
+
+    def test_unfetched_report_has_no_out_key(self):
+        status = {"teams": {"patriots": fetch_team_status.build_team_status(
+            "patriots", None, [{"result": "W", "date": "2026-11-29"}])}}
+        blk = generate_rant.team_status_for_prompt(status)["patriots"]
+        self.assertNotIn("out", blk)
+        self.assertEqual(blk["streak"], "W1")
+
+    def test_prompt_states_out_list_and_streak(self):
+        msg = generate_rant.build_user_message(
+            {"days": []}, {"games": []}, {}, {}, today_iso="2026-12-04",
+            team_status=dec4_status_block())
+        self.assertIn("TEAM_STATUS", msg)
+        self.assertIn("WILL NOT PLAY", msg)
+        self.assertIn('"Drake Maye"', msg)
+        self.assertIn('"streak": "W1"', msg)
+        self.assertIn("is NOT a streak", msg)
+        self.assertNotIn("TEAM_STATUS", generate_rant.build_user_message(
+            {"days": []}, {"games": []}, {}, {}, today_iso="2026-12-04"))
+
+    def test_emotional_context_streak_comes_from_the_season(self):
+        # A 7-day window can say W3 for a team whose season says otherwise; the
+        # two blocks must never disagree.
+        ec = {"patriots": {"streak": "W3", "emotional_register": "euphoric, momentum (W3)"}}
+        generate_rant.apply_team_status_streaks(ec, {"patriots": {"streak": "W1"}})
+        self.assertEqual(ec["patriots"]["streak"], "W1")
+        self.assertEqual(ec["patriots"]["emotional_register"], "euphoric")
+        ec = {"bruins": {"streak": "L1", "emotional_register": "frustrated"}}
+        generate_rant.apply_team_status_streaks(ec, {"bruins": {"streak": "L4"}})
+        self.assertEqual(ec["bruins"]["emotional_register"], "frustrated, despair (L4)")
+
+    def test_persona_has_the_rule(self):
+        persona = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("Injuries, Starters And Streaks Are Data:", persona)
+        self.assertIn("W1 or L1 is one game, NOT a streak", persona)
+
+
+class TestDec4PatriotsErrorsAreCaught(unittest.TestCase):
+    def setUp(self):
+        self.brew = _fixture("dan_output_2026-12-04.json")
+        self.status = dec4_status_block()
+
+    def test_maye_ready_to_step_up_is_flagged(self):
+        flags = safety_judge.detect_out_player_playing(self.brew, self.status)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("Drake Maye is ready to step up", flags[0])
+        self.assertIn("Out", flags[0])
+
+    def test_winning_streak_is_flagged(self):
+        flags = safety_judge.detect_streak_contradiction(self.brew, self.status)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("keep this winning streak alive", flags[0])
+        self.assertIn("W1", flags[0])
+
+    def test_a_corrected_brew_passes(self):
+        fixed = dict(self.brew)
+        fixed["morning_brew"] = [
+            self.brew["morning_brew"][0],
+            "The Patriots have a massive divisional matchup coming up Sunday against the "
+            "Buffalo Bills. We are coming off a much-needed win at the Chargers, and Tommy "
+            "DeVito is ready to step up again with Drake Maye out with a fractured fibula. "
+            "Maye threw four touchdowns against the Raiders back in October, and I want him "
+            "healthy for the stretch run.",
+            self.brew["morning_brew"][2],
+        ]
+        self.assertEqual(safety_judge.detect_out_player_playing(fixed, self.status), [])
+        self.assertEqual(safety_judge.detect_streak_contradiction(fixed, self.status), [])
+
+    def _brew(self, *paragraphs):
+        return {"headline": "", "morning_brew": list(paragraphs), "news_digest": []}
+
+    def test_out_player_cues_and_vetoes(self):
+        detect = safety_judge.detect_out_player_playing
+        for text in ("Drake Maye gets the start against Buffalo on Sunday.",
+                     "Maye under center at Gillette is all I need this weekend.",
+                     "The Patriots need Maye to lead the offense against the Bills."):
+            self.assertEqual(len(detect(self._brew(text), self.status)), 1, text)
+        for text in ("Drake Maye is out, so it is DeVito's show again on Sunday.",
+                     "Until Maye gets healthy, DeVito will lead the offense.",
+                     "The Pats have to step up without Maye on Sunday.",
+                     "Maye's fibula is the story of the week."):
+            self.assertEqual(detect(self._brew(text), self.status), [], text)
+
+    def test_no_report_means_no_check(self):
+        status = {"patriots": {"streak": "W1"}}   # injury report never came back
+        self.assertEqual(safety_judge.detect_out_player_playing(
+            self._brew("Drake Maye is ready to step up."), status), [])
+
+    def test_streak_counts_kinds_and_snaps(self):
+        detect = safety_judge.detect_streak_contradiction
+        w3 = {"patriots": {"streak": "W3", "previous_streak": "L2"}}
+        w1 = self.status
+        self.assertEqual(detect(self._brew("The Pats have won three straight."), w3), [])
+        self.assertEqual(detect(self._brew("The Patriots are on a winning streak."), w3), [])
+        self.assertEqual(len(detect(self._brew("The Pats have won four straight."), w3)), 1)
+        self.assertEqual(len(detect(self._brew("The Patriots are on a losing streak."), w3)), 1)
+        self.assertEqual(len(detect(self._brew("Back-to-back wins for the Pats."), w1)), 1)
+        # The run before the current one: L2, so a two-game skid was snapped.
+        self.assertEqual(detect(self._brew("The Pats snapped a two-game skid at the Chargers."), w1), [])
+        self.assertEqual(len(detect(self._brew("The Pats snapped a three-game skid at the Chargers."), w1)), 1)
+
+    def test_streaks_that_are_not_team_claims(self):
+        detect = safety_judge.detect_streak_contradiction
+        for text in ("The Patriots need to start a winning streak against Buffalo.",
+                     "The Bills' winning streak is the scariest thing in the AFC, and the Pats get them Sunday.",
+                     "Stevenson's touchdown streak for the Pats is the fun part.",
+                     "The Patriots got a win. It is not a winning streak yet."):
+            self.assertEqual(detect(self._brew(text), self.status), [], text)
+        # A team with no computed streak is never judged.
+        self.assertEqual(detect(self._brew("The Celtics are on a winning streak."), self.status), [])
+
+    def test_out_player_false_positives_from_the_archive(self):
+        # Shapes the sweep over the published posts turned up.
+        detect = safety_judge.detect_out_player_playing
+        status = {"patriots": {"out": [{"name": "A.J. Brown"}, {"name": "Carlton Davis III"}]},
+                  "bruins": {"out": [{"name": "David Pastrnak"}]}}
+        for text in (
+            # Somebody else with the same surname (2026-11-10).
+            "It's the first time Jaylen Brown is gonna suit up against the boys in green since the move.",
+            # The cue belongs to another player in another clause (2026-11-03).
+            "Jeremy Swayman was a brick wall between the pipes, and seeing David Pastrnak pull off that move was pure class.",
+            # Losing the player IS the acknowledgment (2026-10-10).
+            "Losing Carlton Davis is a brutal blow, but Rhamondre Stevenson is expected to suit up.",
+        ):
+            self.assertEqual(detect(self._brew(text), status), [], text)
+        self.assertEqual(len(detect(self._brew("A.J. Brown will play Sunday against Buffalo."), status)), 1)
+
+    def test_streak_false_positives_from_the_archive(self):
+        detect = safety_judge.detect_streak_contradiction
+        bruins_l1 = {"bruins": {"streak": "L1", "previous_streak": "W5"}}
+        celtics_w1 = {"celtics": {"streak": "W1", "previous_streak": "L4"}}
+        celtics_l4 = {"celtics": {"streak": "L4", "previous_streak": "W2"}}
+        cases = [
+            # Passive snaps are about the run before the current one (2026-10-21, 11-13).
+            ("Over on the ice, the Bruins saw their five-game winning streak snapped in Dallas.", bruins_l1),
+            ("Bruins get steamrolled by Montreal as winning streak hits a dead end", bruins_l1),
+            # Another team's streak (2026-11-18, 12-03).
+            ("The Bruins got blanked at home while the Kings snap a four-game skid.", bruins_l1),
+            ("Getting swept up in a five-game Colorado win streak is one thing for the Bruins.", bruins_l1),
+            ("A desperate team with a losing streak is always a trap, so let's hope the B's don't get lazy.", bruins_l1),
+            # "to snap" reads as the current run or the one just ended (2026-11-24, 11-25).
+            ("Celtics look to snap four game skid tonight against Washington", celtics_l4),
+            ("For the Celtics, when you are trying to kill a four-game skid, you just take the W.", celtics_w1),
+        ]
+        for text, status in cases:
+            self.assertEqual(detect(self._brew(text), status), [], text)
+        self.assertEqual(len(detect(self._brew(
+            "Bruins saw their three-game winning streak snapped."), bruins_l1)), 1)
+
+    def test_eval_harness_never_reads_the_real_team_status(self):
+        from eval_voice import fixture_team_status
+        self.assertEqual(fixture_team_status({"rolling_7day": {}}), {})
+        fx = json.loads((REPO / "evals" / "fixtures" / "injury_streak_patriots_dec4.json").read_text())
+        blk = generate_rant.team_status_for_prompt(
+            fixture_team_status(fx), fx["season_memory"]["current_season"])
+        self.assertEqual(blk["patriots"]["streak"], "W1")
+        self.assertEqual(blk["patriots"]["starter"]["name"], "Tommy DeVito")
+        self.assertIn("Drake Maye", [p["name"] for p in blk["patriots"]["out"]])
+
+    def test_rules_are_wired_end_to_end(self):
+        self.assertEqual(safety_judge.RULE_TITLES[22], "Injured player described as playing")
+        self.assertEqual(safety_judge.RULE_TITLES[23], "Streak claim contradicts the record")
+        self.assertIn("\n22. Injured player described as playing", safety_judge.JUDGE_PROMPT)
+        self.assertIn("\n23. Streak claim contradicts the record", safety_judge.JUDGE_PROMPT)
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(22, f) for f in detect_out_player_playing(", judge_src)
+        self.assertIn("make_flag(23, f) for f in detect_streak_contradiction(", judge_src)
+        self.assertIn("or out_player_flags or streak_flags):", judge_src)   # MEDIUM floor
+        self.assertIn('"team_status": None', judge_src)
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        self.assertIn('"out_player_check"', publish_src)
+        self.assertIn('"streak_check"', publish_src)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("out_player_check === 'fail') status[22]", html)
+        self.assertIn("streak_check === 'fail') status[23]", html)
+        brew_wf = (REPO / ".github" / "workflows" / "morning_brew.yml").read_text()
+        self.assertLess(brew_wf.index("python3 scripts/fetch_team_status.py"),
+                        brew_wf.index("python3 scripts/generate_rant.py"))
+        self.assertEqual(safety_judge.flag_rule("streak: x"), 23)
+        self.assertEqual(safety_judge.flag_rule("out-player: x"), 22)
 
 
 if __name__ == "__main__":

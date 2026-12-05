@@ -1,0 +1,440 @@
+{
+ "_fixture_notes": "Trimmed https://api-web.nhle.com/v1/club-schedule-season/BOS/now fetched 2026-12-05: one preseason game (gameType 1, must be ignored), the regular-season OT/SO games, the last eight completed games through 2026-12-01 (L vs COL), and two future games.",
+ "games": [
+  {
+   "id": 2026010013,
+   "gameType": 1,
+   "gameDate": "2026-09-20",
+   "gameState": "FINAL",
+   "gameOutcome": {
+    "lastPeriodType": "SO"
+   },
+   "periodDescriptor": {
+    "number": 5,
+    "periodType": "SO",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "WSH",
+    "placeName": {
+     "default": "Washington"
+    },
+    "commonName": {
+     "default": "Capitals"
+    },
+    "score": 2
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 3
+   }
+  },
+  {
+   "id": 2026020019,
+   "gameType": 2,
+   "gameDate": "2026-10-02",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "OT"
+   },
+   "periodDescriptor": {
+    "number": 4,
+    "periodType": "OT",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 4
+   },
+   "homeTeam": {
+    "abbrev": "WPG",
+    "placeName": {
+     "default": "Winnipeg"
+    },
+    "commonName": {
+     "default": "Jets"
+    },
+    "score": 3
+   }
+  },
+  {
+   "id": 2026020147,
+   "gameType": 2,
+   "gameDate": "2026-10-20",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "OT"
+   },
+   "periodDescriptor": {
+    "number": 4,
+    "periodType": "OT",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 2
+   },
+   "homeTeam": {
+    "abbrev": "DAL",
+    "placeName": {
+     "default": "Dallas"
+    },
+    "commonName": {
+     "default": "Stars"
+    },
+    "score": 3
+   }
+  },
+  {
+   "id": 2026020313,
+   "gameType": 2,
+   "gameDate": "2026-11-14",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "REG"
+   },
+   "periodDescriptor": {
+    "number": 3,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "MIN",
+    "placeName": {
+     "default": "Minnesota"
+    },
+    "commonName": {
+     "default": "Wild"
+    },
+    "score": 6
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 2
+   }
+  },
+  {
+   "id": 2026020333,
+   "gameType": 2,
+   "gameDate": "2026-11-17",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "REG"
+   },
+   "periodDescriptor": {
+    "number": 3,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "LAK",
+    "placeName": {
+     "default": "Los Angeles"
+    },
+    "commonName": {
+     "default": "Kings"
+    },
+    "score": 3
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 0
+   }
+  },
+  {
+   "id": 2026020344,
+   "gameType": 2,
+   "gameDate": "2026-11-18",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "REG"
+   },
+   "periodDescriptor": {
+    "number": 3,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 4
+   },
+   "homeTeam": {
+    "abbrev": "DET",
+    "placeName": {
+     "default": "Detroit"
+    },
+    "commonName": {
+     "default": "Red Wings"
+    },
+    "score": 1
+   }
+  },
+  {
+   "id": 2026020363,
+   "gameType": 2,
+   "gameDate": "2026-11-21",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "REG"
+   },
+   "periodDescriptor": {
+    "number": 3,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "WSH",
+    "placeName": {
+     "default": "Washington"
+    },
+    "commonName": {
+     "default": "Capitals"
+    },
+    "score": 5
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 7
+   }
+  },
+  {
+   "id": 2026020386,
+   "gameType": 2,
+   "gameDate": "2026-11-25",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "REG"
+   },
+   "periodDescriptor": {
+    "number": 3,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "WPG",
+    "placeName": {
+     "default": "Winnipeg"
+    },
+    "commonName": {
+     "default": "Jets"
+    },
+    "score": 4
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 2
+   }
+  },
+  {
+   "id": 2026020400,
+   "gameType": 2,
+   "gameDate": "2026-11-27",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "REG"
+   },
+   "periodDescriptor": {
+    "number": 3,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "TOR",
+    "placeName": {
+     "default": "Toronto"
+    },
+    "commonName": {
+     "default": "Maple Leafs"
+    },
+    "score": 3
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 1
+   }
+  },
+  {
+   "id": 2026020429,
+   "gameType": 2,
+   "gameDate": "2026-11-29",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "OT"
+   },
+   "periodDescriptor": {
+    "number": 4,
+    "periodType": "OT",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "VAN",
+    "placeName": {
+     "default": "Vancouver"
+    },
+    "commonName": {
+     "default": "Canucks"
+    },
+    "score": 3
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 4
+   }
+  },
+  {
+   "id": 2026020440,
+   "gameType": 2,
+   "gameDate": "2026-12-01",
+   "gameState": "OFF",
+   "gameOutcome": {
+    "lastPeriodType": "REG"
+   },
+   "periodDescriptor": {
+    "number": 3,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "COL",
+    "placeName": {
+     "default": "Colorado"
+    },
+    "commonName": {
+     "default": "Avalanche"
+    },
+    "score": 6
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    },
+    "score": 3
+   }
+  },
+  {
+   "id": 2026020464,
+   "gameType": 2,
+   "gameDate": "2026-12-05",
+   "gameState": "FUT",
+   "gameOutcome": null,
+   "periodDescriptor": {
+    "number": 1,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "DET",
+    "placeName": {
+     "default": "Detroit"
+    },
+    "commonName": {
+     "default": "Red Wings"
+    }
+   },
+   "homeTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    }
+   }
+  },
+  {
+   "id": 2026020488,
+   "gameType": 2,
+   "gameDate": "2026-12-08",
+   "gameState": "FUT",
+   "gameOutcome": null,
+   "periodDescriptor": {
+    "number": 1,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "awayTeam": {
+    "abbrev": "BOS",
+    "placeName": {
+     "default": "Boston"
+    },
+    "commonName": {
+     "default": "Bruins"
+    }
+   },
+   "homeTeam": {
+    "abbrev": "FLA",
+    "placeName": {
+     "default": "Florida",
+     "fr": "Floride"
+    },
+    "commonName": {
+     "default": "Panthers"
+    }
+   }
+  }
+ ]
+}

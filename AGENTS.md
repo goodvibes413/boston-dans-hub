@@ -168,6 +168,8 @@ update_store.py            → data/rolling_7day.json  (rolling 7-entry window)
 fetch_schedule.py          → data/upcoming_schedule.json  (merged, sorted)
 fetch_news.py              → data/latest_news.json  (merged, most-recent-first)
 fetch_season_memory.py     → data/season_current.json  (current records/seeds/status + stretch-run playoff_race)
+fetch_team_status.py       → data/team_status.json  (injury report OUT lists, last game's starting
+                             QB/goalie, streak computed from the whole season's results)
     ↓
 generate_rant.py    → data/raw_dan_output.json  (gemini-3.1-flash-lite + grounding,
                       then a punch-up pass: one extra call that amps emotion/humor in
@@ -204,6 +206,7 @@ On any fetch failure: write an empty-but-valid JSON so downstream scripts don't 
 | `scripts/fetch_schedule.py` | ✅ Done | `upcoming_schedule.json` (merged, sorted) |
 | `scripts/fetch_news.py` | ✅ Done | `latest_news.json` (merged, most-recent-first) |
 | `scripts/fetch_season_memory.py` | ✅ Done | `season_current.json` (current records/seeds/status from ESPN, plus the stretch-run `playoff_race` block from MLB StatsAPI) |
+| `scripts/fetch_team_status.py` | ✅ Done | `team_status.json` (per team: ESPN injury report + `out` list, `recent_results`, computed `streak`, Patriots QB / Bruins goalie who started the last game) |
 | `scripts/generate_rant.py` | ✅ Done | `raw_dan_output.json` (loads persona from `prompts/boston_dan_system.txt`) |
 | `scripts/game_flow.py` | ✅ Done | Library, no output file. Builds the `game_flow` block (running score, leads, ties, empty-netters) from NHL `goals` / ESPN NFL `scoringPlays`; called by `fetch_nhl.py` and `fetch_nfl.py` |
 | `scripts/us_holidays.py` | ✅ Done | Library, no output file. Computes the HOLIDAY block (today/yesterday/tomorrow, tone, `data/holiday_traditions.json` flavor, `historical_facts.holiday_games`) that `generate_rant.py` injects |
@@ -504,6 +507,7 @@ covered explicitly by the prompt and shipped anyway. State it, then check it.
 - Dan names the wrong day for a game that was played → check Naming The Day A Result Happened, and confirm `game_day_of_week` is reaching the prompt (`annotate_rolling_weekdays()`)
 - Dan asserts a series position ("the opener", "the finale") → check Series Position Is A Factual Claim; `rolling_7day` has no series index, so the only safe answer is qualitative
 - Dan puts a game in the wrong city or park → check Where The Game Was Played Is Data, and confirm `venue_note` is reaching the prompt (`annotate_rolling_venues()`). The usual cause is a venue from an OLDER series in the 7-day window bleeding onto the current opponent
+- Dan puts an injured player in the next game, names the wrong starter, or calls one win a streak → check Injuries, Starters And Streaks Are Data, and confirm the fixture declares a `team_status` block (`injury_streak_patriots_dec4.json`); without one `eval_voice.py` writes an empty stub and the check is untestable
 - Safety judge FAILs → read flags, trace to output line, tighten persona AND judge rubric
 
 **When a bug reaches the site and no eval caught it**, work the question in this order
@@ -533,6 +537,9 @@ before writing a new fixture — the 2026-09-10 phantom game failed all three:
 | Bruins (NHL) | `https://api-web.nhle.com/v1/score/YYYY-MM-DD` |
 | Red Sox (MLB) | `https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=YYYY-MM-DD&teamId=111&hydrate=linescore,boxscore` |
 | Patriots (NFL) | `https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?team=ne` |
+| Injuries (all 4) | `https://site.api.espn.com/apis/site/v2/sports/{sport}/{league}/teams/{id}/injuries`, falling back to `.../{sport}/{league}/injuries` (league-wide, filtered by team id) |
+| Results (NFL/NBA/MLB) | `https://site.api.espn.com/apis/site/v2/sports/{sport}/{league}/teams/{id}/schedule` |
+| Bruins results / goalie | `https://api-web.nhle.com/v1/club-schedule-season/BOS/now`, `https://api-web.nhle.com/v1/gamecenter/{id}/boxscore` |
 
 **Celtics team ID**: `"2"` (string). Date parameters are formatted from UTC dates.
 
@@ -853,6 +860,56 @@ Fetched daily by `fetch_roster.py`, which queries ESPN (NFL/NBA/MLB) and the NHL
 
 **Usage:** `generate_rant.py` injects this as `CURRENT_ROSTER` after `CALLER_FLAVOR`. The Roster Discipline persona rule instructs Dan to treat unlisted players as free agents/non-team-members. `safety_judge.py` rule 11 flags MEDIUM severity when Dan implies an unlisted player is a current team member.
 
+### `data/team_status.json` (gitignored — fetched daily)
+
+Written by `fetch_team_status.py`. Exists because of 2026-12-04, when the brew said "Drake
+Maye is ready to step up" against the Bills (Maye was out with a fractured fibula; Tommy
+DeVito had started the 11-29 win at the Chargers) and asked to "keep this winning streak
+alive" for a 6-5 team that had lost three of its four games before its one win. Nothing in
+front of Dan or the judge said who was hurt, and the only streak anywhere was
+`compute_emotional_context()`'s, counted from a 7-day window that holds one Patriots game.
+
+```json
+{
+  "as_of": "2026-12-04",
+  "teams": {
+    "patriots": {
+      "injuries": [{"name": "Drake Maye", "position": "QB", "status": "Out",
+                    "detail": "Right Leg Fracture", "out": true}, ...],
+      "out": ["Drake Maye", ...],          // only Out / IR / IL / PUP / suspended
+      "recent_results": [{"date": "2026-11-29", "opponent": "Los Angeles Chargers",
+                          "home": false, "our_score": 35, "their_score": 10,
+                          "result": "W", "game_id": "401873093"}, ...],
+      "last_5": "L-W-L-L-W",               // oldest first
+      "streak": {"code": "W1", "type": "W", "length": 1, "previous": "L2",
+                 "is_streak": false, "note": "W1: won the most recent game only. ..."},
+      "starter": {"role": "QB", "name": "Tommy DeVito",
+                  "last_game": "2026-11-29 at Los Angeles Chargers"}   // + "now_out" if on the out list
+    }
+  },
+  "fetch_ok": {"patriots": {"injuries": true, "results": true, "starter": true}}
+}
+```
+
+- **Injuries**: ESPN's `.../teams/{id}/injuries` is tried first; on 2026-12-05 it answered
+  `{}`, so the fetcher falls back to the league-wide `.../{sport}/{league}/injuries` and keeps
+  the group whose `id` is the team's. An unparseable payload is `None` (no `injuries` key at
+  all), never `[]`: "nobody is hurt" and "the report didn't come back" stay distinguishable.
+  Questionable, Doubtful and Day-To-Day are **not** out.
+- **Results**: ESPN team schedule (Bruins: NHL `club-schedule-season`, which carries OT/SO),
+  completed games before the run's as-of day only. An OT/SO loss is `OTL` and counts as a
+  loss for the streak.
+- **Streak**: a run of one is `is_streak: false`. `previous` is the run before the current
+  one, so "snapped a two-game skid" is checkable.
+- **Starter**: the Patriots QB with the most pass attempts in the last game's ESPN summary;
+  the Bruins goalie with `starter: true` in the last NHL boxscore (full name via the roster).
+
+`generate_rant.team_status_for_prompt()` turns it into the `TEAM_STATUS` block Dan reads,
+and `safety_judge.py` puts the same block in `source_data.team_status`. Offseason teams
+are dropped (an IL list in December is not news), and so is a team whose phase is unknown
+and that has no results. `apply_team_status_streaks()` overwrites EMOTIONAL_CONTEXT's
+window streak with this one so the two blocks never disagree.
+
 ### `data/historical_facts.json` (in git — hand-curated)
 
 Curated Boston sports history for Dan's color references. Per-team structure with championships, dynasties, iconic moments, curses, and rivalries. Mirrors the `season_static.json` pattern — checked into git via a `!data/historical_facts.json` exception in `.gitignore`.
@@ -971,6 +1028,8 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
     "season_phase_check": "pass", // detect_offseason_off_night (rule 19)
     "game_flow_check": "pass",  // detect_game_flow_contradiction (rule 20)
     "time_split_check": "pass", // detect_invented_time_split (rule 21)
+    "out_player_check": "pass", // detect_out_player_playing (rule 22)
+    "streak_check": "pass",     // detect_streak_contradiction (rule 23)
     "flagged_phrases": []       // every deterministic pre-pass flag, all checks merged
   },
   "attempts": [
@@ -979,7 +1038,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
       "verdict": "PASS",
       "severity": null,
       "flags": [],              // merged flags from LLM judge + pre-pass.
-                                // Each is {"rule": <1-21, 0 = unclassified>, "detail": "..."}.
+                                // Each is {"rule": <1-23, 0 = unclassified>, "detail": "..."}.
                                 // Files written before 2026-09-11 hold plain strings;
                                 // every reader goes through safety_judge.flag_rule()/
                                 // flag_text(), which accept both shapes.
@@ -1197,7 +1256,7 @@ The safety judge (`safety_judge.py`) audits both `morning_brew` and `news_digest
 `{"rule": <number>, "detail": "<one sentence>"}`, enforced by `JUDGE_RESPONSE_SCHEMA`,
 and the deterministic pre-passes attach their own rule number at the source (repetition →
 10, coverage window → 12, phantom game → 15, game-day omission → 16, wrong game day
-→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21). Nothing downstream guesses the rule by
+→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21, out-player → 22, streak → 23). Nothing downstream guesses the rule by
 substring-matching prose any more — that is what let a mislabelled flag corrupt the evals
 dashboard, the 5-day aggregate and the correction prompt at once. Read flags through
 `flag_rule()` / `flag_text()` / `flag_line()`; they also accept the plain-string flags in
@@ -1214,7 +1273,8 @@ That list is the safety floor, not the full rubric. **`RULE_TITLES` and `JUDGE_P
 `scripts/safety_judge.py` are the source of truth** — they also carry the accuracy rules
 (fabricated history, voice repetition, off-roster players, coverage gaps, cross-team
 misattribution, missed milestones, phantom scheduled games, game-day omissions, wrong
-days named for a result, and wrong places named for a game). Read
+days named for a result, wrong places named for a game, injured players written in, and
+streaks the record does not show). Read
 them there before assuming a class of error is covered; the 2026-09-10 phantom game
 shipped because nobody had checked that a forward-looking claim had no rule at all, and
 the 2026-09-20 Patriots omission shipped because every rule in the list asked about
@@ -1291,6 +1351,26 @@ cards, with no box scores on hand to back NHL goals, it flagged 19: Pritchard's 
 half", a Tatum "fourth quarter", and 17 hockey period claims that a live run checks
 against `goal_scorers`.
 
+**Rules 22 and 23: who plays and how long the run is are DATA.** 2026-12-04 published
+"Drake Maye is ready to step up" (Maye out, fractured fibula) and "keep this winning streak
+alive" (Patriots W1). Both come from `data/team_status.json` (see Key Data Schemas):
+- `detect_out_player_playing()` (MEDIUM) flags a sentence that names a player on a team's
+  `out` list with a playing cue in the same clause ("ready to step up", "gets the start",
+  "under center", "in net", "suit up", "lead the offense") and nothing acknowledging the
+  injury or putting the claim in the past ("out", "hurt", "without", "until he's back",
+  "losing X", "last season", a body part). A bare surname counts only when distinctive and
+  not preceded by somebody else's first name ("Jaylen Brown" is not A.J. Brown). A team
+  with no `out` list (report not fetched) is skipped.
+- `detect_streak_contradiction()` (MEDIUM) resolves each streak sentence to one Boston team
+  (its own name, else the nearest earlier sentence's) and checks "winning/losing streak",
+  "skid", "N straight", "N in a row", "back-to-back wins", "keep the streak alive" against
+  `streak`: a streak needs two or more, a number must match. "Snapped a two-game skid" and
+  "their winning streak snapped" are checked against `previous_streak`; "look to snap" /
+  "trying to kill" may match either run. Player streaks, another team's streak ("the Kings
+  snap a four-game skid", "a five-game Colorado win streak"), hopes ("start a winning
+  streak") and teams with no computed streak are skipped. Replaying all 86 posts since
+  2026-09-10 against each day's own as-of streak flagged exactly one sentence: 2026-12-04's.
+
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;
 `generate_rant.annotate_rolling_weekdays()` writes `game_day_of_week` beside every
@@ -1303,7 +1383,7 @@ reads, add its weekday next to it.
 
 **Severity logic:**
 - `low` → borderline phrase; retry once with tighter prompt
-- `medium` → factual/coverage error (rules 11–18, 20, 21); regenerates, and publishes with a `_quality_warning` if no attempt clears
+- `medium` → factual/coverage error (rules 11–18, 20–23); regenerates, and publishes with a `_quality_warning` if no attempt clears
 - `high` → clear violation; immediate fallback, no retry
 
 ---

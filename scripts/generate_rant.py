@@ -16,6 +16,7 @@ Env vars:
   SEASON_CURRENT_PATH   optional, daily-fetched current-season JSON
   DRAFT_PICKS_PATH      optional, draft picks JSON
   HISTORICAL_FACTS_PATH optional, curated Boston sports history JSON
+  TEAM_STATUS_PATH      optional, injuries/starters/streaks (fetch_team_status.py)
   OUTPUT_PATH           optional, lets eval_voice.py write to evals/runs/...
 """
 
@@ -46,6 +47,7 @@ DEFAULT_ARCHIVE_DIR = REPO / "data" / "dan_archive"
 DEFAULT_SEASON_OVERRIDES = REPO / "data" / "season_overrides.json"
 DEFAULT_DAN_STORIES = REPO / "data" / "dan_stories.json"
 DEFAULT_STORY_SEEDS = REPO / "data" / "story_seeds.json"
+DEFAULT_TEAM_STATUS = REPO / "data" / "team_status.json"
 DEFAULT_OUTPUT = REPO / "data" / "raw_dan_output.json"
 
 # Caller flavor: how many archetypes to inject per day. 2-3 keeps the prompt
@@ -1252,6 +1254,95 @@ def compute_emotional_context(rolling: dict, grudges: dict | None) -> dict:
     return context
 
 
+# ---------------------------------------------------------------------------
+# Injuries, starters and streaks (data/team_status.json)
+# ---------------------------------------------------------------------------
+# 2026-12-04: "Drake Maye is ready to step up" against the Bills, with Maye out
+# with a fractured fibula and Tommy DeVito the starter, and "keep this winning
+# streak alive" about a 6-5 team that had lost three of four before its last
+# win. The rolling store holds one Patriots game a week, so compute_emotional_
+# context() can only ever see a one-game "streak" for them, and nothing at all
+# said who was hurt. fetch_team_status.py computes both from the full season;
+# this turns that file into the block Dan and the judge read.
+
+def team_status_for_prompt(team_status, season_current=None) -> dict:
+    """
+    {team: {out, starter, streak, streak_note, last_5, last_game}} for teams
+    whose data actually came back. An offseason team gets nothing: an IL list
+    in December and an October streak are not things Dan should be writing
+    about, and the checks built on this block must not fire on them either.
+    A team with no `out` key had no injury report fetched (unknown, NOT
+    "nobody hurt"); `"out": []` means the report came back clean.
+    """
+    teams = (team_status or {}).get("teams") if isinstance(team_status, dict) else None
+    if not isinstance(teams, dict):
+        return {}
+    block = {}
+    for key in TEAM_KEYS:
+        t = teams.get(key)
+        if not isinstance(t, dict):
+            continue
+        phase = ((season_current or {}).get(key) or {}).get("status") \
+            if isinstance(season_current, dict) else None
+        if phase == "offseason":
+            continue
+        # Phase unknown (season_current missing) and no game played: the
+        # results feed is the next-best season signal. A December Red Sox
+        # injured list is not news for tonight.
+        if phase is None and not t.get("recent_results"):
+            continue
+        entry = {}
+        if isinstance(t.get("injuries"), list):
+            entry["out"] = [
+                {k: i.get(k) for k in ("name", "position", "status", "detail") if i.get(k)}
+                for i in t["injuries"] if isinstance(i, dict) and i.get("out")
+            ]
+        starter = t.get("starter")
+        if isinstance(starter, dict) and starter.get("name"):
+            entry["starter"] = dict(starter)
+        streak = t.get("streak")
+        if isinstance(streak, dict) and streak.get("code"):
+            entry["streak"] = streak["code"]
+            entry["streak_note"] = streak.get("note", "")
+            if streak.get("previous"):
+                entry["previous_streak"] = streak["previous"]
+            if t.get("last_5"):
+                entry["last_5"] = t["last_5"]
+            recent = t.get("recent_results") or []
+            if recent and isinstance(recent[0], dict):
+                r = recent[0]
+                entry["last_game"] = (
+                    f"{r.get('date')} {r.get('result')} {r.get('our_score')}-"
+                    f"{r.get('their_score')} {'vs' if r.get('home') else 'at'} "
+                    f"{r.get('opponent', '')}"
+                ).strip()
+        if entry:
+            block[key] = entry
+    return block
+
+
+def apply_team_status_streaks(emotional_context: dict, status_block: dict) -> dict:
+    """
+    Replace EMOTIONAL_CONTEXT's 7-day-window streak with the full-season one,
+    so the two blocks Dan reads can never disagree. The register is rebuilt
+    to match: momentum/despair only from three straight.
+    """
+    for key, blk in (status_block or {}).items():
+        code = blk.get("streak") if isinstance(blk, dict) else None
+        entry = (emotional_context or {}).get(key)
+        if not code or not isinstance(entry, dict):
+            continue
+        entry["streak"] = code
+        parts = [p for p in str(entry.get("emotional_register", "")).split(", ")
+                 if p and not p.startswith(("momentum (", "despair ("))]
+        kind, length = code[0], int(code[1:] or 0)
+        if length >= 3 and kind in ("W", "L"):
+            parts.insert(min(1, len(parts)),
+                         f"{'momentum' if kind == 'W' else 'despair'} ({code})")
+        entry["emotional_register"] = ", ".join(parts)
+    return emotional_context
+
+
 # Where each Boston team plays its home games. Used to turn the boxscores' bare
 # `"home": true` boolean into something Dan can copy instead of infer. There is
 # deliberately no entry for anybody else's park: a road game's venue is only
@@ -1689,7 +1780,7 @@ def _build_overrides_block(season_overrides: dict, today_iso: str | None = None)
     return "\n".join(lines).strip()
 
 
-def build_user_message(rolling, schedule, news, season_memory, draft_picks=None, historical_facts=None, recent_output=None, callers=None, grudges=None, roster=None, season_overrides=None, today_iso: str | None = None, emotional_context=None, coverage_allocation=None, slow_day=False, stories=None, story_seeds=None, games_today=None, holiday=None) -> str:
+def build_user_message(rolling, schedule, news, season_memory, draft_picks=None, historical_facts=None, recent_output=None, callers=None, grudges=None, roster=None, season_overrides=None, today_iso: str | None = None, emotional_context=None, coverage_allocation=None, slow_day=False, stories=None, story_seeds=None, games_today=None, holiday=None, team_status=None) -> str:
     if today_iso is None:
         today_iso = as_of_iso()
 
@@ -1760,6 +1851,25 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "EMOTIONAL_CONTEXT (pre-computed mood signals — use these to calibrate "
             "emotional intensity per team; see Emotional Range in the system prompt):\n"
             f"{json.dumps(emotional_context, indent=2)}\n\n"
+        )
+    if team_status:
+        message += (
+            "TEAM_STATUS (computed from each team's injury report and its full "
+            "season of results — authoritative; see Injuries, Starters And Streaks "
+            "in the system prompt):\n"
+            "- `out`: these players WILL NOT PLAY. Never describe any of them as "
+            "playing, starting, stepping up, suiting up, leading the team or being "
+            "ready for the next game. You may say they are out, hurt, or when they "
+            "are expected back.\n"
+            "- `starter`: who started the most recent game at QB (Patriots) or in "
+            "goal (Bruins). Name THIS player as the starter. If `now_out` is true, "
+            "he is on the out list and you do not know who starts next.\n"
+            "- `streak`: the ONLY source for any streak claim. W1 or L1 is a single "
+            "result and is NOT a streak: never write \"winning streak\", \"losing "
+            "streak\", \"skid\", \"keep the streak alive\" or \"N in a row\" for "
+            "it. A number on a streak must equal the number in this code. A team "
+            "with no `streak` here gets no streak claim at all. Read `streak_note`.\n"
+            f"{json.dumps(team_status, indent=2)}\n\n"
         )
     # Boston-time fields only: see schedule_for_prompt() for the UTC timestamp
     # that turned an 8 PM Tuesday game into a Wednesday one on 2026-12-01.
@@ -2187,6 +2297,8 @@ def main():
     seeds_path = Path(os.environ.get("STORY_SEEDS_PATH", DEFAULT_STORY_SEEDS))
     seeds_data = load_json(seeds_path)
     season_memory = build_season_memory(season_static, season_current)
+    team_status_path = Path(os.environ.get("TEAM_STATUS_PATH", DEFAULT_TEAM_STATUS))
+    team_status = team_status_for_prompt(load_json(team_status_path), season_current)
 
     archive_dir = Path(os.environ.get("DAN_ARCHIVE_PATH", DEFAULT_ARCHIVE_DIR))
     memory_days = int(os.environ.get("DAN_MEMORY_DAYS", DEFAULT_MEMORY_DAYS))
@@ -2207,7 +2319,8 @@ def main():
     print(f"  stories:        {len(todays_stories)} character(s) picked")
 
     # Pre-compute emotional context, coverage allocation, and slow-day detection
-    emotional_context = compute_emotional_context(rolling, grudges)
+    emotional_context = apply_team_status_streaks(
+        compute_emotional_context(rolling, grudges), team_status)
     # Weekday names attached to results BEFORE the store reaches the prompt, so
     # Dan copies the day rather than deriving it. See annotate_rolling_weekdays().
     rolling = annotate_rolling_venues(annotate_rolling_weekdays(rolling))
@@ -2221,6 +2334,8 @@ def main():
     print(f"  coverage:       primary={coverage_allocation['primary']}, minimal={coverage_allocation['minimal']}")
     print(f"  games today:    {[g['team'] for g in games_today] or 'none'}")
     print(f"  slow_day:       {slow_day}")
+    print(f"  team_status:    "
+          f"{ {k: (v.get('streak'), len(v.get('out', []))) for k, v in team_status.items()} or 'none' }")
     holiday = compute_holiday_context(
         today_iso, historical_facts=historical_facts,
         traditions=load_traditions(Path(os.environ.get(
@@ -2246,6 +2361,7 @@ def main():
         story_seeds=todays_seeds,
         games_today=games_today,
         holiday=holiday,
+        team_status=team_status,
     )
 
     # DRY_RUN=1 prints the assembled prompt and exits before any LLM call.
