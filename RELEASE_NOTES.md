@@ -5,6 +5,36 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-05 — Injured players and one-game "streaks": Friday's two Patriots errors
+
+The 2026-12-04 brew passed every pre-pass and the judge with two factual errors about
+Sunday's Bills game: "Drake Maye is ready to step up" (Maye was out with a fractured
+fibula; Tommy DeVito started the 11-29 win at the Chargers) and "keep this winning
+streak alive" (the 6-5 Patriots were W1, 1-3 in the four games before it). Neither fact
+was in front of Dan or the judge. Nothing fetched an injury report, and the only streak
+anywhere was counted from a 7-day window that holds one Patriots game.
+
+- **New fetcher `fetch_team_status.py` → `data/team_status.json`.** Each team's ESPN
+  injury report and `out` list (Out/IR/IL/PUP/suspended; Questionable is not out), the
+  QB or goalie who started the last game, and the streak computed from the season's
+  results, with the run before it. The per-team ESPN injuries endpoint answered `{}`
+  on 2026-12-05, so the league-wide one is the fallback. New workflow step before
+  generation; it never fails the run.
+- **Dan reads it as `TEAM_STATUS`**, and EMOTIONAL_CONTEXT's streak now comes from it.
+  New persona section "Injuries, Starters And Streaks Are Data": an out player never
+  plays, the starter is the one in the data, W1/L1 is not a streak, a number on a
+  streak must match.
+- **Judge rules 22 and 23 (MEDIUM)**, each with a deterministic pre-pass:
+  `detect_out_player_playing()` and `detect_streak_contradiction()`. The judge's
+  `source_data` gets the same `team_status` block. Wired through publish.py's
+  `pre_pass` record and the site rubric.
+- **Tests** use the real ESPN payloads (injuries, schedule, the 11-29 passing box) and
+  the published 12-04 brew as fixtures; both sentences are flagged and a corrected
+  brew passes. Replaying every post since 2026-09-10 against its own day's streak
+  flags only the 12-04 sentence. New eval fixture `injury_streak_patriots_dec4.json`.
+
+---
+
 ## 2026-12-04 — No brew on Friday: a late banner and a watchdog that restarts the brew
 
 On 2026-12-04 the Morning Brew workflow had zero runs: none of its scheduled slots fired,

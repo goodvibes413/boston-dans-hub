@@ -1,0 +1,65 @@
+{
+ "_fixture_notes": "Trimmed https://api-web.nhle.com/v1/gamecenter/2026020440/boxscore (COL 6 at BOS 3, 2026-12-01) fetched 2026-12-05: team abbrevs and both goalie lists. The boxscore names a goalie 'J. Swayman'; the full name comes from the roster's playerId.",
+ "homeTeam": {
+  "abbrev": "BOS"
+ },
+ "awayTeam": {
+  "abbrev": "COL"
+ },
+ "playerByGameStats": {
+  "homeTeam": {
+   "goalies": [
+    {
+     "playerId": 8480280,
+     "name": {
+      "default": "J. Swayman"
+     },
+     "starter": true,
+     "decision": "L",
+     "saves": 34,
+     "shotsAgainst": 38
+    },
+    {
+     "playerId": 8480022,
+     "name": {
+      "default": "M. DiPietro",
+      "cs": "M. Dipietro",
+      "de": "M. Dipietro",
+      "es": "M. Dipietro",
+      "fi": "M. Dipietro",
+      "sk": "M. Dipietro",
+      "sv": "M. Dipietro"
+     },
+     "starter": false,
+     "decision": null,
+     "saves": 0,
+     "shotsAgainst": 0
+    }
+   ]
+  },
+  "awayTeam": {
+   "goalies": [
+    {
+     "playerId": 8478406,
+     "name": {
+      "default": "M. Blackwood"
+     },
+     "starter": true,
+     "decision": "W",
+     "saves": 21,
+     "shotsAgainst": 24
+    },
+    {
+     "playerId": 8475809,
+     "name": {
+      "default": "S. Wedgewood"
+     },
+     "starter": false,
+     "decision": null,
+     "saves": 0,
+     "shotsAgainst": 0
+    }
+   ]
+  }
+ }
+}

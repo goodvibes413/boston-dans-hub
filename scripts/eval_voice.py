@@ -62,6 +62,7 @@ def split_fixture(fixture_data: dict):
     "boston_roster" (ROSTER_PATH source for off-roster player checks), and
     "upcoming_schedule" (SCHEDULE_PATH source for phantom-game checks — a
     fixture that omits it gets the empty stub, which disables the check).
+    A "team_status" block is read separately by fixture_team_status().
     Legacy shape: whole fixture IS the rolling_7day payload; everything else blank.
     """
     if isinstance(fixture_data, dict) and "rolling_7day" in fixture_data:
@@ -78,6 +79,18 @@ def split_fixture(fixture_data: dict):
         return rolling, past, current, recent, drafts, news, today, roster, schedule
     # Legacy: the fixture IS the rolling_7day payload
     return fixture_data, {}, {}, [], {}, {}, None, {}, {"games": []}
+
+
+def fixture_team_status(fixture_data) -> dict:
+    """
+    The fixture's "team_status" block (data/team_status.json shape: {"teams":
+    {...}, "fetch_ok": {...}}), or an empty stub. Kept out of split_fixture()'s
+    tuple so its callers do not change. Without the stub, generate_rant.py would
+    read the REAL data/team_status.json into a fixture run.
+    """
+    if isinstance(fixture_data, dict) and isinstance(fixture_data.get("team_status"), dict):
+        return fixture_data["team_status"]
+    return {}
 
 
 def main():
@@ -121,6 +134,9 @@ def main():
     # schedule_phantom_game fixture and safety_judge.detect_phantom_game().
     tmp_schedule = RUNS_DIR / f"{label}_tmp_schedule.json"
     tmp_schedule.write_text(json.dumps(schedule, indent=2))
+    # Injuries, starters, streaks: see injury_streak_patriots_dec4.json.
+    tmp_team_status = RUNS_DIR / f"{label}_tmp_team_status.json"
+    tmp_team_status.write_text(json.dumps(fixture_team_status(fixture_data), indent=2))
 
     # Continuity memory: recent_dan_output is a list of {date, headline, ...}
     # entries. generate_rant.py reads these from a directory of <date>.json
@@ -149,6 +165,7 @@ def main():
         env["SEASON_CURRENT_PATH"] = str(tmp_current)
         env["DRAFT_PICKS_PATH"] = str(tmp_drafts)
         env["ROSTER_PATH"] = str(tmp_roster)
+        env["TEAM_STATUS_PATH"] = str(tmp_team_status)
         env["DAN_ARCHIVE_PATH"] = str(tmp_archive_dir)
         env["OUTPUT_PATH"] = str(out_path)
         if fixture_today:

@@ -37,7 +37,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
-from eval_voice import split_fixture, summarize  # reuse — no duplication
+from eval_voice import fixture_team_status, split_fixture, summarize  # reuse — no duplication
 import generate_rant  # reuse describe_api_error + the retry/timeout budget
 
 RUNS_DIR = REPO / "evals" / "runs"
@@ -62,7 +62,7 @@ def preview_lines(path: str) -> tuple[str, str]:
     return d.get("headline", ""), first
 
 
-def write_fixture_sections(label: str, sections) -> dict:
+def write_fixture_sections(label: str, sections, team_status: dict | None = None) -> dict:
     """Split sections to shared tmp files and return base_env (real-data env vars
     pointed at the tmp fixture). Mirrors eval_voice.py's tmp-file layout."""
     rolling, season_past, season_current, recent_output, drafts, news, today, roster, schedule = sections
@@ -75,6 +75,7 @@ def write_fixture_sections(label: str, sections) -> dict:
     (tmp / "news.json").write_text(json.dumps(news, indent=2))
     (tmp / "roster.json").write_text(json.dumps(roster, indent=2))
     (tmp / "schedule.json").write_text(json.dumps(schedule, indent=2))
+    (tmp / "team_status.json").write_text(json.dumps(team_status or {}, indent=2))
 
     archive_dir = tmp / "archive"
     archive_dir.mkdir(parents=True, exist_ok=True)
@@ -95,6 +96,7 @@ def write_fixture_sections(label: str, sections) -> dict:
     base_env["SEASON_CURRENT_PATH"] = str(tmp / "season_current.json")
     base_env["DRAFT_PICKS_PATH"] = str(tmp / "drafts.json")
     base_env["ROSTER_PATH"] = str(tmp / "roster.json")
+    base_env["TEAM_STATUS_PATH"] = str(tmp / "team_status.json")
     base_env["DAN_ARCHIVE_PATH"] = str(archive_dir)
     if today:
         base_env["TODAY_OVERRIDE"] = today
@@ -392,7 +394,8 @@ def main():
             fixture_data = json.loads(fixture.read_text())
         except json.JSONDecodeError as e:
             sys.exit(f"error: fixture not valid JSON: {e}")
-        base_env = write_fixture_sections(label, split_fixture(fixture_data))
+        base_env = write_fixture_sections(label, split_fixture(fixture_data),
+                                          fixture_team_status(fixture_data))
         print(f"eval_models: fixture={fixture.name} label={label} n={args.n} models={models}")
 
     for model in models:

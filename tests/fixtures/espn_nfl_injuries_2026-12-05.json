@@ -1,0 +1,659 @@
+{
+ "_fixture_notes": "Patriots group from https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries fetched 2026-12-05 (the per-team .../teams/17/injuries endpoint answered {} that day, which is why fetch_team_status falls back to the league-wide one). Entries trimmed to the fields fetch_team_status reads; statuses and details are as served. Drake Maye: Out, right lower leg fracture, dated 2026-11-30 - the report in force when the 2026-12-04 brew said he was 'ready to step up'. Two other teams' groups are kept so the team filter is exercised.",
+ "timestamp": "2026-12-05T12:57:31Z",
+ "injuries": [
+  {
+   "id": "17",
+   "displayName": "New England Patriots",
+   "injuries": [
+    {
+     "id": "651425",
+     "status": "Out",
+     "date": "2026-12-04T23:25Z",
+     "shortComment": "Barmore (knee) has been ruled out for Sunday's game against the Bills, Evan Lazar of the Patriots' official site reports.",
+     "type": {
+      "id": "4",
+      "name": "INJURY_STATUS_OUT",
+      "description": "out",
+      "abbreviation": "O"
+     },
+     "details": {
+      "type": "Knee",
+      "location": "Leg",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-10"
+     },
+     "athlete": {
+      "displayName": "Christian Barmore",
+      "position": {
+       "abbreviation": "DT"
+      }
+     }
+    },
+    {
+     "id": "651424",
+     "status": "Out",
+     "date": "2026-12-04T23:22Z",
+     "shortComment": "Davis (knee) has been ruled out for Sunday's game against the Bills, Evan Lazar of the Patriots' official site reports.",
+     "type": {
+      "id": "4",
+      "name": "INJURY_STATUS_OUT",
+      "description": "out",
+      "abbreviation": "O"
+     },
+     "details": {
+      "type": "Knee",
+      "location": "Leg",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-10"
+     },
+     "athlete": {
+      "displayName": "Carlton Davis III",
+      "position": {
+       "abbreviation": "CB"
+      }
+     }
+    },
+    {
+     "id": "651423",
+     "status": "Questionable",
+     "date": "2026-12-04T23:19Z",
+     "shortComment": "Elliss (foot) is listed as questionable for Sunday's game against the Bills, Evan Lazar of the Patriots' official site reports.",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Foot",
+      "location": "Leg",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Christian Elliss",
+      "position": {
+       "abbreviation": "LB"
+      }
+     }
+    },
+    {
+     "id": "651408",
+     "status": "Injured Reserve",
+     "date": "2026-12-04T22:12Z",
+     "shortComment": "Doubs (shoulder), who is listed as questionable for Sunday's game against the Bills, per Evan Lazar of the Patriots' official site, upgraded to full practice participation Friday.",
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "type": "Shoulder",
+      "location": "Arm",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Romeo Doubs",
+      "position": {
+       "abbreviation": "WR"
+      }
+     }
+    },
+    {
+     "id": "651397",
+     "status": "Active",
+     "date": "2026-12-04T21:53Z",
+     "shortComment": "Hollins (ankle) was a full practice participant Friday and doesn't have an injury designation for Sunday's game against Buffalo.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Mack Hollins",
+      "position": {
+       "abbreviation": "WR"
+      }
+     }
+    },
+    {
+     "id": "-2089493",
+     "status": "Active",
+     "date": "2026-12-04T20:05Z",
+     "shortComment": "",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Reggie Gilliam",
+      "position": {
+       "abbreviation": "FB"
+      }
+     }
+    },
+    {
+     "id": "-2089490",
+     "status": "Active",
+     "date": "2026-12-04T20:05Z",
+     "shortComment": "",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Morgan Moses",
+      "position": {
+       "abbreviation": "OT"
+      }
+     }
+    },
+    {
+     "id": "-2089489",
+     "status": "Questionable",
+     "date": "2026-12-04T20:04Z",
+     "shortComment": "questionable",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Ankle",
+      "location": "Leg",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Charles Woods",
+      "position": {
+       "abbreviation": "CB"
+      }
+     }
+    },
+    {
+     "id": "-2089133",
+     "status": "Questionable",
+     "date": "2026-12-03T22:16Z",
+     "shortComment": "questionable",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Elbow",
+      "location": "Arm",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Jared Wilson",
+      "position": {
+       "abbreviation": "C"
+      }
+     }
+    },
+    {
+     "id": "651171",
+     "status": "Injured Reserve",
+     "date": "2026-12-03T15:32Z",
+     "shortComment": "Patriots head coach Mike Vrabel was non-committal Wednesday when asked if Brown (hamstring) will return from injured reserve this season. \"We'll have to make decisions on that and see where he is and weigh who we feel can help us here down the stretch,\" Vrabel said.",
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "type": "Hamstring",
+      "location": "Leg",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-27"
+     },
+     "athlete": {
+      "displayName": "A.J. Brown",
+      "position": {
+       "abbreviation": "WR"
+      }
+     }
+    },
+    {
+     "id": "651163",
+     "status": "Active",
+     "date": "2026-12-03T03:07Z",
+     "shortComment": "Rouse was not listed on Wednesday's injury report.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Walter Rouse",
+      "position": {
+       "abbreviation": "OL"
+      }
+     }
+    },
+    {
+     "id": "-2088563",
+     "status": "Questionable",
+     "date": "2026-12-02T22:09Z",
+     "shortComment": "questionable",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Hamstring",
+      "location": "Leg",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Alijah Vera-Tucker",
+      "position": {
+       "abbreviation": "G"
+      }
+     }
+    },
+    {
+     "id": "-2088551",
+     "status": "Questionable",
+     "date": "2026-12-02T22:07Z",
+     "shortComment": "questionable",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Ankle",
+      "location": "Leg",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Will Campbell",
+      "position": {
+       "abbreviation": "OT"
+      }
+     }
+    },
+    {
+     "id": "651001",
+     "status": "Injured Reserve",
+     "date": "2026-12-02T18:44Z",
+     "shortComment": "Patriots head coach Mike Vrabel said Wednesday that Henderson (illness) is \"doing good\" and has been in the Patriots facility attending meetings and working out, Mark Daniels of MassLive.com reports.",
+     "type": {
+      "id": "5",
+      "name": "INJURY_STATUS_IR",
+      "description": "Injured Reserve",
+      "abbreviation": "IR"
+     },
+     "details": {
+      "type": "Illness",
+      "location": "Other",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-21"
+     },
+     "athlete": {
+      "displayName": "TreVeyon Henderson",
+      "position": {
+       "abbreviation": "RB"
+      }
+     }
+    },
+    {
+     "id": "650971",
+     "status": "Active",
+     "date": "2026-12-02T03:50Z",
+     "shortComment": "Jones posted seven tackles (four solo), including 1.0 sacks, a forced fumble and a recovered fumble against the Chargers in Sunday's 35-10 win.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Dre'Mont Jones",
+      "position": {
+       "abbreviation": "DE"
+      }
+     }
+    },
+    {
+     "id": "650852",
+     "status": "Active",
+     "date": "2026-12-01T05:21Z",
+     "shortComment": "Chism wasn't targeted in Sunday's 35-10 win over the Chargers.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Efton Chism III",
+      "position": {
+       "abbreviation": "WR"
+      }
+     }
+    },
+    {
+     "id": "650850",
+     "status": "Active",
+     "date": "2026-12-01T05:16Z",
+     "shortComment": "Williams failed to reel in his only target during Sunday's 35-10 win over the Chargers.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Kyle Williams",
+      "position": {
+       "abbreviation": "WR"
+      }
+     }
+    },
+    {
+     "id": "650847",
+     "status": "Active",
+     "date": "2026-12-01T05:03Z",
+     "shortComment": "Larison rushed two times for four yards in Sunday's 35-10 win over the Chargers.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Lan Larison",
+      "position": {
+       "abbreviation": "RB"
+      }
+     }
+    },
+    {
+     "id": "650812",
+     "status": "Active",
+     "date": "2026-12-01T03:01Z",
+     "shortComment": "Douglas caught two of three passes for 18 yards during the Patriots' 35-10 win over the Chargers on Sunday.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "DeMario Douglas",
+      "position": {
+       "abbreviation": "WR"
+      }
+     }
+    },
+    {
+     "id": "650810",
+     "status": "Active",
+     "date": "2026-12-01T02:54Z",
+     "shortComment": "Kiner turned seven carries into 28 yards and returned two kickoffs for 53 yards during the Patriots' 35-10 win over the Chargers on Sunday.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Corey Kiner",
+      "position": {
+       "abbreviation": "RB"
+      }
+     }
+    },
+    {
+     "id": "650779",
+     "status": "Active",
+     "date": "2026-12-01T02:04Z",
+     "shortComment": "Borregales made all five of his extra-point tries during the Patriots' 35-10 win over the Chargers on Sunday.",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Andy Borregales",
+      "position": {
+       "abbreviation": "PK"
+      }
+     }
+    },
+    {
+     "id": "-2087303",
+     "status": "Out",
+     "date": "2026-11-30T16:30Z",
+     "shortComment": "out",
+     "type": {
+      "id": "4",
+      "name": "INJURY_STATUS_OUT",
+      "description": "out",
+      "abbreviation": "O"
+     },
+     "details": {
+      "type": "Lower Leg",
+      "location": "Leg",
+      "detail": "Fracture",
+      "side": "Right",
+      "returnDate": "2026-12-27"
+     },
+     "athlete": {
+      "displayName": "Drake Maye",
+      "position": {
+       "abbreviation": "QB"
+      }
+     }
+    },
+    {
+     "id": "-2087298",
+     "status": "Active",
+     "date": "2026-11-30T16:30Z",
+     "shortComment": "",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Joshua Farmer",
+      "position": {
+       "abbreviation": "DT"
+      }
+     }
+    },
+    {
+     "id": "-2087300",
+     "status": "Active",
+     "date": "2026-11-30T16:30Z",
+     "shortComment": "",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Marcus Bryant",
+      "position": {
+       "abbreviation": "OT"
+      }
+     }
+    },
+    {
+     "id": "-2087301",
+     "status": "Active",
+     "date": "2026-11-30T16:30Z",
+     "shortComment": "",
+     "type": {
+      "id": "0",
+      "name": "INJURY_STATUS_ACTIVE",
+      "description": "active",
+      "abbreviation": "A"
+     },
+     "details": {},
+     "athlete": {
+      "displayName": "Dametrious Crownover",
+      "position": {
+       "abbreviation": "OT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "displayName": "Buffalo Bills",
+   "injuries": [
+    {
+     "id": "651422",
+     "status": "Questionable",
+     "date": "2026-12-04T23:17Z",
+     "shortComment": "Sanders (shoulder) is questionable for Sunday's game against the Bills, Katherine Fitzgerald of The Buffalo News reports.",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Shoulder",
+      "location": "Arm",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "T.J. Sanders",
+      "position": {
+       "abbreviation": "DT"
+      }
+     }
+    },
+    {
+     "id": "651421",
+     "status": "Questionable",
+     "date": "2026-12-04T23:14Z",
+     "shortComment": "Benford (groin) is listed as questionable for Sunday's game against the Patriots, Katherine Fitzgerald of The Buffalo News reports.",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Groin",
+      "location": "Groin",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Christian Benford",
+      "position": {
+       "abbreviation": "CB"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "4",
+   "displayName": "Cincinnati Bengals",
+   "injuries": [
+    {
+     "id": "651449",
+     "status": "Questionable",
+     "date": "2026-12-05T00:25Z",
+     "shortComment": "Knight (knee) is listed as questionable for Sunday's game against the Browns, Charlie Goldsmith of Fox 19 Now Cincinnati reports.",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Knee",
+      "location": "Leg",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Demetrius Knight Jr.",
+      "position": {
+       "abbreviation": "LB"
+      }
+     }
+    },
+    {
+     "id": "651359",
+     "status": "Questionable",
+     "date": "2026-12-04T20:10Z",
+     "shortComment": "Higgins (hamstring) is listed as questionable for Sunday's game against the Browns after upgrading to full practice participation Friday.",
+     "type": {
+      "id": "2",
+      "name": "INJURY_STATUS_QUESTIONABLE",
+      "description": "questionable",
+      "abbreviation": "Q"
+     },
+     "details": {
+      "type": "Hamstring",
+      "location": "Leg",
+      "detail": "Not Specified",
+      "side": "Not Specified",
+      "returnDate": "2026-12-06"
+     },
+     "athlete": {
+      "displayName": "Tee Higgins",
+      "position": {
+       "abbreviation": "WR"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
