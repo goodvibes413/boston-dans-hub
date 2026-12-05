@@ -36,3 +36,7 @@ jobs:
             --color b60205 \
             --description "Watchdog: the live site is not serving current content" \
             --force
+          gh label create brew-missed \
+            --color d93f0b \
+            --description "Watchdog: no Morning Brew published for today; it dispatched one" \
+            --force

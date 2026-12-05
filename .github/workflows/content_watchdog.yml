@@ -29,12 +29,31 @@ name: Content Watchdog — is Dan actually up?
 # Covering runner starvation requires a monitor that does not share fate with
 # GitHub Actions. See docs/MONITORING.md for the external check that closes
 # this last gap.
+#
+# IT IS ALSO THE BREW'S BACKSTOP (2026-12-04). That day none of the brew's
+# scheduled runs fired and no one dispatched one, and this workflow's single
+# 3 PM ET slot could not have helped before the afternoon. Now, when the
+# published post is not for today's Boston date (a MISSED day, see
+# scripts/watchdog.py), it dispatches morning_brew.yml itself and opens a
+# "Morning Brew missed" issue. Dispatching is safe to repeat: without
+# force=true the brew's freshness gate skips in seconds once today is
+# published, and its concurrency group keeps two runs from overlapping.
 
 on:
   schedule:
-    # 19:00 UTC = 3:00 PM ET. The last publish slot is 15:00 UTC and observed
-    # queue delays run 85-115 min, so every slot has had its chance by now.
-    - cron: '0 19 * * *'
+    # Several slots through the day, none on the brew's (08:00, 09:30, 11:00,
+    # 13:00, 15:00 UTC) and none on :00 or :30, where GitHub's scheduler is
+    # busiest, so a brew slot that never fires does not take this check down
+    # with it. All are after 06:00 ET (watchdog.MISS_GRACE_ET_HOUR), before
+    # which yesterday's post is still the right one to be serving.
+    - cron: '47 11 * * *'   # 06:47 EST / 07:47 EDT
+    - cron: '47 13 * * *'   # 08:47 EST / 09:47 EDT
+    - cron: '17 16 * * *'   # 11:17 EST / 12:17 EDT
+    - cron: '17 19 * * *'   # 14:17 EST / 15:17 EDT
+    - cron: '17 23 * * *'   # 18:17 EST / 19:17 EDT
+  # Not only cron: anything outside GitHub's scheduler can start this check,
+  # and through it the brew, with one API call. docs/MONITORING.md has the
+  # call for the external layer-3 monitor.
   workflow_dispatch:
 
 concurrency:
@@ -52,6 +71,7 @@ jobs:
     permissions:
       contents: read
       issues: write
+      actions: write   # gh workflow run morning_brew.yml
 
     steps:
       - name: Checkout repo
@@ -62,8 +82,83 @@ jobs:
         continue-on-error: true
         run: python3 scripts/watchdog.py
 
+      - name: Dispatch Morning Brew (missed day)
+        id: dispatch
+        if: steps.check.outputs.missed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # GITHUB_TOKEN can start a workflow_dispatch run: it is one of the two
+          # events exempt from the "no runs from GITHUB_TOKEN" rule. No force:
+          # if a delayed scheduled run publishes first, this one skips.
+          if gh workflow run morning_brew.yml --ref main; then
+            echo "result=dispatched" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::could not dispatch morning_brew.yml"
+            echo "result=failed" >> "$GITHUB_OUTPUT"
+          fi
+          # The brew's latest runs, for the issue. No run since yesterday is the
+          # 2026-12-04 signature of the scheduler not firing at all.
+          {
+            echo "recent<<RECENT_EOF"
+            gh run list --workflow morning_brew.yml --limit 5 \
+              --json createdAt,event,status,conclusion \
+              --jq '.[] | "- \(.createdAt) \(.event) \(.status)/\(.conclusion // "-")"' \
+              || echo "- (could not list runs)"
+            echo "RECENT_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open or update "Morning Brew missed" issue
+        if: steps.check.outputs.missed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TODAY_ET: ${{ steps.check.outputs.today_et }}
+          POST_DAY: ${{ steps.check.outputs.post_day }}
+          SUMMARY: ${{ steps.check.outputs.summary }}
+          DISPATCH: ${{ steps.dispatch.outputs.result }}
+          RECENT_RUNS: ${{ steps.dispatch.outputs.recent }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BREW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/morning_brew.yml
+        run: |
+          title="Morning Brew missed: $TODAY_ET"
+          if [ "$DISPATCH" = "dispatched" ]; then
+            action="The watchdog **dispatched a Morning Brew run** at $(date -u +%H:%MZ): $BREW_URL"
+          else
+            action="The watchdog **could not dispatch** a Morning Brew run (see the watchdog log). Start one by hand: \`gh workflow run morning_brew.yml --ref main\`"
+          fi
+          body="No Morning Brew has published for **$TODAY_ET** (Boston date). The site is serving the post for **${POST_DAY:-an unknown day}**, under the \"Dan's running late\" banner.
+
+          **What the watchdog saw:** $SUMMARY
+
+          $action
+
+          Latest Morning Brew runs (none for today means GitHub never started one):
+          ${RECENT_RUNS:-- (unknown)}
+
+          Watchdog run: $RUN_URL
+
+          This issue closes automatically on the next healthy check."
+          # Idempotent, so the label exists before the first missed day needs it.
+          gh label create brew-missed --color d93f0b --force \
+            --description "Watchdog: no Morning Brew published for today; it dispatched one" \
+            >/dev/null 2>&1 || true
+          # By title, not label: five slots a day must comment on one issue,
+          # even if the label could not be created.
+          existing=$(gh issue list --state open --search "\"$title\" in:title" \
+            --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body" --label "brew-missed" || \
+              gh issue create --title "$title" --body "$body"
+          fi
+
       - name: Open or update alert
-        if: steps.check.outputs.status == 'unhealthy'
+        # A missed day files its own issue above. This one is for a day that
+        # published but is stale, a fallback, or not live on the site.
+        if: steps.check.outputs.status == 'unhealthy' && steps.check.outputs.missed != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -104,8 +199,14 @@ jobs:
           # Auto-close so an open content-stale issue always means "broken right
           # now". Without this the label accumulates resolved days and stops
           # being a signal worth reading.
-          for n in $(gh issue list --state open --label content-stale \
-              --json number --jq '.[].number' 2>/dev/null || true); do
+          # The "Morning Brew missed" issues are found by title as well as by
+          # label, for the same reason the step that opens them does.
+          for n in $( { gh issue list --state open --label content-stale \
+                          --json number --jq '.[].number' 2>/dev/null || true
+                        gh issue list --state open --search '"Morning Brew missed:" in:title' \
+                          --json number,title \
+                          --jq '.[] | select(.title | startswith("Morning Brew missed:")) | .number' \
+                          2>/dev/null || true; } | sort -u ); do
             gh issue close "$n" \
               --comment "Content is current again as of $(date -u +%Y-%m-%dT%H:%M:%SZ). Closed automatically by the watchdog." \
               --reason completed

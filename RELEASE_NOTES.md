@@ -5,6 +5,28 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-04 — No brew on Friday: a late banner and a watchdog that restarts the brew
+
+On 2026-12-04 the Morning Brew workflow had zero runs: none of its scheduled slots fired,
+nothing was dispatched, and the Content Watchdog did not run either. The site served
+Thursday's post all morning with no warning. Nothing in the repo stopped the schedules
+(no workflow file changed after 2026-11-24, PR #109 touched none, every workflow is
+`active`, and push, pull-request, Pages and Dependabot runs all fired at 03:30 UTC). The
+last scheduled run of any workflow was the watchdog's at 20:05 UTC on 2026-12-03.
+
+- **Late brew banner.** Today's Rant now says "Dan's running late, this is yesterday's
+  brew." whenever the live post's `date` is older than today's Boston date.
+- **The watchdog is a backstop now.** It runs on five slots of its own (11:47, 13:47,
+  16:17, 19:17, 23:17 UTC; none of them the brew's, none on :00 or :30) instead of one
+  at 19:00, judges the post's `date` against today's Boston date instead of the UTC
+  day of `generated_at`, and on a missed day dispatches `morning_brew.yml` itself
+  (`GITHUB_TOKEN` with `actions: write`, no `force`) and opens a "Morning Brew missed"
+  issue. Before 06:00 ET yesterday's post still counts. Since more cron slots cannot
+  help when the scheduler fires nothing, `docs/MONITORING.md` now gives the external
+  monitor the one API call that starts the watchdog from outside GitHub.
+
+---
+
 ## 2026-12-04 — Seven fixes from the Dec 1–3 bug review
 
 One commit per fix, each with its regression test. Facts were checked against the

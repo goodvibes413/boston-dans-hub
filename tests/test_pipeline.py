@@ -484,12 +484,72 @@ class TestWatchdog(unittest.TestCase):
         self.assertTrue(any("regeneration" in n for n in notes))
 
     def test_past_midnight_grace_accepts_yesterday(self):
-        """A watchdog delayed past midnight UTC must not false-alarm on the
-        publish that is still correctly the newest one."""
+        """Before 06:00 ET (here 05:30 EDT) the day's first brew slot has not had
+        its chance, so yesterday's post is still the right one to serve. Also
+        what a watchdog run delayed past midnight ET sees."""
         self._write(generated_at="2026-08-06T10:45:30+00:00")
-        early = datetime(2026, 8, 7, 2, 0, tzinfo=timezone.utc)
+        early = datetime(2026, 8, 7, 9, 30, tzinfo=timezone.utc)
         problems, _ = self.watchdog.check(self.path, "", early)
         self.assertEqual(problems, [])
+        after = datetime(2026, 8, 7, 10, 30, tzinfo=timezone.utc)  # 06:30 EDT
+        problems, _ = self.watchdog.check(self.path, "", after)
+        self.assertTrue(self.watchdog.is_missed(problems))
+
+    def test_utc_evening_is_still_the_same_boston_day(self):
+        """9 PM ET is already tomorrow in UTC; today's post is still current."""
+        self._write(generated_at="2026-08-06T10:45:30+00:00")
+        evening = datetime(2026, 8, 7, 1, 0, tzinfo=timezone.utc)  # 21:00 EDT Aug 6
+        problems, _ = self.watchdog.check(self.path, "", evening)
+        self.assertEqual(problems, [])
+
+    def test_dec4_thursdays_post_on_friday_is_a_missed_day(self):
+        """2026-12-04: no brew run fired; the site still had Thursday's post."""
+        self._write(date="2026-12-03", generated_at="2026-12-03T10:10:00+00:00")
+        problems, _ = self.watchdog.check(
+            self.path, "", datetime(2026, 12, 4, 15, 3, tzinfo=timezone.utc))
+        self.assertTrue(self.watchdog.is_missed(problems))
+        self.assertIn("2026-12-04 in Boston", problems[0])
+        self.assertIn("**2026-12-03**", problems[0])
+
+    def test_the_date_stamp_wins_over_the_utc_day_of_generated_at(self):
+        """A Thursday post finished at 9 PM ET is stamped Friday in UTC. Judged by
+        generated_at's UTC day, Friday looked published and nothing ran."""
+        self._write(date="2026-12-03", generated_at="2026-12-04T02:00:00+00:00")
+        problems, _ = self.watchdog.check(
+            self.path, "", datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc))
+        self.assertTrue(self.watchdog.is_missed(problems))
+
+    def test_without_a_date_generated_at_is_read_in_boston_time(self):
+        self._write(generated_at="2026-12-04T02:00:00+00:00")  # 9 PM ET Dec 3
+        self.assertEqual(self.watchdog.post_day({"generated_at": "2026-12-04T02:00:00+00:00"}),
+                         date(2026, 12, 3))
+        problems, _ = self.watchdog.check(
+            self.path, "", datetime(2026, 12, 4, 15, 0, tzinfo=timezone.utc))
+        self.assertTrue(self.watchdog.is_missed(problems))
+
+    def test_stale_is_unhealthy_but_not_missed(self):
+        self._write(date="2026-08-06", _stale=True)
+        problems, _ = self._check()
+        self.assertTrue(problems)
+        self.assertFalse(self.watchdog.is_missed(problems))
+
+    def test_main_tells_the_workflow_it_missed(self):
+        import tempfile, unittest.mock as mock
+        self._write(date="2026-12-03", generated_at="2026-12-03T10:10:00+00:00")
+        out = Path(self._tmp.name) / "gh_output"
+        fixed = datetime(2026, 12, 4, 15, 3, tzinfo=timezone.utc)
+
+        class _Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return fixed
+
+        env = {"OUTPUT_PATH": str(self.path), "SITE_URL": "", "GITHUB_OUTPUT": str(out)}
+        with mock.patch.dict(os.environ, env), mock.patch.object(self.watchdog, "datetime", _Clock):
+            self.assertEqual(self.watchdog.main(), 1)
+        text = out.read_text()
+        for line in ("status=unhealthy", "missed=true", "today_et=2026-12-04", "post_day=2026-12-03"):
+            self.assertIn(line + "\n", text)
 
     def test_after_grace_hour_rejects_yesterday(self):
         self._write(generated_at="2026-08-06T10:45:30+00:00")
@@ -4991,6 +5051,197 @@ class TestPastPostsKeepTheirWidgets(unittest.TestCase):
                         "buildNewsPulseWidget(news)", "buildScoreboardWidget(boxScores)"):
             fn = html[html.index(f"function {builder}"):][:200]
             self.assertIn("return '';", fn, builder)
+
+
+@unittest.skipUnless(__import__("shutil").which("node"), "node is not installed")
+class TestLateBrewBanner(unittest.TestCase):
+    """2026-12-04: no Morning Brew run fired, and the site served Thursday's post
+    all morning with nothing telling a reader it was not today's. The banner
+    reads the post's `date` against today's Boston (ET) date, the day
+    pipeline_dates.today_et() gives the pipeline."""
+
+    HTML = (REPO / "docs" / "index.html").read_text()
+
+    @classmethod
+    def _js(cls) -> str:
+        start = cls.HTML.index("/* LATE BREW")
+        end = cls.HTML.index("/* END LATE BREW */")
+        return cls.HTML[start:end]
+
+    def _run(self, cases: list) -> list:
+        """[(data, now_iso)] -> [{"et": ..., "days": ..., "html": ...}] from the page's own code."""
+        import subprocess
+        script = (
+            "const escapeHtml = t => String(t == null ? '' : t)"
+            ".replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\n"
+            + self._js()
+            + "\nconst cases = JSON.parse(process.argv[1]);\n"
+            "console.log(JSON.stringify(cases.map(([data, now]) => ({"
+            "et: etDateISO(new Date(now)), days: lateBrewDays(data, new Date(now)),"
+            "html: buildLateBrewBanner(data, new Date(now))}))));"
+        )
+        out = subprocess.run(["node", "-e", script, json.dumps(cases)],
+                             capture_output=True, text=True, check=True, timeout=30)
+        return json.loads(out.stdout)
+
+    def test_thursdays_post_on_friday_morning_shows_the_banner(self):
+        (r,) = self._run([({"date": "2026-12-03"}, "2026-12-04T15:00:00Z")])  # 10 AM ET Fri
+        self.assertEqual(r["days"], 1)
+        self.assertIn("Dan's running late, this is yesterday's brew.", r["html"])
+        self.assertIn('role="status"', r["html"])
+
+    def test_todays_post_shows_nothing(self):
+        (r,) = self._run([({"date": "2026-12-04"}, "2026-12-04T15:00:00Z")])
+        self.assertEqual((r["days"], r["html"]), (0, ""))
+
+    def test_the_day_is_bostons_not_utcs(self):
+        r = self._run([
+            # 9 PM ET Friday: UTC is already Saturday, the post is still today's.
+            ({"date": "2026-12-04"}, "2026-12-05T02:00:00Z"),
+            # 11:30 PM ET Thursday: Thursday's post is current.
+            ({"date": "2026-12-03"}, "2026-12-04T04:30:00Z"),
+            # 12:30 AM ET Friday: it is Friday in Boston, so Thursday's post is late.
+            ({"date": "2026-12-03"}, "2026-12-04T05:30:00Z"),
+        ])
+        self.assertEqual([x["days"] for x in r], [0, 0, 1])
+
+    def test_et_date_matches_pipeline_dates_today_et(self):
+        instants = ["2026-12-04T04:59:00Z", "2026-12-04T05:00:00Z", "2026-12-05T02:00:00Z",
+                    "2026-03-08T06:59:00Z", "2026-03-08T07:00:00Z",   # spring forward
+                    "2026-11-01T04:30:00Z", "2026-11-01T05:30:00Z"]   # fall back
+        got = [x["et"] for x in self._run([({}, t) for t in instants])]
+        want = [pipeline_dates.today_et(datetime.fromisoformat(t.replace("Z", "+00:00"))).isoformat()
+                for t in instants]
+        self.assertEqual(got, want)
+
+    def test_older_posts_name_the_day(self):
+        r = self._run([({"date": "2026-12-01"}, "2026-12-04T15:00:00Z"),
+                       ({"date": "2026-11-20"}, "2026-12-04T15:00:00Z")])
+        self.assertIn("this is Tuesday's brew.", r[0]["html"])
+        self.assertIn("this is the brew from Nov 20.", r[1]["html"])
+
+    def test_a_post_without_a_date_falls_back_to_generated_at_in_et(self):
+        # 03:30 UTC on the 4th is 10:30 PM ET on the 3rd: a Thursday post.
+        r = self._run([({"generated_at": "2026-12-04T03:30:00+00:00"}, "2026-12-04T15:00:00Z"),
+                       ({}, "2026-12-04T15:00:00Z"),
+                       ({"date": "not-a-date"}, "2026-12-04T15:00:00Z")])
+        self.assertEqual([x["days"] for x in r], [1, 0, 0])
+
+    def test_render_shows_it_on_todays_rant_only(self):
+        html = self.HTML
+        render = html[html.index("function render(data, evalsData, evalsIndex, activeDate)"):]
+        render = render[:render.index("function renderError")]
+        # Only the live post: an archive day is old on purpose.
+        self.assertIn("data === window.__todayData) ? buildLateBrewBanner(data, new Date())", render)
+        # Between the date line and the rant, on desktop and on mobile.
+        self.assertLess(render.index("${dateStr}</p>"), render.index("${lateHtml}"))
+        self.assertLess(render.index("${lateHtml}"), render.index("${brewHtml}"))
+        self.assertIn(".late-brew           { order: 1;", html)
+
+
+class TestWatchdogIsTheBrewsBackstop(unittest.TestCase):
+    """2026-12-04: none of the brew's scheduled runs fired and the watchdog's one
+    3 PM ET slot could not have helped. The watchdog now runs through the day on
+    slots of its own and, on a missed day, dispatches morning_brew.yml and opens
+    a "Morning Brew missed" issue. Each step's script runs here under bash with a
+    fake `gh` that records its calls (PyYAML is not a project dependency, so the
+    workflow is read as text)."""
+
+    WF = (REPO / ".github" / "workflows" / "content_watchdog.yml").read_text()
+    BREW = (REPO / ".github" / "workflows" / "morning_brew.yml").read_text()
+
+    FAKE_GH = """#!/usr/bin/env bash
+args="$*"
+echo "${args//$'\\n'/ }" >> "$GH_LOG"   # one line per call, multi-line --body included
+case "$1 $2" in
+  "workflow run") exit "${FAKE_DISPATCH_EXIT:-0}" ;;
+  "run list") printf '%s\\n' "${FAKE_RUNS:-}" ;;
+  "issue list") if [[ "$*" == *"--label content-stale"* ]]; then printf '%s' "${FAKE_STALE:-}"; else printf '%s' "${FAKE_SEARCH:-}"; fi ;;
+esac
+exit 0
+"""
+
+    def _step(self, name: str) -> str:
+        block = self.WF.split(f"      - name: {name}\n", 1)[1].split("\n      - name:", 1)[0]
+        run = block.split("        run: |\n", 1)[1]
+        return "\n".join(line[10:] for line in run.splitlines())
+
+    def _run(self, name: str, **env):
+        import subprocess, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "gh").write_text(self.FAKE_GH)
+            (tmp / "gh").chmod(0o755)
+            log, out = tmp / "gh.log", tmp / "gh_output"
+            log.write_text("")
+            out.write_text("")
+            full = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}",
+                    "GH_LOG": str(log), "GITHUB_OUTPUT": str(out), **env}
+            proc = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c",
+                                   self._step(name)], env=full, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            return log.read_text().splitlines(), out.read_text()
+
+    def test_a_missed_day_dispatches_the_brew_without_force(self):
+        calls, out = self._run("Dispatch Morning Brew (missed day)",
+                               FAKE_RUNS="- 2026-12-03T16:56:19Z schedule completed/success")
+        self.assertIn("workflow run morning_brew.yml --ref main", calls)
+        self.assertFalse(any("force" in c for c in calls))
+        self.assertIn("result=dispatched", out)
+        self.assertIn("2026-12-03T16:56:19Z schedule", out)
+
+    def test_a_failed_dispatch_does_not_stop_the_issue(self):
+        _, out = self._run("Dispatch Morning Brew (missed day)", FAKE_DISPATCH_EXIT="1")
+        self.assertIn("result=failed", out)
+
+    def test_the_missed_issue_is_opened_once_then_commented(self):
+        env = {"TODAY_ET": "2026-12-04", "POST_DAY": "2026-12-03", "DISPATCH": "dispatched",
+               "SUMMARY": "No publish for today", "RECENT_RUNS": "- none", "RUN_URL": "u",
+               "BREW_URL": "b"}
+        calls, _ = self._run('Open or update "Morning Brew missed" issue', FAKE_SEARCH="", **env)
+        create = [c for c in calls if c.startswith("issue create")]
+        self.assertEqual(len(create), 1)
+        self.assertIn("--title Morning Brew missed: 2026-12-04", create[0])
+        self.assertIn("--label brew-missed", create[0])
+        self.assertIn("dispatched a Morning Brew run", create[0])
+        self.assertTrue(any(c.startswith("label create brew-missed") for c in calls))
+        calls, _ = self._run('Open or update "Morning Brew missed" issue', FAKE_SEARCH="17", **env)
+        self.assertTrue(any(c.startswith("issue comment 17") for c in calls))
+        self.assertFalse(any(c.startswith("issue create") for c in calls))
+
+    def test_a_healthy_check_closes_both_kinds_of_issue_once(self):
+        calls, _ = self._run("Close alert when healthy", FAKE_STALE="12\n", FAKE_SEARCH="12\n34\n")
+        closed = sorted(c.split()[2] for c in calls if c.startswith("issue close"))
+        self.assertEqual(closed, ["12", "34"])
+
+    def test_only_a_missed_day_dispatches_and_it_files_one_issue(self):
+        self.assertIn("actions: write", self.WF)
+        for name in ("Dispatch Morning Brew (missed day)", 'Open or update "Morning Brew missed" issue'):
+            block = self.WF.split(f"      - name: {name}\n", 1)[1]
+            self.assertTrue(block.lstrip().startswith(
+                "id: dispatch\n        if: steps.check.outputs.missed == 'true'")
+                or block.lstrip().startswith("if: steps.check.outputs.missed == 'true'"), name)
+        self.assertIn("if: steps.check.outputs.status == 'unhealthy' && "
+                      "steps.check.outputs.missed != 'true'", self.WF)
+
+    @staticmethod
+    def _crons(text: str) -> list:
+        import re
+        sched = text.split("schedule:", 1)[1].split("workflow_dispatch:", 1)[0]
+        return [tuple(int(x) for x in m) for m in re.findall(r"cron: '(\d+) (\d+) \* \* \*'", sched)]
+
+    def test_its_schedule_is_its_own(self):
+        mine, brew = self._crons(self.WF), self._crons(self.BREW)
+        self.assertGreaterEqual(len(mine), 4)
+        self.assertEqual(len(brew), 5)
+        for minute, hour in mine:
+            with self.subTest(slot=f"{hour:02d}:{minute:02d}"):
+                self.assertNotIn((minute, hour), brew)
+                self.assertNotIn(minute, (0, 30))  # the scheduler's busiest minutes
+                # After 06:00 ET in winter (11:00 UTC) and summer (10:00 UTC):
+                # earlier, yesterday's post is still current and nothing is missed.
+                self.assertGreaterEqual(hour, 11)
+        self.assertIn("workflow_dispatch:", self.WF.split("jobs:", 1)[0])
 
 
 if __name__ == "__main__":
