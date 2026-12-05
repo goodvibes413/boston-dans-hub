@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-05",
+  "generated_at": "2026-12-05T16:53:43.258422+00:00",
+  "headline": "Patriots face massive test against Bills as weekend sports action begins",
+  "morning_brew": [
+    "It is a quiet Saturday morning in the Hub, and thank heavens for that because my heart rate needs a serious reset before tomorrow's clash at Gillette. The Patriots have a massive divisional test Sunday afternoon against the Buffalo Bills, and you better believe the intensity is cranking up to eleven. We are dealing with some real personnel holes on defense after losing Christian Barmore to that leg injury, so the guys in the trenches are gonna have to step up and play the game of their lives if we want to move to two straight wins. I spent half the night reading Mike Reiss's breakdown on our defensive options, and while I have faith in the staff, this is the kind of game where every single snap feels like a season-defining moment that could take three years off my life.",
+    "Looking ahead to the rest of the weekend, the Hub is buzzing with a full slate of action that has me already pacing the living room floor like my neighbor Rick waiting for the meter maid. The B's are back at the Garden this afternoon for a 1:00 PM ET puck drop against the Detroit Red Wings, and honestly, we need to see a much cleaner effort than what we got against Colorado. Without David Pastrnak and Hampus Lindholm in the lineup, the depth is being tested in a major way, and I am looking for the bottom six to generate some energy and make life miserable for Detroit early on. It is time to snap this losing funk and show that we can compete even when the roster is banged up, because watching this team struggle is like watching the T break down on the Pike at rush hour.",
+    "Finally, the C's are heading out to Little Caesars Arena later tonight for a 7:30 PM ET tip-off against the Detroit Pistons. The NBA Cup has been a wild ride, and grabbing a win on the road would be a fantastic way to keep the momentum rolling after that solid result against Charlotte. I want to see the bench continue to provide that spark we saw last game, and if Jayson Tatum can find his rhythm from deep, I think we have a real shot at coming home with a win in the bag. It is a full weekend of Boston sports, and I am just happy to be along for the ride, even if it's the kind of ride that makes me need an extra Dunks just to survive the tension."
+  ],
+  "news_digest": [
+    {
+      "headline": "Patriots' options on defense after Christian Barmore ruled out",
+      "url": "https://www.espn.com/video/clip/_/id/50686538/patriots-options-defense-christian-barmore-ruled-out",
+      "dans_take": "Losing Barmore is a absolute gut punch, and if our defensive depth wasn't already under a microscope, it sure as hell is now against Josh Allen."
+    },
+    {
+      "headline": "2026 NBA Cup: Schedule, scores, quarterfinal matchups and updates",
+      "url": "https://www.espn.com/nba/story/_/id/49577473/2026-nba-season-tournament-cup-format-highlights-updates",
+      "dans_take": "The NBA Cup adds a different kind of pressure that feels a bit forced, but I'm praying the C's treat it like a Game 7 tonight."
+    },
+    {
+      "headline": "NHL Tonight: Atlantic Division showdowns highlight 12-game Saturday schedule",
+      "url": "https://www.espn.com/nhl/story/_/id/50686185/nhl-2026-27-tonight-games-schedule-matchups-stats-top-players-betting",
+      "dans_take": "Atlantic Division games are always a brawl, so the Bruins need to bring their A-game from the opening faceoff or we're in trouble."
+    }
+  ],
+  "trend_watch": [],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-04",
+      "played": false,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-04",
+      "played": false,
+      "season_type": "unknown"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-04",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-04",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-05",
+      "matchup": "Detroit Red Wings at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-05",
+      "matchup": "Boston Celtics at Detroit Pistons",
+      "day_of_week": "Saturday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-06",
+      "matchup": "Buffalo Bills at New England Patriots",
+      "day_of_week": "Sunday",
+      "time_et": "4:25 PM ET"
+    },
+    {
+      "date": "2026-12-08",
+      "matchup": "Boston Bruins at Florida Panthers",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-10",
+      "matchup": "Boston Bruins at Tampa Bay Lightning",
+      "day_of_week": "Thursday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-10",
+      "matchup": "Minnesota Vikings at New England Patriots",
+      "day_of_week": "Thursday",
+      "time_et": "8:15 PM ET"
+    },
+    {
+      "date": "2026-12-12",
+      "matchup": "New Jersey Devils at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "1:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-05",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "14-8",
+        "last": {
+          "date": "2026-12-02",
+          "day_of_week": "Wednesday",
+          "opponent": "Charlotte Hornets",
+          "home": true,
+          "boston_score": 105,
+          "opponent_score": 99,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Detroit Pistons",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "16-10-1",
+        "last": null,
+        "next": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "time_et": "1:00 PM ET",
+          "opponent": "Detroit Red Wings",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "6-5",
+        "last": {
+          "date": "2026-11-29",
+          "day_of_week": "Sunday",
+          "opponent": "Los Angeles Chargers",
+          "home": false,
+          "boston_score": 35,
+          "opponent_score": 10,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-06",
+          "day_of_week": "Sunday",
+          "time_et": "4:25 PM ET",
+          "opponent": "Buffalo Bills",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}

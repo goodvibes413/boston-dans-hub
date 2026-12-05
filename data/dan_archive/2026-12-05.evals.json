@@ -1,0 +1,95 @@
+{
+  "date": "2026-12-05",
+  "generated_at": "2026-12-05T16:52:43.069274+00:00",
+  "outcome": "retry",
+  "winning_attempt": 1,
+  "total_attempts": 3,
+  "generation_seconds": 60.2,
+  "pre_pass": {
+    "repetition_check": "pass",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "flagged_phrases": []
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 11,
+          "detail": "The output claims 'Without David Pastrnak and Hampus Lindholm in the lineup', but Hampus Lindholm is not on the Bruins' injury report (team_status.bruins.out) and is being described as missing from the lineup."
+        },
+        {
+          "rule": 23,
+          "detail": "The output says 'if we want to move to two straight wins' for the Patriots, but the Patriots are currently W1, so they are not on a winning streak and cannot move to two straight wins."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"against the buffalo bills and you better believe the intensity is\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"the nba cup adds a different kind of pressure\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"a full weekend of boston sports\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"the cs are heading out to\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"the patriots have a massive divisional\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 15,
+          "detail": "phantom game: output claims patriots has a game today (2026-12-05); upcoming_schedule lists none (next game 2026-12-06). Sentence: It is a quiet Saturday morning in the Hub, and thank heavens for that because my heart rate needs a serious reset before tomorrow's clash at Gillette."
+        },
+        {
+          "rule": 23,
+          "detail": "streak: \"We are dealing with some real personnel holes on defense after losing Christian Barmore to that leg injury, so the guys in the trenches are gonna have to step up and play the game of their lives if we want to move to two straight wins.\" claims a winning streak of 2 for the Patriots, but their computed streak is W1. W1: won the most recent game only. That is NOT a winning streak and must never be called one, or kept 'alive'. Before it: L2 (two straight). 'Snapped a two-game losing streak' is accurate."
+        }
+      ],
+      "duration_seconds": 2.2
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 9,
+          "detail": "The news_digest entry for the Patriots mentions a 'playoff push' which is speculative and editorializes on the team's current standing."
+        },
+        {
+          "rule": 15,
+          "detail": "phantom game: output claims patriots has a game today (2026-12-05); upcoming_schedule lists none (next game 2026-12-06). Sentence: It is a quiet Saturday morning in the Hub, and thank heavens for that because my heart rate needs a serious reset before the Bills roll into Foxborough tomorrow"
+        }
+      ],
+      "duration_seconds": 1.8
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 16,
+          "detail": "The Bruins are scheduled to play today, 2026-12-05, but the morning_brew fails to provide a real beat of two sentences about the matchup, instead only mentioning the game in a single paragraph."
+        }
+      ],
+      "duration_seconds": 22.5
+    }
+  ]
+}

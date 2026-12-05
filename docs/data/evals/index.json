@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-11-30",
     "2026-12-01",
     "2026-12-02",
     "2026-12-03",
-    "2026-12-04"
+    "2026-12-04",
+    "2026-12-05"
   ],
   "rules": [
     {
@@ -111,6 +111,16 @@
       "number": 21,
       "title": "Invented time split",
       "summary": "Puts a trend card's full-game stats in a half, quarter or period"
+    },
+    {
+      "number": 22,
+      "title": "Injured player described as playing",
+      "summary": "Describes a player on the injury report's out list as playing"
+    },
+    {
+      "number": 23,
+      "title": "Streak claim contradicts the record",
+      "summary": "Calls a run a streak the team's results don't show (one game is not a streak)"
     }
   ],
   "summary_5day": {
@@ -120,24 +130,24 @@
     "stale": 0,
     "most_flagged_rules": [
       {
-        "rule": 12,
-        "count": 4,
-        "title": "Game coverage gap"
+        "rule": 10,
+        "count": 5,
+        "title": "Voice repetition"
       },
       {
         "rule": 15,
-        "count": 3,
+        "count": 4,
         "title": "Phantom scheduled game"
       },
       {
-        "rule": 7,
-        "count": 1,
-        "title": "Fabricated statistics"
+        "rule": 23,
+        "count": 2,
+        "title": "Streak claim contradicts the record"
       }
     ],
     "rule15_agreement": {
       "deterministic": 0,
-      "llm": 2,
+      "llm": 1,
       "both": 0
     }
   }
