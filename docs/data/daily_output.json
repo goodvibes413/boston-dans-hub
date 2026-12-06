@@ -1,48 +1,62 @@
 {
-  "headline": "Patriots face massive test against Bills as weekend sports action begins",
+  "headline": "Patriots face massive Bills test while Hub sports teams thrive",
   "morning_brew": [
-    "It is a quiet Saturday morning in the Hub, and thank heavens for that because my heart rate needs a serious reset before tomorrow's clash at Gillette. The Patriots have a massive divisional test Sunday afternoon against the Buffalo Bills, and you better believe the intensity is cranking up to eleven. We are dealing with some real personnel holes on defense after losing Christian Barmore to that leg injury, so the guys in the trenches are gonna have to step up and play the game of their lives if we want to move to two straight wins. I spent half the night reading Mike Reiss's breakdown on our defensive options, and while I have faith in the staff, this is the kind of game where every single snap feels like a season-defining moment that could take three years off my life.",
-    "Looking ahead to the rest of the weekend, the Hub is buzzing with a full slate of action that has me already pacing the living room floor like my neighbor Rick waiting for the meter maid. The B's are back at the Garden this afternoon for a 1:00 PM ET puck drop against the Detroit Red Wings, and honestly, we need to see a much cleaner effort than what we got against Colorado. Without David Pastrnak and Hampus Lindholm in the lineup, the depth is being tested in a major way, and I am looking for the bottom six to generate some energy and make life miserable for Detroit early on. It is time to snap this losing funk and show that we can compete even when the roster is banged up, because watching this team struggle is like watching the T break down on the Pike at rush hour.",
-    "Finally, the C's are heading out to Little Caesars Arena later tonight for a 7:30 PM ET tip-off against the Detroit Pistons. The NBA Cup has been a wild ride, and grabbing a win on the road would be a fantastic way to keep the momentum rolling after that solid result against Charlotte. I want to see the bench continue to provide that spark we saw last game, and if Jayson Tatum can find his rhythm from deep, I think we have a real shot at coming home with a win in the bag. It is a full weekend of Boston sports, and I am just happy to be along for the ride, even if it's the kind of ride that makes me need an extra Dunks just to survive the tension."
+    "It is a beautiful Sunday in the Hub, though I haven't slept a wink thinking about this four twenty-five PM ET showdown at Gillette. The Patriots are back on the field for a pivotal divisional clash against Buffalo, and after last week's win out in Los Angeles, this is exactly the kind of game where you find out what you are really made of. We have some heavy lifting to do on that defensive front with Christian Barmore out, but I trust our group to dig deep and keep this momentum moving in the right direction. It is not just a game, it is the kind of AFC East brawl that reminds you exactly why we put up with all the stress during the week.",
+    "Saturday was a hell of a day for the rest of Boston sports. The Bruins put on a clinic at the Garden in a 6-3 win over the Red Wings, and it was a treat to see the depth guys step up with Morgan Geekie potting two goals to help lead the way. Jeremy Swayman stood tall when he had to, and seeing the team firing like that even with Elias Lindholm out is exactly what we needed to get back on track. It was a massive rebound performance that makes you feel like the squad is finally shaking off the doldrums and finding its identity again.",
+    "The C's also kept the ball rolling with a 117-103 win over the Pistons in Detroit. Jayson Tatum looked like his vintage self and it was great to see that kind of efficiency coming off the injury, proving he is taking the right steps forward. Payton Pritchard was a spark plug all night long, and watching this group continue to lock in during the NBA Cup has been a lot of fun. We keep grinding, we keep winning, and for once, I am heading into the football game feeling like the whole city is on a roll."
   ],
-  "trend_watch": [],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Jayson Tatum",
+      "trend": "Tatum dropped 27 points on 10-of-20 shooting and added six rebounds and six assists in the win over Detroit.",
+      "dans_take": "He is finding that efficiency again, and watching him operate like that makes the rest of the league look like they are running through molasses."
+    },
+    {
+      "category": "Heater",
+      "player": "Morgan Geekie",
+      "trend": "Geekie scored two goals and notched an assist to help drive the Bruins to a 6-3 win over the Red Wings.",
+      "dans_take": "That is the kind of depth production we have been begging for, and he was the absolute engine of that victory."
+    },
+    {
+      "category": "Heater",
+      "player": "Payton Pritchard",
+      "trend": "Pritchard poured in 23 points and dished out five assists while shooting 11-of-18 from the field.",
+      "dans_take": "He plays with a chip on his shoulder the size of the Zakim Bridge, and honestly, I love every second of it."
+    }
+  ],
   "news_digest": [
     {
-      "headline": "Patriots' options on defense after Christian Barmore ruled out",
-      "url": "https://www.espn.com/video/clip/_/id/50686538/patriots-options-defense-christian-barmore-ruled-out",
-      "dans_take": "Losing Barmore is a absolute gut punch, and if our defensive depth wasn't already under a microscope, it sure as hell is now against Josh Allen."
+      "headline": "Jayson Tatum takes 'big step' with efficient night in Celtics' NBA Cup win",
+      "url": "https://www.espn.com/nba/story/_/id/50699248/tatum-pritchard-combine-50-nba-cup-win-pistons",
+      "dans_take": "Seeing Tatum look this smooth is the best news we have had all season, and it is coming at the perfect time."
     },
     {
-      "headline": "2026 NBA Cup: Schedule, scores, quarterfinal matchups and updates",
-      "url": "https://www.espn.com/nba/story/_/id/49577473/2026-nba-season-tournament-cup-format-highlights-updates",
-      "dans_take": "The NBA Cup adds a different kind of pressure that feels a bit forced, but I'm praying the C's treat it like a Game 7 tonight."
-    },
-    {
-      "headline": "NHL Tonight: Atlantic Division showdowns highlight 12-game Saturday schedule",
-      "url": "https://www.espn.com/nhl/story/_/id/50686185/nhl-2026-27-tonight-games-schedule-matchups-stats-top-players-betting",
-      "dans_take": "Atlantic Division games are always a brawl, so the Bruins need to bring their A-game from the opening faceoff or we're in trouble."
+      "headline": "Weekly Patriots notes: Rookie tight end Eli Raridon emerging as solid contributor",
+      "url": "https://www.espn.com/nfl/story/_/id/50687893/patriots-notebook-eli-raridon-rookie-emerging",
+      "dans_take": "Raridon is turning heads, and I would love to see him play a big role in keeping the chains moving against the Bills this afternoon."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-04",
-      "played": false,
+      "home_team": "Detroit Pistons",
+      "away_team": "Boston Celtics",
+      "home_score": 103,
+      "away_score": 117,
+      "game_date": "2026-12-05",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-04",
-      "played": false,
-      "season_type": "unknown"
+      "home_team": "Boston Bruins",
+      "away_team": "Red Wings",
+      "home_score": 6,
+      "away_score": 3,
+      "game_date": "2026-12-05",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -50,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-04",
+      "game_date": "2026-12-05",
       "played": false,
       "season_type": "offseason"
     },
@@ -60,29 +74,23 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-04",
+      "game_date": "2026-12-05",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
     {
-      "date": "2026-12-05",
-      "matchup": "Detroit Red Wings at Boston Bruins",
-      "day_of_week": "Saturday",
-      "time_et": "1:00 PM ET"
-    },
-    {
-      "date": "2026-12-05",
-      "matchup": "Boston Celtics at Detroit Pistons",
-      "day_of_week": "Saturday",
-      "time_et": "7:30 PM ET"
-    },
-    {
       "date": "2026-12-06",
       "matchup": "Buffalo Bills at New England Patriots",
       "day_of_week": "Sunday",
       "time_et": "4:25 PM ET"
+    },
+    {
+      "date": "2026-12-08",
+      "matchup": "Boston Celtics at Atlanta Hawks",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
     },
     {
       "date": "2026-12-08",
@@ -107,6 +115,18 @@
       "matchup": "New Jersey Devils at Boston Bruins",
       "day_of_week": "Saturday",
       "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-13",
+      "matchup": "Boston Bruins at Carolina Hurricanes",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-13",
+      "matchup": "Boston Celtics at Brooklyn Nets",
+      "day_of_week": "Sunday",
+      "time_et": "3:00 PM ET"
     }
   ],
   "_timings": [
@@ -114,110 +134,41 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.24,
-      "prompt_tokens": 43298,
-      "output_tokens": 1358,
+      "seconds": 5.01,
+      "prompt_tokens": 47754,
+      "output_tokens": 1488,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.2,
-      "prompt_tokens": 19929,
-      "output_tokens": 1449,
+      "seconds": 4.51,
+      "prompt_tokens": 20059,
+      "output_tokens": 1501,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-05T16:53:43.258422+00:00",
+  "generated_at": "2026-12-06T16:53:46.949417+00:00",
   "_quality_warning": true,
   "_quality_flags": [
     {
-      "rule": 11,
-      "detail": "The output claims 'Without David Pastrnak and Hampus Lindholm in the lineup', but Hampus Lindholm is not on the Bruins' injury report (team_status.bruins.out) and is being described as missing from the lineup."
-    },
-    {
-      "rule": 23,
-      "detail": "The output says 'if we want to move to two straight wins' for the Patriots, but the Patriots are currently W1, so they are not on a winning streak and cannot move to two straight wins."
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"the nba cup has been a\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     },
     {
       "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"against the buffalo bills and you better believe the intensity is\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "repetition: formulaic paragraph opener \"it is a ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     },
     {
       "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"the nba cup adds a different kind of pressure\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"a full weekend of boston sports\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"the cs are heading out to\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"the patriots have a massive divisional\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 15,
-      "detail": "phantom game: output claims patriots has a game today (2026-12-05); upcoming_schedule lists none (next game 2026-12-06). Sentence: It is a quiet Saturday morning in the Hub, and thank heavens for that because my heart rate needs a serious reset before tomorrow's clash at Gillette."
-    },
-    {
-      "rule": 23,
-      "detail": "streak: \"We are dealing with some real personnel holes on defense after losing Christian Barmore to that leg injury, so the guys in the trenches are gonna have to step up and play the game of their lives if we want to move to two straight wins.\" claims a winning streak of 2 for the Patriots, but their computed streak is W1. W1: won the most recent game only. That is NOT a winning streak and must never be called one, or kept 'alive'. Before it: L2 (two straight). 'Snapped a two-game losing streak' is accurate."
+      "detail": "repetition: formulaic paragraph opener \"patriots face massive ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-05",
+    "as_of": "2026-12-06",
     "teams": [
-      {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "14-8",
-        "last": {
-          "date": "2026-12-02",
-          "day_of_week": "Wednesday",
-          "opponent": "Charlotte Hornets",
-          "home": true,
-          "boston_score": 105,
-          "opponent_score": 99,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-05",
-          "day_of_week": "Saturday",
-          "time_et": "7:30 PM ET",
-          "opponent": "Detroit Pistons",
-          "home": false,
-          "season_type": "regular",
-          "is_today": true
-        }
-      },
-      {
-        "team": "bruins",
-        "label": "Bruins",
-        "sport": "NHL",
-        "phase": "regular",
-        "opener": false,
-        "record": "16-10-1",
-        "last": null,
-        "next": {
-          "date": "2026-12-05",
-          "day_of_week": "Saturday",
-          "time_et": "1:00 PM ET",
-          "opponent": "Detroit Red Wings",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true
-        }
-      },
       {
         "team": "patriots",
         "label": "Patriots",
@@ -242,6 +193,60 @@
           "opponent": "Buffalo Bills",
           "home": true,
           "season_type": "regular",
+          "is_today": true
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "15-8",
+        "last": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "opponent": "Detroit Pistons",
+          "home": false,
+          "boston_score": 117,
+          "opponent_score": 103,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "time_et": "7:00 PM ET",
+          "opponent": "Atlanta Hawks",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "17-10-1",
+        "last": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "opponent": "Red Wings",
+          "home": true,
+          "boston_score": 6,
+          "opponent_score": 3,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "time_et": "7:00 PM ET",
+          "opponent": "Florida Panthers",
+          "home": false,
+          "season_type": "regular",
           "is_today": false
         }
       },
@@ -257,5 +262,5 @@
       }
     ]
   },
-  "date": "2026-12-05"
+  "date": "2026-12-06"
 }

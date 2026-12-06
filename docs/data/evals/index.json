@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-12-01",
     "2026-12-02",
     "2026-12-03",
     "2026-12-04",
-    "2026-12-05"
+    "2026-12-05",
+    "2026-12-06"
   ],
   "rules": [
     {
@@ -131,13 +131,13 @@
     "most_flagged_rules": [
       {
         "rule": 10,
-        "count": 5,
+        "count": 9,
         "title": "Voice repetition"
       },
       {
-        "rule": 15,
-        "count": 4,
-        "title": "Phantom scheduled game"
+        "rule": 12,
+        "count": 3,
+        "title": "Game coverage gap"
       },
       {
         "rule": 23,
@@ -147,7 +147,7 @@
     ],
     "rule15_agreement": {
       "deterministic": 0,
-      "llm": 1,
+      "llm": 0,
       "both": 0
     }
   }
