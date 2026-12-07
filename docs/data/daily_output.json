@@ -1,62 +1,67 @@
 {
-  "headline": "Patriots face massive Bills test while Hub sports teams thrive",
+  "headline": "Patriots survive Bills in absolute nail biter to stay alive",
   "morning_brew": [
-    "It is a beautiful Sunday in the Hub, though I haven't slept a wink thinking about this four twenty-five PM ET showdown at Gillette. The Patriots are back on the field for a pivotal divisional clash against Buffalo, and after last week's win out in Los Angeles, this is exactly the kind of game where you find out what you are really made of. We have some heavy lifting to do on that defensive front with Christian Barmore out, but I trust our group to dig deep and keep this momentum moving in the right direction. It is not just a game, it is the kind of AFC East brawl that reminds you exactly why we put up with all the stress during the week.",
-    "Saturday was a hell of a day for the rest of Boston sports. The Bruins put on a clinic at the Garden in a 6-3 win over the Red Wings, and it was a treat to see the depth guys step up with Morgan Geekie potting two goals to help lead the way. Jeremy Swayman stood tall when he had to, and seeing the team firing like that even with Elias Lindholm out is exactly what we needed to get back on track. It was a massive rebound performance that makes you feel like the squad is finally shaking off the doldrums and finding its identity again.",
-    "The C's also kept the ball rolling with a 117-103 win over the Pistons in Detroit. Jayson Tatum looked like his vintage self and it was great to see that kind of efficiency coming off the injury, proving he is taking the right steps forward. Payton Pritchard was a spark plug all night long, and watching this group continue to lock in during the NBA Cup has been a lot of fun. We keep grinding, we keep winning, and for once, I am heading into the football game feeling like the whole city is on a roll."
+    "I am still catching my breath after that Sunday afternoon cardiac event at Gillette. Watching the Patriots hold off the Buffalo Bills for a twenty-six to twenty-four win took about three years off my life, but that is the kind of victory that makes you feel like a genius for sitting through the early-season mess. Tommy DeVito played with some serious poise under pressure, and when you look at the way this team has rallied to put together a two-game winning streak, you have to give them credit for fighting through the adversity. We are sitting at seven and five now, and in this league, winning these tight divisional battles is exactly how you earn your stripes.",
+    "The defense had their hands full, but they buckled down when it mattered most to seal the deal in regulation. Rhamondre Stevenson was an absolute force on the ground, wearing down the Bills and keeping our offense on the field when we needed to burn clock. It was not always pretty, and the lead changes kept me pacing the living room like I was waiting for bad news from the DMV, but seeing the guys finish strong was a massive relief. We needed this one to keep our heads above water in the AFC, and for the first time in a while, it feels like we are actually controlling our own destiny.",
+    "Looking ahead, the schedule does not get any easier with Minnesota coming to town on Thursday night. We have a few days to get healthy and clean up the mistakes that kept Buffalo in the game, but I like the grit this group is showing. The atmosphere at Gillette was electric, and if we can bring that same intensity under the lights on Thursday, we might just be looking at a very interesting stretch run. Enjoy the win, Boston, because we earned every damn second of it."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "Jayson Tatum",
-      "trend": "Tatum dropped 27 points on 10-of-20 shooting and added six rebounds and six assists in the win over Detroit.",
-      "dans_take": "He is finding that efficiency again, and watching him operate like that makes the rest of the league look like they are running through molasses."
+      "player": "Tommy DeVito",
+      "trend": "Completed nineteen of twenty-five passes for two hundred sixty-five yards and two touchdowns in the victory.",
+      "dans_take": "DeVito looked like a grizzled veteran out there, making the right reads and staying cool when the pocket started to collapse."
     },
     {
-      "category": "Heater",
-      "player": "Morgan Geekie",
-      "trend": "Geekie scored two goals and notched an assist to help drive the Bruins to a 6-3 win over the Red Wings.",
-      "dans_take": "That is the kind of depth production we have been begging for, and he was the absolute engine of that victory."
+      "category": "Ground Game",
+      "player": "Rhamondre Stevenson",
+      "trend": "Rushed seventeen times for ninety-two yards to anchor the Patriots offensive attack.",
+      "dans_take": "Stevenson was a wrecking ball all afternoon, consistently finding the tough yards and wearing down that Bills front seven until they gave up."
     },
     {
-      "category": "Heater",
-      "player": "Payton Pritchard",
-      "trend": "Pritchard poured in 23 points and dished out five assists while shooting 11-of-18 from the field.",
-      "dans_take": "He plays with a chip on his shoulder the size of the Zakim Bridge, and honestly, I love every second of it."
+      "category": "Depth Watch",
+      "player": "DeMario Douglas",
+      "trend": "Hauled in five passes for seventy-six yards as the primary target for the passing game.",
+      "dans_take": "Douglas is turning into such a reliable weapon, and he consistently found the soft spots in the Bills secondary today like he was playing against air."
     }
   ],
   "news_digest": [
     {
-      "headline": "Jayson Tatum takes 'big step' with efficient night in Celtics' NBA Cup win",
-      "url": "https://www.espn.com/nba/story/_/id/50699248/tatum-pritchard-combine-50-nba-cup-win-pistons",
-      "dans_take": "Seeing Tatum look this smooth is the best news we have had all season, and it is coming at the perfect time."
+      "headline": "Tommy DeVito's impact in the Patriots' win over the Bills",
+      "url": "https://www.espn.com/video/clip/_/id/50714923/tommy-devito-impact-patriots-win-bills",
+      "dans_take": "He is bringing a different kind of swagger to that huddle, and the results are starting to show on the scoreboard."
     },
     {
-      "headline": "Weekly Patriots notes: Rookie tight end Eli Raridon emerging as solid contributor",
-      "url": "https://www.espn.com/nfl/story/_/id/50687893/patriots-notebook-eli-raridon-rookie-emerging",
-      "dans_take": "Raridon is turning heads, and I would love to see him play a big role in keeping the chains moving against the Bills this afternoon."
+      "headline": "Hawks and Celtics play Tuesday in NBA Cup semifinals",
+      "url": "http://www.espn.com/nba/preview?gameId=401937079",
+      "dans_take": "The NBA Cup isn't the real trophy, but I'll take any win we can get this time of year."
+    },
+    {
+      "headline": "Bruins visit the Panthers after Geekie's 2-goal game",
+      "url": "http://www.espn.com/nhl/preview?gameId=401892883",
+      "dans_take": "The Panthers still owe us for that 2023 collapse, so let's see if the boys can keep the momentum going."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Detroit Pistons",
-      "away_team": "Boston Celtics",
-      "home_score": 103,
-      "away_score": 117,
-      "game_date": "2026-12-05",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-06",
+      "played": false,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Boston Bruins",
-      "away_team": "Red Wings",
-      "home_score": 6,
-      "away_score": 3,
-      "game_date": "2026-12-05",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-06",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -64,28 +69,22 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-05",
+      "game_date": "2026-12-06",
       "played": false,
       "season_type": "offseason"
     },
     "patriots": {
       "sport": "NFL",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-05",
-      "played": false,
+      "home_team": "New England Patriots",
+      "away_team": "Buffalo Bills",
+      "home_score": 26,
+      "away_score": 24,
+      "game_date": "2026-12-06",
+      "played": true,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-06",
-      "matchup": "Buffalo Bills at New England Patriots",
-      "day_of_week": "Sunday",
-      "time_et": "4:25 PM ET"
-    },
     {
       "date": "2026-12-08",
       "matchup": "Boston Celtics at Atlanta Hawks",
@@ -127,6 +126,12 @@
       "matchup": "Boston Celtics at Brooklyn Nets",
       "day_of_week": "Sunday",
       "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2026-12-14",
+      "matchup": "Washington Wizards at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "7:30 PM ET"
     }
   ],
   "_timings": [
@@ -134,40 +139,25 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 5.01,
-      "prompt_tokens": 47754,
-      "output_tokens": 1488,
+      "seconds": 8.18,
+      "prompt_tokens": 44752,
+      "output_tokens": 1509,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.51,
-      "prompt_tokens": 20059,
-      "output_tokens": 1501,
+      "seconds": 11.5,
+      "prompt_tokens": 20080,
+      "output_tokens": 1523,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-06T16:53:46.949417+00:00",
-  "_quality_warning": true,
-  "_quality_flags": [
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"the nba cup has been a\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: formulaic paragraph opener \"it is a ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: formulaic paragraph opener \"patriots face massive ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    }
-  ],
+  "generated_at": "2026-12-07T21:31:54.133959+00:00",
   "team_pulse": {
-    "as_of": "2026-12-06",
+    "as_of": "2026-12-07",
     "teams": [
       {
         "team": "patriots",
@@ -175,25 +165,25 @@
         "sport": "NFL",
         "phase": "regular",
         "opener": false,
-        "record": "6-5",
+        "record": "7-5",
         "last": {
-          "date": "2026-11-29",
+          "date": "2026-12-06",
           "day_of_week": "Sunday",
-          "opponent": "Los Angeles Chargers",
-          "home": false,
-          "boston_score": 35,
-          "opponent_score": 10,
+          "opponent": "Buffalo Bills",
+          "home": true,
+          "boston_score": 26,
+          "opponent_score": 24,
           "result": "W",
           "season_type": "regular"
         },
         "next": {
-          "date": "2026-12-06",
-          "day_of_week": "Sunday",
-          "time_et": "4:25 PM ET",
-          "opponent": "Buffalo Bills",
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "time_et": "8:15 PM ET",
+          "opponent": "Minnesota Vikings",
           "home": true,
           "season_type": "regular",
-          "is_today": true
+          "is_today": false
         }
       },
       {
@@ -262,5 +252,5 @@
       }
     ]
   },
-  "date": "2026-12-06"
+  "date": "2026-12-07"
 }
