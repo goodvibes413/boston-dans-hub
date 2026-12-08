@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-08",
+  "generated_at": "2026-12-08T20:06:20.093785+00:00",
+  "outcome": "retry",
+  "winning_attempt": 2,
+  "total_attempts": 2,
+  "generation_seconds": 20.5,
+  "pre_pass": {
+    "repetition_check": "pass",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "flagged_phrases": []
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 12,
+          "detail": "The Patriots played the Buffalo Bills on 2026-12-06, which is within the 7-day rolling window, but the morning_brew fails to mention the game result or reaction."
+        }
+      ],
+      "duration_seconds": 2.0
+    },
+    {
+      "attempt": 2,
+      "verdict": "PASS",
+      "severity": "low",
+      "flags": [],
+      "duration_seconds": 1.2
+    }
+  ]
+}

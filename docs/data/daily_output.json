@@ -1,45 +1,35 @@
 {
-  "headline": "Patriots survive Bills in absolute nail biter to stay alive",
+  "headline": "Road warriors C's and B's look to keep the momentum going",
   "morning_brew": [
-    "I am still catching my breath after that Sunday afternoon cardiac event at Gillette. Watching the Patriots hold off the Buffalo Bills for a twenty-six to twenty-four win took about three years off my life, but that is the kind of victory that makes you feel like a genius for sitting through the early-season mess. Tommy DeVito played with some serious poise under pressure, and when you look at the way this team has rallied to put together a two-game winning streak, you have to give them credit for fighting through the adversity. We are sitting at seven and five now, and in this league, winning these tight divisional battles is exactly how you earn your stripes.",
-    "The defense had their hands full, but they buckled down when it mattered most to seal the deal in regulation. Rhamondre Stevenson was an absolute force on the ground, wearing down the Bills and keeping our offense on the field when we needed to burn clock. It was not always pretty, and the lead changes kept me pacing the living room like I was waiting for bad news from the DMV, but seeing the guys finish strong was a massive relief. We needed this one to keep our heads above water in the AFC, and for the first time in a while, it feels like we are actually controlling our own destiny.",
-    "Looking ahead, the schedule does not get any easier with Minnesota coming to town on Thursday night. We have a few days to get healthy and clean up the mistakes that kept Buffalo in the game, but I like the grit this group is showing. The atmosphere at Gillette was electric, and if we can bring that same intensity under the lights on Thursday, we might just be looking at a very interesting stretch run. Enjoy the win, Boston, because we earned every damn second of it."
+    "It is a wicked busy Tuesday in the Hub with both the C's and the B's packing their bags for some serious road tests. The Celtics are heading down to Atlanta for an NBA Cup semifinal, and while I keep telling myself it is just an in-season tournament, watching this group lock in is a hell of a lot of fun. They have been firing on all cylinders lately, and I just hope they can keep that heat cranked up against the Hawks tonight. It is the kind of high-stakes game that takes three years off my life, and you better believe I will be glued to the screen until the final buzzer sounds.",
+    "Over on the ice, the Bruins are down in Florida to tangle with the Panthers. We all know the bad blood that exists between these two after the heartbreak from a few seasons back, so you know the boys will be looking to send a message. It is a tough rink to play in, but seeing the way the team responded in our last win shows they are starting to find their identity again. It is a massive night for both clubs, and I am just praying we wake up tomorrow morning with two big wins in the column.",
+    "Looking at the Patriots, the focus shifts to Thursday night and the arrival of the Minnesota Vikings at Gillette Stadium. After that wild, stress-filled win over the Bills, the squad has a short week to get right and keep this momentum building. It is good to see some of the absolute legends like Rob Gronkowski getting recognized in the Hall of Fame voting, but my eyes are locked on Thursday's kickoff. We are right in the thick of the stretch run, and every single snap matters for our playoff hopes."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "Tommy DeVito",
-      "trend": "Completed nineteen of twenty-five passes for two hundred sixty-five yards and two touchdowns in the victory.",
-      "dans_take": "DeVito looked like a grizzled veteran out there, making the right reads and staying cool when the pocket started to collapse."
+      "player": "Jayson Tatum",
+      "trend": "Tatum poured in twenty-seven points and showed incredible efficiency throughout the win over Detroit.",
+      "dans_take": "He is clearly finding that next gear in his recovery, and the rest of the league should be plenty worried."
+    },
+    {
+      "category": "Depth Watch",
+      "player": "Morgan Geekie",
+      "trend": "Geekie provided a massive lift by burying two goals in the victory against the Red Wings.",
+      "dans_take": "Seeing the bottom six guys step up like that is exactly the kind of grit we need to stay competitive."
     },
     {
       "category": "Ground Game",
       "player": "Rhamondre Stevenson",
-      "trend": "Rushed seventeen times for ninety-two yards to anchor the Patriots offensive attack.",
-      "dans_take": "Stevenson was a wrecking ball all afternoon, consistently finding the tough yards and wearing down that Bills front seven until they gave up."
-    },
-    {
-      "category": "Depth Watch",
-      "player": "DeMario Douglas",
-      "trend": "Hauled in five passes for seventy-six yards as the primary target for the passing game.",
-      "dans_take": "Douglas is turning into such a reliable weapon, and he consistently found the soft spots in the Bills secondary today like he was playing against air."
+      "trend": "Stevenson served as a workhorse in the backfield and helped wear down the Bills' defensive front all afternoon.",
+      "dans_take": "That is the kind of physical running that sets the tone and makes the whole defense miserable."
     }
   ],
   "news_digest": [
     {
-      "headline": "Tommy DeVito's impact in the Patriots' win over the Bills",
-      "url": "https://www.espn.com/video/clip/_/id/50714923/tommy-devito-impact-patriots-win-bills",
-      "dans_take": "He is bringing a different kind of swagger to that huddle, and the results are starting to show on the scoreboard."
-    },
-    {
-      "headline": "Hawks and Celtics play Tuesday in NBA Cup semifinals",
-      "url": "http://www.espn.com/nba/preview?gameId=401937079",
-      "dans_take": "The NBA Cup isn't the real trophy, but I'll take any win we can get this time of year."
-    },
-    {
-      "headline": "Bruins visit the Panthers after Geekie's 2-goal game",
-      "url": "http://www.espn.com/nhl/preview?gameId=401892883",
-      "dans_take": "The Panthers still owe us for that 2023 collapse, so let's see if the boys can keep the momentum going."
+      "headline": "Roethlisberger, Peterson, Gronkowski, Brown, Sherman advance in HOF voting",
+      "url": "https://www.espn.com/nfl/story/_/id/50723014/pro-football-hall-fame-trims-2027-player-nominees-25",
+      "dans_take": "Seeing Gronk on that ballot makes me feel about a hundred years old, but he is a first-ballot lock for Canton."
     }
   ],
   "box_scores": {
@@ -49,7 +39,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-06",
+      "game_date": "2026-12-07",
       "played": false,
       "season_type": "regular"
     },
@@ -59,7 +49,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-06",
+      "game_date": "2026-12-07",
       "played": false,
       "season_type": "unknown"
     },
@@ -69,18 +59,18 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-06",
+      "game_date": "2026-12-07",
       "played": false,
       "season_type": "offseason"
     },
     "patriots": {
       "sport": "NFL",
-      "home_team": "New England Patriots",
-      "away_team": "Buffalo Bills",
-      "home_score": 26,
-      "away_score": 24,
-      "game_date": "2026-12-06",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-07",
+      "played": false,
       "season_type": "regular"
     }
   },
@@ -132,6 +122,12 @@
       "matchup": "Washington Wizards at Boston Celtics",
       "day_of_week": "Monday",
       "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-15",
+      "matchup": "Florida Panthers at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
     }
   ],
   "_timings": [
@@ -139,26 +135,87 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 8.18,
-      "prompt_tokens": 44752,
-      "output_tokens": 1509,
+      "seconds": 13.33,
+      "prompt_tokens": 43696,
+      "output_tokens": 1294,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 11.5,
-      "prompt_tokens": 20080,
-      "output_tokens": 1523,
+      "seconds": 3.37,
+      "prompt_tokens": 19865,
+      "output_tokens": 1325,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-07T21:31:54.133959+00:00",
+  "_grounding": "off",
+  "generated_at": "2026-12-08T20:06:40.614309+00:00",
+  "_regenerated": true,
+  "_regeneration_reason": [
+    {
+      "rule": 12,
+      "detail": "The Patriots played the Buffalo Bills on 2026-12-06, which is within the 7-day rolling window, but the morning_brew fails to mention the game result or reaction."
+    }
+  ],
   "team_pulse": {
-    "as_of": "2026-12-07",
+    "as_of": "2026-12-08",
     "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "15-8",
+        "last": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "opponent": "Detroit Pistons",
+          "home": false,
+          "boston_score": 117,
+          "opponent_score": 103,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "time_et": "7:00 PM ET",
+          "opponent": "Atlanta Hawks",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "17-10-1",
+        "last": {
+          "date": "2026-12-05",
+          "day_of_week": "Saturday",
+          "opponent": "Red Wings",
+          "home": true,
+          "boston_score": 6,
+          "opponent_score": 3,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "time_et": "7:00 PM ET",
+          "opponent": "Florida Panthers",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true
+        }
+      },
       {
         "team": "patriots",
         "label": "Patriots",
@@ -187,60 +244,6 @@
         }
       },
       {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "15-8",
-        "last": {
-          "date": "2026-12-05",
-          "day_of_week": "Saturday",
-          "opponent": "Detroit Pistons",
-          "home": false,
-          "boston_score": 117,
-          "opponent_score": 103,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-08",
-          "day_of_week": "Tuesday",
-          "time_et": "7:00 PM ET",
-          "opponent": "Atlanta Hawks",
-          "home": false,
-          "season_type": "regular",
-          "is_today": false
-        }
-      },
-      {
-        "team": "bruins",
-        "label": "Bruins",
-        "sport": "NHL",
-        "phase": "regular",
-        "opener": false,
-        "record": "17-10-1",
-        "last": {
-          "date": "2026-12-05",
-          "day_of_week": "Saturday",
-          "opponent": "Red Wings",
-          "home": true,
-          "boston_score": 6,
-          "opponent_score": 3,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-08",
-          "day_of_week": "Tuesday",
-          "time_et": "7:00 PM ET",
-          "opponent": "Florida Panthers",
-          "home": false,
-          "season_type": "regular",
-          "is_today": false
-        }
-      },
-      {
         "team": "redsox",
         "label": "Red Sox",
         "sport": "MLB",
@@ -252,5 +255,5 @@
       }
     ]
   },
-  "date": "2026-12-07"
+  "date": "2026-12-08"
 }
