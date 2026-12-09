@@ -27,8 +27,8 @@ Checks (in order):
   2. required keys present
   3. the post is for today's Boston date (its `date` stamp, else generated_at
      read in ET) — pipeline_dates.today_et(), the same day the brew's own
-     freshness gate uses. Before MISS_GRACE_ET_HOUR, yesterday's post still
-     counts: the day's first brew slot has not had its chance yet.
+     freshness gate uses. Before MISS_GRACE_ET_HOUR (03:00 ET), yesterday's
+     post still counts: last night's games may not all be final.
   4. not a stale republish (_stale) or safe fallback (_fallback)
   5. the live site serves content of the same vintage (advisory — a fetch
      failure never fails the run, but serving an older day does)
@@ -48,8 +48,10 @@ Env vars:
   SITE_URL      optional, live daily_output.json URL. Empty string skips
                 the live check entirely.
   GITHUB_OUTPUT optional, when set receives status=, missed=, summary=,
-                details=, post_day= and today_et= for the workflow to key
-                its dispatch and issue text off.
+                details=, post_day=, today_et= and dispatch_reason= for the
+                workflow to key its dispatch and issue text off.
+  GITHUB_STEP_SUMMARY optional, receives the dispatch decision, so a run
+                that dispatched nothing says why in its job summary.
 """
 
 import json
@@ -69,12 +71,18 @@ DEFAULT_SITE_URL = (
 REQUIRED_KEYS = {"morning_brew", "trend_watch", "news_digest", "box_scores", "schedule"}
 SITE_TIMEOUT_SECONDS = 20
 
-# "Today" is the Boston calendar day. The brew's first slot is 08:00 UTC
-# (03:00 EST / 04:00 EDT) and scheduled runs start 1-2 h late, so until 06:00
-# ET yesterday's post is still the correct one to be serving: no slot has had
-# its chance. This also covers a watchdog run delayed past midnight ET, which
-# must not call the day that just ended "missed".
-MISS_GRACE_ET_HOUR = 6
+# "Today" is the Boston calendar day. Until 03:00 ET yesterday's post is still
+# the right one to be serving: a late West Coast game can run past 1 AM ET, and
+# 03:00 ET is the brew's designed start (its primary slot is 07:53 UTC). This
+# also covers a watchdog run delayed past midnight ET, which must not call the
+# day that just ended "missed".
+#
+# It was 06:00 until 2026-12-09. With GitHub delaying every scheduled run by 8
+# to 11 hours, the watchdog's only runs in the small hours were delayed slots
+# from the day before, and the grace window threw them away: at 08:11 UTC on
+# 2026-12-08 (3:11 AM ET) it found Sunday's post on Monday, called it healthy
+# and dispatched nothing. Monday's brew published at 3 PM ET.
+MISS_GRACE_ET_HOUR = 3
 MISSED_PREFIX = "No publish for today"
 
 
@@ -112,6 +120,28 @@ def post_day(data: dict) -> date | None:
 def is_missed(problems: list) -> bool:
     """True when the problems include no publish for today's Boston date."""
     return any(p.startswith(MISSED_PREFIX) for p in problems)
+
+
+def dispatch_reason(problems: list, day: date | None, now: datetime) -> str:
+    """
+    One line saying whether this check dispatches the brew, and why.
+
+    2026-12-09: the watchdog ran four times between 00:20 and 07:40 UTC and
+    dispatched nothing, and nothing in its log said that was the plan rather
+    than a failure. Three were Dec 8 evening in Boston with Dec 8 published;
+    the fourth was 2:40 AM ET, inside the grace window.
+    """
+    today = today_et(now)
+    clock = now.astimezone(ET).strftime("%H:%M %Z")
+    if is_missed(problems):
+        return (f"DISPATCH: the post is for {day or 'an unknown day'}, older than "
+                f"today's Boston date {today} ({clock})")
+    if day == today:
+        return f"NO DISPATCH: today's post ({today}) is published ({clock} in Boston)"
+    if day is not None and day == today - timedelta(days=1):
+        return (f"NO DISPATCH: it is {clock} in Boston, before {MISS_GRACE_ET_HOUR:02d}:00 ET, "
+                f"so yesterday's post ({day}) still counts")
+    return f"NO DISPATCH: not a missed day ({clock} in Boston); see the problems above"
 
 
 def fetch_live(url: str) -> tuple:
@@ -248,6 +278,16 @@ def main() -> int:
         else (notes[0] if notes else "Content is current.")
     )
     print(f"\n  => {status.upper()}" + (" (MISSED: no publish for today)" if missed else ""))
+    decision = dispatch_reason(problems, _published_day(output_path), now)
+    print(f"  {decision}")
+
+    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if step_summary:
+        with Path(step_summary).open("a") as fh:
+            fh.write(f"### Content watchdog: {status}\n\n"
+                     f"- Checked at {now.strftime('%Y-%m-%d %H:%M UTC')}; Boston date "
+                     f"{today_et(now)}; post is for {_published_day(output_path) or 'unknown'}\n"
+                     f"- {decision}\n\n")
 
     gh_output = os.environ.get("GITHUB_OUTPUT")
     if gh_output:
@@ -260,6 +300,7 @@ def main() -> int:
             fh.write(f"today_et={today_et(now)}\n")
             fh.write(f"post_day={_published_day(output_path) or ''}\n")
             fh.write(f"summary={one_line}\n")
+            fh.write(f"dispatch_reason={decision}\n")
             fh.write(f"details={' | '.join(problems + notes).replace(chr(10), ' ')}\n")
             fh.flush()
             os.fsync(fh.fileno())

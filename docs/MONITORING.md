@@ -28,13 +28,18 @@ scheduler simply created no `schedule` runs for the repo after 20:05 UTC on the
 
 So the watchdog now:
 
-- **Runs on its own slots**: 11:47, 13:47, 16:17, 19:17 and 23:17 UTC. None is
-  one of the brew's slots, none is on :00 or :30 (the scheduler's busiest
-  minutes), and all are after 06:00 ET.
+- **Runs on its own slots**: 11:15, 13:15, 16:17, 19:17 and 23:17 UTC. None is
+  one of the brew's slots (07:53, 09:23, 10:53, 12:53, 14:53 UTC), none is on
+  :00 or :30 (the scheduler's busiest minutes), and all are after 06:00 ET.
+  The 11:15 and 13:15 morning slots were asked for on 2026-12-06 and only
+  applied on 2026-12-09; until then they were 11:47 and 13:47.
 - **Judges the Boston day**: the post's `date` against
   `pipeline_dates.today_et()`, the same day the brew's freshness gate uses.
-  Before 06:00 ET yesterday's post still counts, because the first brew slot
-  (03:00 ET) has not had its chance.
+  Before 03:00 ET yesterday's post still counts, because a late West Coast
+  game may not be final. (It was 06:00 ET until 2026-12-09; see below.)
+- **Says what it decided**: every run writes `DISPATCH: …` or
+  `NO DISPATCH: …` with the reason to its log and job summary, and the dispatch
+  step adds whether `gh workflow run` succeeded.
 - **Acts on a missed day**: when no post exists for today, it runs
   `gh workflow run morning_brew.yml --ref main` with the job's `GITHUB_TOKEN`
   (`actions: write`; `workflow_dispatch` is exempt from the rule that
@@ -45,6 +50,26 @@ So the watchdog now:
   the next healthy check.
 - A stale or fallback day is not "missed" (it published, under today's date);
   it still gets the `content-stale` alert, and the brew's own later slots retry.
+
+### 2026-12-03 to 12-09: every scheduled slot fired 8 to 14 hours late
+
+The brew's 08:00 UTC slot fired near 16:45 UTC; its 11:00–15:00 UTC slots landed
+between 21:00 and 04:00 UTC, the previous evening in Boston, and skipped because
+that day was published. The watchdog's slots were delayed just as much. On
+2026-12-09 its four runs (00:20, 01:53, 04:06, 07:40 UTC) were Dec 8's slots:
+three found Dec 8 published (it was still Dec 8 in Boston), and the fourth,
+2:40 AM ET, fell inside the old 06:00 ET grace window. At 08:11 UTC on Dec 8
+(3:11 AM ET) the same window kept it from dispatching on a day that was in fact
+missed. Hence the 03:00 ET grace. No change to a cron line pulls a delayed slot
+earlier; only a dispatch from outside the scheduler does.
+
+The external 2:53 AM ET dispatch that used to cover this (a Claude scheduled
+task, "Morning Brew 3 AM kickoff", running `gh api -X POST
+…/morning_brew.yml/dispatches`) last started a run on 2026-12-01. From Dec 2 to
+Dec 5 its session could not dispatch: the GitHub MCP tools it was written for
+were retired, and the `gh api` replacement was refused by that session's
+permission check because no allow rule exists for it. It was switched off on
+2026-12-05 and has not fired since.
 
 More watchdog slots do not help when the scheduler fires nothing at all, which is
 what happened on 2026-12-04. For that, the watchdog takes `workflow_dispatch`, and

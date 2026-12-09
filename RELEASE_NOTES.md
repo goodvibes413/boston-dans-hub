@@ -5,6 +5,33 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-09 — Fixes from the Dec 3–9 bug review
+
+One commit per fix, each with its regression test. A fix already on `main` was
+skipped and is noted here.
+
+- **Fix 1 (critical): the brew had not published on time since Dec 3.** It was not
+  a date bug. From 2026-12-03 GitHub delayed every scheduled slot by 8 to 14 hours:
+  the 08:00 UTC slot fired near 16:45 UTC, and the 11:00–15:00 UTC slots landed
+  between 21:00 and 04:00 UTC, the previous evening in Boston. The Dec 8 runs at
+  00:15, 02:39 and 03:52 UTC were Dec 7's slots; the freshness gate rightly saw
+  Dec 7 published and skipped. The watchdog's slots were delayed the same way, and
+  its 06:00 ET grace window then threw away the only runs that landed in the small
+  hours (08:11 UTC Dec 8, 07:40 UTC Dec 9). It has never dispatched a brew. The
+  external 2:53 AM ET dispatch, a Claude scheduled task, last started a run on
+  Dec 1: its session's `gh api` dispatch was refused by a permission check from
+  Dec 2 to Dec 5, and the task was switched off on Dec 5.
+  - Brew slots moved off :00/:30 to 07:53, 09:23, 10:53, 12:53 and 14:53 UTC (none
+    was before 05:00 UTC; the early-UTC runs were late slots).
+  - The freshness gate is `scripts/freshness_gate.py` now, and writes the run time
+    in ET, the Boston date it compares, the post's date and the reason to the job
+    summary. Its `generated_at` fallback reads the Boston day, not the UTC one.
+  - The watchdog runs at 11:15 and 13:15 UTC (the Dec 6 request) plus its three
+    afternoon slots, dispatches from 03:00 ET instead of 06:00, and logs
+    `DISPATCH` / `NO DISPATCH` with the reason, plus the dispatch result.
+
+---
+
 ## 2026-12-05 — Injured players and one-game "streaks": Friday's two Patriots errors
 
 The 2026-12-04 brew passed every pre-pass and the judge with two factual errors about

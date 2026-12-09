@@ -485,14 +485,14 @@ class TestWatchdog(unittest.TestCase):
         self.assertTrue(any("regeneration" in n for n in notes))
 
     def test_past_midnight_grace_accepts_yesterday(self):
-        """Before 06:00 ET (here 05:30 EDT) the day's first brew slot has not had
-        its chance, so yesterday's post is still the right one to serve. Also
-        what a watchdog run delayed past midnight ET sees."""
+        """Before 03:00 ET (here 02:30 EDT) last night's games may not all be
+        final, so yesterday's post is still the right one to serve. Also what a
+        watchdog run delayed past midnight ET sees. (06:00 until 2026-12-09.)"""
         self._write(generated_at="2026-08-06T10:45:30+00:00")
-        early = datetime(2026, 8, 7, 9, 30, tzinfo=timezone.utc)
+        early = datetime(2026, 8, 7, 6, 30, tzinfo=timezone.utc)
         problems, _ = self.watchdog.check(self.path, "", early)
         self.assertEqual(problems, [])
-        after = datetime(2026, 8, 7, 10, 30, tzinfo=timezone.utc)  # 06:30 EDT
+        after = datetime(2026, 8, 7, 7, 30, tzinfo=timezone.utc)  # 03:30 EDT
         problems, _ = self.watchdog.check(self.path, "", after)
         self.assertTrue(self.watchdog.is_missed(problems))
 
@@ -2534,44 +2534,59 @@ class TestFreshnessGateReadsTheRunDay(unittest.TestCase):
     generated_at, and that cost the whole of 2026-09-11: run #615 replayed 09-10
     at 03:34 UTC on the 11th, the gate read that timestamp as "the 11th is
     already published", and runs #616-#620 each skipped in nine seconds. The day
-    never ran. Checked as text because the gate is a heredoc inside the workflow
-    and PyYAML is not a project dependency."""
+    never ran. The gate was a heredoc inside the workflow until 2026-12-09; it is
+    scripts/freshness_gate.py now, so it can run against a fixed clock."""
 
     def setUp(self):
-        self.gate = (REPO / ".github" / "workflows" / "morning_brew.yml").read_text()
-        self.gate = self.gate.split("Skip if today's content already published")[1]
-        self.gate = self.gate.split("Set up Python")[0]
+        self.gate = (REPO / "scripts" / "freshness_gate.py").read_text()
+
+    def test_the_workflow_runs_the_gate_first(self):
+        wf = (REPO / ".github" / "workflows" / "morning_brew.yml").read_text()
+        step = wf.split("Skip if today's content already published", 1)[1].split("- name:", 1)[0]
+        self.assertIn("id: freshness", step)
+        self.assertIn("run: python3 scripts/freshness_gate.py", step)
 
     def test_the_stamped_day_is_read_before_the_wall_clock(self):
         self.assertLess(self.gate.index('data.get("date")'),
                         self.gate.index('data.get("generated_at")'))
 
     def test_generated_at_survives_as_the_fallback_for_older_payloads(self):
-        self.assertIn("published_day = dt.date().isoformat()", self.gate)
+        """Read as the Boston day: 02:00 UTC on the 4th is 9 PM ET on the 3rd."""
+        import freshness_gate
+        from datetime import timezone as tz
+        r = freshness_gate.decide({"generated_at": "2026-12-04T02:00:00+00:00"},
+                                  datetime(2026, 12, 4, 15, 0, tzinfo=tz.utc))
+        self.assertEqual(r["published_day"], "2026-12-03")
+        self.assertFalse(r["skip"])
 
     def test_a_pinned_replay_is_judged_against_the_day_it_replays(self):
         """Without this an AS_OF_DATE replay is compared to the wall clock, which
         is the same conflation one level up."""
-        self.assertIn('as_of = os.environ.get("AS_OF_DATE", "").strip()', self.gate)
-        self.assertIn("run_day = as_of or today_et().isoformat()", self.gate)
+        import freshness_gate
+        from datetime import timezone as tz
+        r = freshness_gate.decide({"date": "2026-12-01", "generated_at": "2026-12-09T20:00:00+00:00"},
+                                  datetime(2026, 12, 9, 20, 5, tzinfo=tz.utc), as_of="2026-12-01")
+        self.assertEqual(r["run_day"], "2026-12-01")
+        self.assertTrue(r["skip"])
+        self.assertIn("run_day = as_of or today_et(now).isoformat()", self.gate)
 
     def _run_gate(self, payload):
-        """Execute the gate's heredoc against a payload; True means it skipped."""
+        """Run the gate script against a payload; True means it skipped."""
         import shutil, subprocess, tempfile
-        body = self.gate.split("<<'PY'\n", 1)[1].rsplit("\n          PY", 1)[0]
-        body = "\n".join(line[10:] for line in body.splitlines())
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "scripts").mkdir()
-            shutil.copy(REPO / "scripts" / "pipeline_dates.py", tmp / "scripts")
+            for name in ("pipeline_dates.py", "freshness_gate.py"):
+                shutil.copy(REPO / "scripts" / name, tmp / "scripts")
             (tmp / "docs" / "data").mkdir(parents=True)
             (tmp / "docs" / "data" / "daily_output.json").write_text(json.dumps(payload))
             out = tmp / "gh_output"
             out.write_text("")
-            env = {k: v for k, v in os.environ.items() if k not in ("AS_OF_DATE", "FORCE")}
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ("AS_OF_DATE", "FORCE", "OUTPUT_PATH", "GITHUB_STEP_SUMMARY")}
             env["GITHUB_OUTPUT"] = str(out)
-            subprocess.run([sys.executable, "-c", body], cwd=tmp, env=env, check=True,
-                           capture_output=True)
+            subprocess.run([sys.executable, "scripts/freshness_gate.py"], cwd=tmp, env=env,
+                           check=True, capture_output=True)
             return "skip=true" in out.read_text()
 
     def test_a_real_publish_for_today_still_skips(self):
@@ -5239,10 +5254,158 @@ exit 0
             with self.subTest(slot=f"{hour:02d}:{minute:02d}"):
                 self.assertNotIn((minute, hour), brew)
                 self.assertNotIn(minute, (0, 30))  # the scheduler's busiest minutes
-                # After 06:00 ET in winter (11:00 UTC) and summer (10:00 UTC):
-                # earlier, yesterday's post is still current and nothing is missed.
+                # Every slot is well past the 03:00 ET grace hour in winter and
+                # summer, so an on-time run that finds yesterday's post dispatches.
                 self.assertGreaterEqual(hour, 11)
         self.assertIn("workflow_dispatch:", self.WF.split("jobs:", 1)[0])
+
+
+class TestFix1BrewSkipsLateAndWatchdogDispatches(unittest.TestCase):
+    """Fix 1 (2026-12-09). From Dec 3 GitHub delayed every scheduled run by 8 to
+    14 hours. On Dec 8 the brew fired at 00:15, 02:39 and 03:52 UTC (Dec 7's late
+    slots, the evening of Dec 7 in Boston) and skipped in ten seconds each, with
+    nothing in the job summary to say why. The watchdog's runs at 05:05, 06:26 and
+    08:11 UTC found Sunday's post on Monday and, inside a 06:00 ET grace window,
+    dispatched nothing; on Dec 9 its four runs did the same. Monday's brew
+    published at 3 PM ET."""
+
+    DEC7_POST = {"morning_brew": ["p"], "trend_watch": [], "news_digest": [],
+                 "box_scores": {}, "schedule": [],
+                 "date": "2026-12-07", "generated_at": "2026-12-07T21:31:54+00:00"}
+    WF = TestWatchdogIsTheBrewsBackstop.WF
+    BREW = TestWatchdogIsTheBrewsBackstop.BREW
+    FAKE_GH = TestWatchdogIsTheBrewsBackstop.FAKE_GH
+    _step = TestWatchdogIsTheBrewsBackstop._step
+    _run = TestWatchdogIsTheBrewsBackstop._run
+    _crons = staticmethod(TestWatchdogIsTheBrewsBackstop._crons)
+
+    @staticmethod
+    def _at(hour, minute, day=8):
+        return datetime(2026, 12, day, hour, minute, tzinfo=timezone.utc)
+
+    def _clocked(self, module, now):
+        import unittest.mock as mock
+
+        class _Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        return mock.patch.object(module, "datetime", _Clock)
+
+    def test_at_0352_utc_the_brew_skips_on_the_previous_et_day(self):
+        import freshness_gate
+        r = freshness_gate.decide(self.DEC7_POST, self._at(3, 52))
+        self.assertTrue(r["skip"])
+        self.assertEqual(r["run_day"], "2026-12-07")
+        self.assertEqual(r["now_et"], "2026-12-07 22:52 EST")
+        self.assertIn("2026-12-07 is already published", r["reason"])
+
+    def test_the_skip_its_dates_and_reason_reach_the_job_summary(self):
+        import tempfile, unittest.mock as mock
+        import freshness_gate
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            post, out, summary = tmp / "daily_output.json", tmp / "gh_output", tmp / "summary.md"
+            post.write_text(json.dumps(self.DEC7_POST))
+            env = {"OUTPUT_PATH": str(post), "GITHUB_OUTPUT": str(out),
+                   "GITHUB_STEP_SUMMARY": str(summary), "FORCE": "", "AS_OF_DATE": ""}
+            with mock.patch.dict(os.environ, env), self._clocked(freshness_gate, self._at(3, 52)):
+                self.assertEqual(freshness_gate.main(), 0)
+            self.assertIn("skip=true\n", out.read_text())
+            self.assertIn("run_day=2026-12-07\n", out.read_text())
+            text = summary.read_text()
+        self.assertIn("Skipped (no-op run)", text)
+        self.assertIn("2026-12-08 03:52 UTC = 2026-12-07 22:52 EST", text)
+        self.assertIn("| This run is for (Boston date) | 2026-12-07 |", text)
+        self.assertIn("| Published post is for | 2026-12-07 |", text)
+        self.assertIn("already published", text)
+
+    def test_the_skip_summary_step_prints_the_reason(self):
+        step = self.BREW.split("      - name: Skip summary\n", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("steps.freshness.outputs.reason", step)
+        self.assertIn("steps.freshness.outputs.run_day", step)
+
+    def test_at_1115_utc_the_watchdog_dispatches_the_brew(self):
+        import tempfile, unittest.mock as mock
+        import watchdog
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            post, out, summary = tmp / "daily_output.json", tmp / "gh_output", tmp / "summary.md"
+            post.write_text(json.dumps(self.DEC7_POST))
+            env = {"OUTPUT_PATH": str(post), "SITE_URL": "", "GITHUB_OUTPUT": str(out),
+                   "GITHUB_STEP_SUMMARY": str(summary)}
+            with mock.patch.dict(os.environ, env), self._clocked(watchdog, self._at(11, 15)):
+                self.assertEqual(watchdog.main(), 1)
+            outputs = out.read_text()
+            self.assertIn("missed=true\n", outputs)
+            self.assertIn("today_et=2026-12-08\n", outputs)
+            self.assertIn("dispatch_reason=DISPATCH: the post is for 2026-12-07", outputs)
+            self.assertIn("DISPATCH: the post is for 2026-12-07", summary.read_text())
+        # missed=true is what gates the dispatch step; run it with a fake gh.
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = Path(tmp) / "summary.md"
+            calls, out = self._run("Dispatch Morning Brew (missed day)",
+                                   GITHUB_STEP_SUMMARY=str(summary))
+            self.assertIn("workflow run morning_brew.yml --ref main", calls)
+            self.assertIn("result=dispatched", out)
+            self.assertIn("**Dispatched** morning_brew.yml", summary.read_text())
+
+    def test_dec8_0811_utc_run_now_dispatches(self):
+        """3:11 AM ET Monday with Sunday's post: missed, so it dispatches."""
+        import tempfile, watchdog
+        with tempfile.TemporaryDirectory() as tmp:
+            post = Path(tmp) / "daily_output.json"
+            post.write_text(json.dumps(self.DEC7_POST))
+            problems, _ = watchdog.check(post, "", self._at(8, 11))
+        self.assertTrue(watchdog.is_missed(problems))
+
+    def test_dec9_runs_dispatched_nothing_and_now_say_why(self):
+        """All four Dec 9 (UTC) runs saw Monday's post. Three were Monday evening
+        in Boston; 07:40 UTC is 2:40 AM ET, before the 03:00 ET grace hour."""
+        import tempfile, watchdog
+        dec8 = dict(self.DEC7_POST, date="2026-12-08", generated_at="2026-12-08T20:06:40+00:00")
+        with tempfile.TemporaryDirectory() as tmp:
+            post = Path(tmp) / "daily_output.json"
+            post.write_text(json.dumps(dec8))
+            for hh, mm in ((0, 20), (1, 53), (4, 6), (7, 40)):
+                with self.subTest(utc=f"{hh:02d}:{mm:02d}"):
+                    now = self._at(hh, mm, day=9)
+                    problems, _ = watchdog.check(post, "", now)
+                    self.assertFalse(watchdog.is_missed(problems))
+                    reason = watchdog.dispatch_reason(problems, date(2026, 12, 8), now)
+                    self.assertTrue(reason.startswith("NO DISPATCH"), reason)
+                    if hh == 7:
+                        self.assertIn("before 03:00 ET", reason)
+                    else:
+                        self.assertIn("today's post (2026-12-08) is published", reason)
+
+    def test_brew_slots_are_after_midnight_et_and_off_the_hour(self):
+        brew = self._crons(self.BREW)
+        self.assertIn((53, 7), brew)
+        self.assertIn((53, 10), brew)
+        self.assertGreaterEqual(sum(1 for _, h in brew if h >= 5), 2)
+        for minute, hour in brew:
+            with self.subTest(slot=f"{hour:02d}:{minute:02d}"):
+                self.assertGreaterEqual(hour, 5)          # 05:00 UTC = midnight EST
+                self.assertNotIn(minute, (0, 30))
+
+    @unittest.skipUnless(__import__("importlib.util").util.find_spec("yaml"),
+                         "PyYAML not installed (not a project dependency)")
+    def test_both_workflows_still_parse(self):
+        """A plain `run: echo "...: $X"` is a YAML mapping error that disables the
+        whole workflow; the text checks above cannot see that."""
+        import yaml
+        for text in (self.BREW, self.WF):
+            self.assertIn("jobs", yaml.safe_load(text))
+
+    def test_watchdog_runs_at_1115_and_1315_on_its_own_schedule(self):
+        mine, brew = self._crons(self.WF), self._crons(self.BREW)
+        self.assertIn((15, 11), mine)
+        self.assertIn((15, 13), mine)
+        self.assertFalse(set(mine) & set(brew))
+        job = self.WF.split("jobs:", 1)[1]
+        self.assertIn("actions: write", job)
 
 
 # ---------------------------------------------------------------------------

@@ -52,7 +52,7 @@ Boston Dan's Hub is a public-facing static website featuring an AI-generated Bos
 | LLM generation | `gemini-3.1-flash-lite` via `google-genai` | Read key from `GEMINI_API_KEY` env var; override via `GEMINI_MODEL`. **Pinned, not the `-latest` alias** (see Model Strategy below) |
 | Safety judge | `gemini-3.1-flash-lite` via `google-genai` | Same model, separate call. Override via `JUDGE_MODEL` |
 | Frontend | Vanilla HTML/CSS/JS | No build tools — pure `fetch()` loads `daily_output.json`, renders dynamically |
-| CI/CD | GitHub Actions | Daily cron at 03:00 ET (08:00 UTC) — moved from 06:00 ET to avoid peak API demand. `tests.yml` runs unit tests (`tests/test_pipeline.py`, stdlib unittest) + DRY_RUN prompt-assembly smoke on every push/PR touching scripts or prompts |
+| CI/CD | GitHub Actions | Daily cron at 02:53 EST / 03:53 EDT (07:53 UTC), off the top of the hour, plus four safety nets; GitHub has been firing them 8–14h late since 2026-12-03, so the content watchdog and an external dispatch are what start a run on time (see `docs/MONITORING.md`). `tests.yml` runs unit tests (`tests/test_pipeline.py`, stdlib unittest) + DRY_RUN prompt-assembly smoke on every push/PR touching scripts or prompts |
 | Hosting | GitHub Pages | `/docs` folder → https://goodvibes413.github.io/boston-dans-hub/ |
 | Sports data | Public ESPN + NHL + MLB APIs | No auth keys required |
 
@@ -1639,7 +1639,9 @@ explicit `time_known` flag instead of overloading the clock value.
 
 ### `.github/workflows/morning_brew.yml` — Daily Cron
 
-**Trigger**: primary `0 8 * * *` (03:00 ET = 08:00 UTC) plus spaced safety-net slots `30 9`, `0 11`, `0 13`, `0 15` UTC. Each slot honors the freshness gate (skips in seconds if today's content is already fresh), so successful days only do real work once; failing days get up to 5 independent, widely-spaced attempts so a 1–2h Gemini demand/quota spike no longer takes out the whole day. (GitHub's scheduler can delay scheduled runs by hours, so the spacing also de-correlates the actual fire times.)
+**Trigger**: primary `53 7 * * *` (02:53 EST / 03:53 EDT) plus spaced safety-net slots `23 9`, `53 10`, `53 12`, `53 14` UTC: all after 05:00 UTC (midnight EST) and none on :00 or :30, the minutes GitHub's scheduler is busiest. Each slot honors the freshness gate (skips in seconds if today's content is already fresh), so successful days only do real work once; failing days get up to 5 independent, widely-spaced attempts so a 1–2h Gemini demand/quota spike no longer takes out the whole day.
+
+**The freshness gate is `scripts/freshness_gate.py`** (a heredoc in the workflow until 2026-12-09). It compares the Boston date the run is for with the post's `date` and writes the run time in ET, both dates and the reason to the job summary, so a ten-second no-op run says why. **GitHub's scheduler delays slots by hours, not minutes**: from 2026-12-03 the 08:00 UTC slot fired near 16:45 UTC and the later slots landed between 21:00 and 04:00 UTC, the previous evening in Boston, where they rightly skip. A late slot cannot be pulled earlier from the workflow file; the content watchdog (which dispatches on a missed day from 03:00 ET) and an external dispatch are what start a run on time.
 
 **Pipeline** (runs all steps in order):
 ```
