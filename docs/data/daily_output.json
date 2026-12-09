@@ -1,57 +1,67 @@
 {
-  "headline": "Road warriors C's and B's look to keep the momentum going",
+  "headline": "Celtics cruise into NBA Cup final while Bruins get flattened",
   "morning_brew": [
-    "It is a wicked busy Tuesday in the Hub with both the C's and the B's packing their bags for some serious road tests. The Celtics are heading down to Atlanta for an NBA Cup semifinal, and while I keep telling myself it is just an in-season tournament, watching this group lock in is a hell of a lot of fun. They have been firing on all cylinders lately, and I just hope they can keep that heat cranked up against the Hawks tonight. It is the kind of high-stakes game that takes three years off my life, and you better believe I will be glued to the screen until the final buzzer sounds.",
-    "Over on the ice, the Bruins are down in Florida to tangle with the Panthers. We all know the bad blood that exists between these two after the heartbreak from a few seasons back, so you know the boys will be looking to send a message. It is a tough rink to play in, but seeing the way the team responded in our last win shows they are starting to find their identity again. It is a massive night for both clubs, and I am just praying we wake up tomorrow morning with two big wins in the column.",
-    "Looking at the Patriots, the focus shifts to Thursday night and the arrival of the Minnesota Vikings at Gillette Stadium. After that wild, stress-filled win over the Bills, the squad has a short week to get right and keep this momentum building. It is good to see some of the absolute legends like Rob Gronkowski getting recognized in the Hall of Fame voting, but my eyes are locked on Thursday's kickoff. We are right in the thick of the stretch run, and every single snap matters for our playoff hopes."
+    "Tuesday night was a total emotional rollercoaster, and I'm still trying to shake the whiplash. The C's marched into Atlanta and absolutely dismantled the Hawks in a 111-97 beatdown to secure their spot in the NBA Cup final. Jayson Tatum was locked in from the jump, burying seven 3-pointers like he was shooting in an empty gym. I know some people act like this tournament is just a fancy exhibition, but watching this squad turn the dial up in a big spot is exactly the kind of momentum we need as the winter grind sets in.",
+    "Then I flipped the channel and the B's were busy having an absolute nightmare down in Florida. Getting throttled 7-3 by the Panthers is a gut punch, especially after watching that second period completely implode. Jeremy Swayman had a rough go of it, and frankly, when you spot a team like Florida four goals in one frame, you're just begging for the bus ride home. Getting pushed around like that by a division rival is gonna leave a sour taste in my mouth for the rest of the week.",
+    "Looking ahead, the energy in the Hub is shifting straight to Gillette Stadium. The Patriots are back in action Thursday night with the Vikings coming to town, and you know the place is gonna be rocking. We're riding a two-game winning streak with Tommy DeVito holding the clipboard, and while it stings that Drake Maye is still on the shelf, this team has been showing some serious spine lately. It is a short week, but I expect the boys to be ready to defend the home turf."
   ],
   "trend_watch": [
     {
       "category": "Heater",
       "player": "Jayson Tatum",
-      "trend": "Tatum poured in twenty-seven points and showed incredible efficiency throughout the win over Detroit.",
-      "dans_take": "He is clearly finding that next gear in his recovery, and the rest of the league should be plenty worried."
+      "trend": "Jayson Tatum dropped 33 points and hit seven 3-pointers in Tuesday's win over Atlanta.",
+      "dans_take": "That is the kind of performance that reminds the entire league who the real boss is."
     },
     {
-      "category": "Depth Watch",
-      "player": "Morgan Geekie",
-      "trend": "Geekie provided a massive lift by burying two goals in the victory against the Red Wings.",
-      "dans_take": "Seeing the bottom six guys step up like that is exactly the kind of grit we need to stay competitive."
+      "category": "Cold Snap",
+      "player": "Jeremy Swayman",
+      "trend": "Jeremy Swayman allowed seven goals on 38 shots in Tuesday's loss against Florida.",
+      "dans_take": "A brutal night for the crease; no goalie on earth can save us when the defense leaves him on an island like that."
     },
     {
-      "category": "Ground Game",
-      "player": "Rhamondre Stevenson",
-      "trend": "Stevenson served as a workhorse in the backfield and helped wear down the Bills' defensive front all afternoon.",
-      "dans_take": "That is the kind of physical running that sets the tone and makes the whole defense miserable."
+      "category": "Bench Spark",
+      "player": "Payton Pritchard",
+      "trend": "Payton Pritchard contributed 20 points and five assists during Tuesday's win over the Hawks.",
+      "dans_take": "He has been providing that high-octane energy off the pine all year, and we needed every single drop of it tonight."
     }
   ],
   "news_digest": [
     {
-      "headline": "Roethlisberger, Peterson, Gronkowski, Brown, Sherman advance in HOF voting",
-      "url": "https://www.espn.com/nfl/story/_/id/50723014/pro-football-hall-fame-trims-2027-player-nominees-25",
-      "dans_take": "Seeing Gronk on that ballot makes me feel about a hundred years old, but he is a first-ballot lock for Canton."
+      "headline": "Tatum makes season-high 7 3s as the Celtics beat the Hawks 111-97 to reach the NBA Cup final",
+      "url": "http://www.espn.com/nba/recap?gameId=401937079",
+      "dans_take": "Tatum carried the load and we are starting to look like a team that wants that trophy."
+    },
+    {
+      "headline": "Everyone except Drake Maye available vs. Vikings",
+      "url": "https://www.espn.com/video/clip/_/id/50735367/everyone-drake-maye-available-vs-vikings",
+      "dans_take": "Tough break for Maye, but the rest of the squad is healthy and ready to defend the fortress."
+    },
+    {
+      "headline": "Boston Bruins vs. Florida Panthers: Game Highlights",
+      "url": "https://www.espn.com/video/clip/_/id/50727808/game-highlights",
+      "dans_take": "If you are looking for me, I will be busy pretending this highlight reel does not exist."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-07",
-      "played": false,
+      "home_team": "Atlanta Hawks",
+      "away_team": "Boston Celtics",
+      "home_score": 97,
+      "away_score": 111,
+      "game_date": "2026-12-08",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-07",
-      "played": false,
-      "season_type": "unknown"
+      "home_team": "Panthers",
+      "away_team": "Boston Bruins",
+      "home_score": 7,
+      "away_score": 3,
+      "game_date": "2026-12-08",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -59,7 +69,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-07",
+      "game_date": "2026-12-08",
       "played": false,
       "season_type": "offseason"
     },
@@ -69,24 +79,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-07",
+      "game_date": "2026-12-08",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-08",
-      "matchup": "Boston Celtics at Atlanta Hawks",
-      "day_of_week": "Tuesday",
-      "time_et": "7:00 PM ET"
-    },
-    {
-      "date": "2026-12-08",
-      "matchup": "Boston Bruins at Florida Panthers",
-      "day_of_week": "Tuesday",
-      "time_et": "7:00 PM ET"
-    },
     {
       "date": "2026-12-10",
       "matchup": "Boston Bruins at Tampa Bay Lightning",
@@ -98,6 +96,12 @@
       "matchup": "Minnesota Vikings at New England Patriots",
       "day_of_week": "Thursday",
       "time_et": "8:15 PM ET"
+    },
+    {
+      "date": "2026-12-11",
+      "matchup": "San Antonio Spurs at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "8:00 PM ET"
     },
     {
       "date": "2026-12-12",
@@ -128,6 +132,12 @@
       "matchup": "Florida Panthers at Boston Bruins",
       "day_of_week": "Tuesday",
       "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-16",
+      "matchup": "Washington Wizards at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:00 PM ET"
     }
   ],
   "_timings": [
@@ -135,32 +145,25 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 13.33,
-      "prompt_tokens": 43696,
-      "output_tokens": 1294,
+      "seconds": 5.58,
+      "prompt_tokens": 47097,
+      "output_tokens": 1464,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.37,
-      "prompt_tokens": 19865,
-      "output_tokens": 1325,
+      "seconds": 7.29,
+      "prompt_tokens": 20035,
+      "output_tokens": 1480,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "off",
-  "generated_at": "2026-12-08T20:06:40.614309+00:00",
-  "_regenerated": true,
-  "_regeneration_reason": [
-    {
-      "rule": 12,
-      "detail": "The Patriots played the Buffalo Bills on 2026-12-06, which is within the 7-day rolling window, but the morning_brew fails to mention the game result or reaction."
-    }
-  ],
+  "_grounding": "quota_exhausted",
+  "generated_at": "2026-12-09T23:10:30.403248+00:00",
   "team_pulse": {
-    "as_of": "2026-12-08",
+    "as_of": "2026-12-09",
     "teams": [
       {
         "team": "celtics",
@@ -168,25 +171,25 @@
         "sport": "NBA",
         "phase": "regular",
         "opener": false,
-        "record": "15-8",
+        "record": "16-8",
         "last": {
-          "date": "2026-12-05",
-          "day_of_week": "Saturday",
-          "opponent": "Detroit Pistons",
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "opponent": "Atlanta Hawks",
           "home": false,
-          "boston_score": 117,
-          "opponent_score": 103,
+          "boston_score": 111,
+          "opponent_score": 97,
           "result": "W",
           "season_type": "regular"
         },
         "next": {
-          "date": "2026-12-08",
-          "day_of_week": "Tuesday",
-          "time_et": "7:00 PM ET",
-          "opponent": "Atlanta Hawks",
-          "home": false,
+          "date": "2026-12-11",
+          "day_of_week": "Friday",
+          "time_et": "8:00 PM ET",
+          "opponent": "San Antonio Spurs",
+          "home": true,
           "season_type": "regular",
-          "is_today": true
+          "is_today": false
         }
       },
       {
@@ -195,25 +198,25 @@
         "sport": "NHL",
         "phase": "regular",
         "opener": false,
-        "record": "17-10-1",
+        "record": "17-11-1",
         "last": {
-          "date": "2026-12-05",
-          "day_of_week": "Saturday",
-          "opponent": "Red Wings",
-          "home": true,
-          "boston_score": 6,
-          "opponent_score": 3,
-          "result": "W",
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "opponent": "Panthers",
+          "home": false,
+          "boston_score": 3,
+          "opponent_score": 7,
+          "result": "L",
           "season_type": "regular"
         },
         "next": {
-          "date": "2026-12-08",
-          "day_of_week": "Tuesday",
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
           "time_et": "7:00 PM ET",
-          "opponent": "Florida Panthers",
+          "opponent": "Tampa Bay Lightning",
           "home": false,
           "season_type": "regular",
-          "is_today": true
+          "is_today": false
         }
       },
       {
@@ -255,5 +258,5 @@
       }
     ]
   },
-  "date": "2026-12-08"
+  "date": "2026-12-09"
 }

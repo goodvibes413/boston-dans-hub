@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-09",
+  "generated_at": "2026-12-09T23:10:30.403248+00:00",
+  "headline": "Celtics cruise into NBA Cup final while Bruins get flattened",
+  "morning_brew": [
+    "Tuesday night was a total emotional rollercoaster, and I'm still trying to shake the whiplash. The C's marched into Atlanta and absolutely dismantled the Hawks in a 111-97 beatdown to secure their spot in the NBA Cup final. Jayson Tatum was locked in from the jump, burying seven 3-pointers like he was shooting in an empty gym. I know some people act like this tournament is just a fancy exhibition, but watching this squad turn the dial up in a big spot is exactly the kind of momentum we need as the winter grind sets in.",
+    "Then I flipped the channel and the B's were busy having an absolute nightmare down in Florida. Getting throttled 7-3 by the Panthers is a gut punch, especially after watching that second period completely implode. Jeremy Swayman had a rough go of it, and frankly, when you spot a team like Florida four goals in one frame, you're just begging for the bus ride home. Getting pushed around like that by a division rival is gonna leave a sour taste in my mouth for the rest of the week.",
+    "Looking ahead, the energy in the Hub is shifting straight to Gillette Stadium. The Patriots are back in action Thursday night with the Vikings coming to town, and you know the place is gonna be rocking. We're riding a two-game winning streak with Tommy DeVito holding the clipboard, and while it stings that Drake Maye is still on the shelf, this team has been showing some serious spine lately. It is a short week, but I expect the boys to be ready to defend the home turf."
+  ],
+  "news_digest": [
+    {
+      "headline": "Tatum makes season-high 7 3s as the Celtics beat the Hawks 111-97 to reach the NBA Cup final",
+      "url": "http://www.espn.com/nba/recap?gameId=401937079",
+      "dans_take": "Tatum carried the load and we are starting to look like a team that wants that trophy."
+    },
+    {
+      "headline": "Everyone except Drake Maye available vs. Vikings",
+      "url": "https://www.espn.com/video/clip/_/id/50735367/everyone-drake-maye-available-vs-vikings",
+      "dans_take": "Tough break for Maye, but the rest of the squad is healthy and ready to defend the fortress."
+    },
+    {
+      "headline": "Boston Bruins vs. Florida Panthers: Game Highlights",
+      "url": "https://www.espn.com/video/clip/_/id/50727808/game-highlights",
+      "dans_take": "If you are looking for me, I will be busy pretending this highlight reel does not exist."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Jayson Tatum",
+      "trend": "Jayson Tatum dropped 33 points and hit seven 3-pointers in Tuesday's win over Atlanta.",
+      "dans_take": "That is the kind of performance that reminds the entire league who the real boss is."
+    },
+    {
+      "category": "Cold Snap",
+      "player": "Jeremy Swayman",
+      "trend": "Jeremy Swayman allowed seven goals on 38 shots in Tuesday's loss against Florida.",
+      "dans_take": "A brutal night for the crease; no goalie on earth can save us when the defense leaves him on an island like that."
+    },
+    {
+      "category": "Bench Spark",
+      "player": "Payton Pritchard",
+      "trend": "Payton Pritchard contributed 20 points and five assists during Tuesday's win over the Hawks.",
+      "dans_take": "He has been providing that high-octane energy off the pine all year, and we needed every single drop of it tonight."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": "Atlanta Hawks",
+      "away_team": "Boston Celtics",
+      "home_score": 97,
+      "away_score": 111,
+      "game_date": "2026-12-08",
+      "played": true,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Panthers",
+      "away_team": "Boston Bruins",
+      "home_score": 7,
+      "away_score": 3,
+      "game_date": "2026-12-08",
+      "played": true,
+      "season_type": "regular"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-08",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-08",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-10",
+      "matchup": "Boston Bruins at Tampa Bay Lightning",
+      "day_of_week": "Thursday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-10",
+      "matchup": "Minnesota Vikings at New England Patriots",
+      "day_of_week": "Thursday",
+      "time_et": "8:15 PM ET"
+    },
+    {
+      "date": "2026-12-11",
+      "matchup": "San Antonio Spurs at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2026-12-12",
+      "matchup": "New Jersey Devils at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-13",
+      "matchup": "Boston Bruins at Carolina Hurricanes",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-13",
+      "matchup": "Boston Celtics at Brooklyn Nets",
+      "day_of_week": "Sunday",
+      "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2026-12-14",
+      "matchup": "Washington Wizards at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-15",
+      "matchup": "Florida Panthers at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-16",
+      "matchup": "Washington Wizards at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-09",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "16-8",
+        "last": {
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "opponent": "Atlanta Hawks",
+          "home": false,
+          "boston_score": 111,
+          "opponent_score": 97,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-11",
+          "day_of_week": "Friday",
+          "time_et": "8:00 PM ET",
+          "opponent": "San Antonio Spurs",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "17-11-1",
+        "last": {
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "opponent": "Panthers",
+          "home": false,
+          "boston_score": 3,
+          "opponent_score": 7,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "time_et": "7:00 PM ET",
+          "opponent": "Tampa Bay Lightning",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "7-5",
+        "last": {
+          "date": "2026-12-06",
+          "day_of_week": "Sunday",
+          "opponent": "Buffalo Bills",
+          "home": true,
+          "boston_score": 26,
+          "opponent_score": 24,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "time_et": "8:15 PM ET",
+          "opponent": "Minnesota Vikings",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}
