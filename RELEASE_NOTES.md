@@ -46,6 +46,20 @@ skipped and is noted here.
   carries `datetime_utc` beside its ET `date` and `time_et`, and `is_today` is only
   a fallback. Tested in Node on the real Dec 7 and Dec 8 boards and checked in a
   browser: Dec 7's board on Dec 8 reads Today ("Tonight 7:00 PM ET") and "Sun".
+- **Fix 4 (medium): the Dec 5 brew benched the wrong Lindholm.** It said the Bruins
+  were "without David Pastrnak and Hampus Lindholm". The injured Bruin was Elias
+  Lindholm (injured reserve, hand); Hampus was in the lineup and Pastrnak was
+  projected to return. The LLM judge flagged the Hampus half under rule 11 on one
+  attempt and missed Pastrnak, and the post went out.
+  - TEAM_STATUS now carries `shared_surnames` per team (roster plus out list), and
+    the writer is told to use those players' full names, take the first name from
+    `out`, and never call a player out who is not on it.
+  - New judge rule 24, "Player wrongly described as out", with a deterministic
+    MEDIUM pre-pass (`detect_wrong_out_claim`): a Boston player written as out,
+    missing or "without" who is not on his team's out list, or an out player's last
+    name with the wrong first name. It shows on the site rubric as
+    `out_claim_check`. Regression test: the published Dec 5 post against a Bruins
+    report with Elias Lindholm on IR flags both names.
 
 ---
 

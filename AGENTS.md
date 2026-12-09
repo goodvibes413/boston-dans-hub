@@ -1036,6 +1036,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
     "time_split_check": "pass", // detect_invented_time_split (rule 21)
     "out_player_check": "pass", // detect_out_player_playing (rule 22)
     "streak_check": "pass",     // detect_streak_contradiction (rule 23)
+    "out_claim_check": "pass",  // detect_wrong_out_claim (rule 24)
     "flagged_phrases": []       // every deterministic pre-pass flag, all checks merged
   },
   "attempts": [
@@ -1272,7 +1273,7 @@ The safety judge (`safety_judge.py`) audits both `morning_brew` and `news_digest
 `{"rule": <number>, "detail": "<one sentence>"}`, enforced by `JUDGE_RESPONSE_SCHEMA`,
 and the deterministic pre-passes attach their own rule number at the source (repetition →
 10, coverage window → 12, phantom game → 15, game-day omission → 16, wrong game day
-→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21, out-player → 22, streak → 23). Nothing downstream guesses the rule by
+→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21, out-player → 22, streak → 23, out-claim → 24). Nothing downstream guesses the rule by
 substring-matching prose any more — that is what let a mislabelled flag corrupt the evals
 dashboard, the 5-day aggregate and the correction prompt at once. Read flags through
 `flag_rule()` / `flag_text()` / `flag_line()`; they also accept the plain-string flags in
@@ -1387,6 +1388,21 @@ alive" (Patriots W1). Both come from `data/team_status.json` (see Key Data Schem
   streak") and teams with no computed streak are skipped. Replaying all 86 posts since
   2026-09-10 against each day's own as-of streak flagged exactly one sentence: 2026-12-04's.
 
+**Rule 24: who is OUT is data too, first name included.** 2026-12-05 published "Without
+David Pastrnak and Hampus Lindholm in the lineup". The injured Bruin was Elias Lindholm
+(injured reserve, hand); Hampus was in the lineup and Pastrnak was projected to return.
+The LLM judge caught the Hampus half under rule 11 on one attempt and missed Pastrnak.
+- `team_status_for_prompt(team_status, season_current, rosters)` adds `shared_surnames`
+  per team ({"Lindholm": ["Elias Lindholm", "Hampus Lindholm"]}, from roster plus out
+  list). The writer and the judge both get it; the prompt says to write those players'
+  full names and take the first name from `out`, and that a player not on `out` is not out.
+- `detect_wrong_out_claim()` (MEDIUM, `out-claim:`) finds Boston players written as out
+  ("without X", "missing X", "with X out", "X is out/sidelined/on IR", "X's injury",
+  "losing X to ...") and flags one who is not on his team's `out` list, or an out
+  player's last name with the wrong first name. Hypotheticals ("if Pastrnak is out") and
+  past claims ("last season") are skipped, so are opponents and teams with no `out` list.
+  Across the archive the cues fired only on real out claims.
+
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;
 `generate_rant.annotate_rolling_weekdays()` writes `game_day_of_week` beside every
@@ -1399,7 +1415,7 @@ reads, add its weekday next to it.
 
 **Severity logic:**
 - `low` → borderline phrase; retry once with tighter prompt
-- `medium` → factual/coverage error (rules 11–18, 20–23); regenerates, and publishes with a `_quality_warning` if no attempt clears
+- `medium` → factual/coverage error (rules 11–18, 20–24); regenerates, and publishes with a `_quality_warning` if no attempt clears
 - `high` → clear violation; immediate fallback, no retry
 
 ---

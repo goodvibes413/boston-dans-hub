@@ -5084,7 +5084,7 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         self.assertIn("make_flag(21, f) for f in detect_invented_time_split(", judge_src)
         self.assertIn('source_data.get("rosters"))]', judge_src)
-        self.assertIn("or time_split_flags or out_player_flags or streak_flags):", judge_src)  # MEDIUM floor
+        self.assertIn("or time_split_flags or out_player_flags or streak_flags", judge_src)  # MEDIUM floor
 
 
 class TestTrendCategoriesFitSportAndTake(unittest.TestCase):
@@ -6011,7 +6011,7 @@ class TestDec4PatriotsErrorsAreCaught(unittest.TestCase):
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         self.assertIn("make_flag(22, f) for f in detect_out_player_playing(", judge_src)
         self.assertIn("make_flag(23, f) for f in detect_streak_contradiction(", judge_src)
-        self.assertIn("or out_player_flags or streak_flags):", judge_src)   # MEDIUM floor
+        self.assertIn("or out_player_flags or streak_flags", judge_src)   # MEDIUM floor
         self.assertIn('"team_status": None', judge_src)
         publish_src = (REPO / "scripts" / "publish.py").read_text()
         self.assertIn('"out_player_check"', publish_src)
@@ -6024,6 +6024,156 @@ class TestDec4PatriotsErrorsAreCaught(unittest.TestCase):
                         brew_wf.index("python3 scripts/generate_rant.py"))
         self.assertEqual(safety_judge.flag_rule("streak: x"), 23)
         self.assertEqual(safety_judge.flag_rule("out-player: x"), 22)
+
+
+
+def dec5_lindholm_fixture() -> dict:
+    return _fixture("wrong_lindholm_2026-12-05.json")
+
+
+def dec5_status_block() -> dict:
+    """What Dan and the judge read on 2026-12-05: Bruins and Patriots injury reports, rosters."""
+    fx = dec5_lindholm_fixture()
+    bruins_results = fetch_team_status.parse_nhl_results(
+        _fixture("nhl_club_schedule_bos_2026-12-05.json"), date(2026, 12, 5))
+    status = {"teams": {
+        "bruins": fetch_team_status.build_team_status(
+            "bruins", fetch_team_status.parse_espn_injuries(fx["espn_bruins_injuries"]),
+            bruins_results),
+        "patriots": dec4_patriots_status(),
+    }}
+    return generate_rant.team_status_for_prompt(
+        status, {"bruins": {"status": "regular_season"},
+                 "patriots": {"status": "regular_season"}}, fx["rosters"])
+
+
+class TestFix4WrongLindholm(unittest.TestCase):
+    """
+    Fix 4. The 2026-12-05 brew said "Without David Pastrnak and Hampus Lindholm
+    in the lineup". The injured Bruin was Elias Lindholm (IR, hand); Hampus was
+    in the lineup and Pastrnak was projected to return.
+    """
+
+    SENTENCE = ("Without David Pastrnak and Hampus Lindholm in the lineup, the depth is "
+                "being tested in a major way")
+
+    def test_writer_block_lists_the_out_player_by_full_name_and_the_namesakes(self):
+        blk = dec5_status_block()["bruins"]
+        self.assertEqual([p["name"] for p in blk["out"]], ["Elias Lindholm"])
+        self.assertEqual(blk["out"][0]["status"], "Injured Reserve")
+        self.assertEqual(blk["out"][0]["detail"], "Hand")
+        self.assertEqual(blk["shared_surnames"], {"Lindholm": ["Elias Lindholm", "Hampus Lindholm"]})
+        self.assertNotIn("shared_surnames", dec5_status_block()["patriots"])
+        # Without rosters there is nothing to compare, and no key.
+        self.assertNotIn("shared_surnames", dec4_status_block()["patriots"])
+
+    def test_shared_surnames_ignore_suffixes_and_single_names(self):
+        self.assertEqual(generate_rant.shared_surnames(
+            ["Marvin Harrison Jr.", "Marvin Harrison", "Pele", "Hampus Lindholm"]),
+            {"Harrison": ["Marvin Harrison", "Marvin Harrison Jr."]})
+        self.assertEqual(generate_rant.shared_surnames(["Jaylen Brown", "Jayson Tatum"]), {})
+
+    def test_writer_is_told_to_use_full_names(self):
+        msg = generate_rant.build_user_message(
+            {"days": []}, {"games": []}, {}, {}, today_iso="2026-12-05",
+            team_status=dec5_status_block())
+        self.assertIn('"Elias Lindholm"', msg)
+        self.assertIn('"shared_surnames"', msg)
+        self.assertIn("first AND last names", msg)
+        self.assertIn("a player who is NOT on a team's `out` list is not out", msg)
+        system = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("a player who is NOT on the `out` list is not out", system)
+        self.assertIn("Elias Lindholm (injured reserve, hand)", system)
+        self.assertIn("always write first AND last name", system)
+
+    def test_generator_passes_rosters_to_the_block(self):
+        src = (REPO / "scripts" / "generate_rant.py").read_text()
+        self.assertIn('roster.get("rosters") if isinstance(roster, dict) else None)', src)
+
+    def test_published_dec5_post_is_flagged(self):
+        fx = dec5_lindholm_fixture()
+        flags = safety_judge.detect_wrong_out_claim(fx["post"], dec5_status_block(), fx["rosters"])
+        self.assertEqual(len(flags), 2, flags)
+        hampus = [f for f in flags if "says Hampus Lindholm is out" in f]
+        pasta = [f for f in flags if "describes David Pastrnak as out" in f]
+        self.assertEqual(len(hampus), 1)
+        self.assertIn("Elias Lindholm (Injured Reserve, Hand)", hampus[0])
+        self.assertIn("wrong first name", hampus[0])
+        self.assertEqual(len(pasta), 1)
+        self.assertIn("is not on the Bruins injury report's out list (out: Elias Lindholm)", pasta[0])
+        for f in flags:
+            self.assertIn(self.SENTENCE, f)
+            self.assertEqual(safety_judge.flag_rule(safety_judge.make_flag(24, f)), 24)
+            self.assertEqual(safety_judge.flag_rule(f), 24)
+        # "after losing Christian Barmore to that leg injury": Barmore IS out.
+        self.assertFalse(any("Barmore" in f for f in flags))
+
+    def test_hampus_is_caught_even_without_roster_data(self):
+        flags = safety_judge.detect_wrong_out_claim(
+            {"morning_brew": [self.SENTENCE + "."]}, dec5_status_block(), None)
+        self.assertEqual(len(flags), 1)
+        self.assertIn("says Hampus Lindholm is out", flags[0])
+
+    def test_corrected_sentences_pass(self):
+        blk, rosters = dec5_status_block(), dec5_lindholm_fixture()["rosters"]
+        for text in [
+            "Without Elias Lindholm in the lineup, the depth is being tested in a major way.",
+            "Without Lindholm, the depth is being tested.",          # the one who is out
+            "Hampus Lindholm logged 24 minutes while Elias Lindholm remains on IR.",
+            "David Pastrnak is back, and Hampus Lindholm anchors the blue line.",
+            "Pastrnak is out there making plays every single night.",
+            "If Pastrnak is out, we are in real trouble.",
+            "Charlie McAvoy missed time last season, but he looks great.",
+            "The Red Wings are without Dylan Larkin tonight.",
+            "The Bruins won without breaking a sweat behind Jeremy Swayman.",
+            "Jayson Tatum is out of his mind right now.",
+            "Without Jaylen Brown the Celtics would be lost.",   # Celtics report not fetched
+        ]:
+            self.assertEqual(safety_judge.detect_wrong_out_claim(
+                {"morning_brew": [text]}, blk, rosters), [], text)
+
+    def test_other_out_phrasings_are_caught(self):
+        blk, rosters = dec5_status_block(), dec5_lindholm_fixture()["rosters"]
+        for text in [
+            "David Pastrnak is out with an upper-body injury.",
+            "With Pastrnak out, the power play sputters.",
+            "Charlie McAvoy's injury leaves a hole on the blue line.",
+            "Missing Hampus Lindholm hurts the penalty kill.",
+            "Erik Lindholm is out for the season.",            # no such Bruin
+            "Hampus Lindholm remains on IR with a hand injury.",
+        ]:
+            self.assertEqual(len(safety_judge.detect_wrong_out_claim(
+                {"morning_brew": [text]}, blk, rosters)), 1, text)
+
+    def test_enriched_verdict_keeps_out_claims_off_the_repetition_rule(self):
+        import tempfile
+        flag = safety_judge.make_flag(24, "out-claim: x")
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "j.json"
+            os.environ["JUDGE_RESULT_PATH"] = str(path)
+            try:
+                safety_judge._write_enriched({"verdict": "FAIL", "severity": "medium"},
+                                             [flag], [], out_claim_flags=[flag])
+            finally:
+                del os.environ["JUDGE_RESULT_PATH"]
+            enriched = json.loads(path.read_text())
+        self.assertEqual(enriched["out_claim_flags"], [flag])
+        self.assertEqual(enriched["repetition_flags"], [])
+        self.assertEqual(enriched["rule_titles"]["24"], "Player wrongly described as out")
+
+    def test_rule_24_is_wired_end_to_end(self):
+        self.assertEqual(safety_judge.RULE_TITLES[24], "Player wrongly described as out")
+        self.assertIn("\n24. Player wrongly described as out", safety_judge.JUDGE_PROMPT)
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(24, f) for f in detect_wrong_out_claim(", judge_src)
+        self.assertIn("or out_player_flags or streak_flags or out_claim_flags):", judge_src)
+        self.assertIn('source_data["season_memory"]["current_season"],\n        source_data["rosters"])',
+                      judge_src)
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        self.assertIn('"out_claim_check": "fail" if out_claim_flags else "pass"', publish_src)
+        self.assertIn("            24: ", publish_src)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("out_claim_check === 'fail') status[24]", html)
 
 
 if __name__ == "__main__":

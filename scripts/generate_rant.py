@@ -1304,14 +1304,48 @@ def compute_emotional_context(rolling: dict, grudges: dict | None) -> dict:
 # said who was hurt. fetch_team_status.py computes both from the full season;
 # this turns that file into the block Dan and the judge read.
 
-def team_status_for_prompt(team_status, season_current=None) -> dict:
+_NAME_SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
+
+
+def player_surname(name) -> str:
+    """'Elias Lindholm' -> 'Lindholm'; 'Marvin Harrison Jr.' -> 'Harrison'; '' for one word."""
+    parts = [p for p in str(name or "").split() if p.rstrip(".").lower() not in _NAME_SUFFIXES]
+    return parts[-1] if len(parts) > 1 else ""
+
+
+def shared_surnames(names) -> dict:
     """
-    {team: {out, starter, streak, streak_note, last_5, last_game}} for teams
-    whose data actually came back. An offseason team gets nothing: an IL list
-    in December and an October streak are not things Dan should be writing
-    about, and the checks built on this block must not fire on them either.
-    A team with no `out` key had no injury report fetched (unknown, NOT
+    {surname: [full names]} for every last name two or more of these players
+    share. The Bruins carry Elias Lindholm and Hampus Lindholm, and on
+    2026-12-05 the brew said the team was "without ... Hampus Lindholm" when the
+    one on injured reserve was Elias. A bare or half-remembered first name is
+    how that happens, so these players are listed for Dan by full name.
+    """
+    groups: dict[str, list[str]] = {}
+    for n in names or []:
+        full = " ".join(str(n or "").split())
+        last = player_surname(full)
+        if not last:
+            continue
+        group = groups.setdefault(last.lower(), [])
+        if full not in group:
+            group.append(full)
+    return {player_surname(g[0]): sorted(g) for g in groups.values() if len(g) >= 2}
+
+
+def team_status_for_prompt(team_status, season_current=None, rosters=None) -> dict:
+    """
+    {team: {out, starter, streak, streak_note, last_5, last_game, shared_surnames}}
+    for teams whose data actually came back. An offseason team gets nothing: an
+    IL list in December and an October streak are not things Dan should be
+    writing about, and the checks built on this block must not fire on them
+    either. A team with no `out` key had no injury report fetched (unknown, NOT
     "nobody hurt"); `"out": []` means the report came back clean.
+
+    `rosters` is the team -> [{"name": ...}] map from fetch_roster.py. With it,
+    `shared_surnames` lists teammates (roster plus out list) who share a last
+    name, so the writer is told to use their full names and the judge can tell
+    which Lindholm is hurt.
     """
     teams = (team_status or {}).get("teams") if isinstance(team_status, dict) else None
     if not isinstance(teams, dict):
@@ -1355,6 +1389,12 @@ def team_status_for_prompt(team_status, season_current=None) -> dict:
                     f"{r.get('their_score')} {'vs' if r.get('home') else 'at'} "
                     f"{r.get('opponent', '')}"
                 ).strip()
+        if entry and isinstance(rosters, dict):
+            names = [p.get("name") for p in (rosters.get(key) or []) if isinstance(p, dict)]
+            names += [p.get("name") for p in entry.get("out") or []]
+            shared = shared_surnames(names)
+            if shared:
+                entry["shared_surnames"] = shared
         if entry:
             block[key] = entry
     return block
@@ -1896,10 +1936,16 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "TEAM_STATUS (computed from each team's injury report and its full "
             "season of results — authoritative; see Injuries, Starters And Streaks "
             "in the system prompt):\n"
-            "- `out`: these players WILL NOT PLAY. Never describe any of them as "
-            "playing, starting, stepping up, suiting up, leading the team or being "
-            "ready for the next game. You may say they are out, hurt, or when they "
-            "are expected back.\n"
+            "- `out`: these players WILL NOT PLAY, each listed by full name. Never "
+            "describe any of them as playing, starting, stepping up, suiting up, "
+            "leading the team or being ready for the next game. You may say they "
+            "are out, hurt, or when they are expected back. The reverse holds too: "
+            "a player who is NOT on a team's `out` list is not out. Never write that "
+            "the team is without him, missing him, or that he is sidelined.\n"
+            "- `shared_surnames`: teammates who share a last name. Always write "
+            "these players' first AND last names, and copy the first name from "
+            "`out` before saying which one is hurt (2026-12-05: the injured Bruin "
+            "was Elias Lindholm, and the brew said Hampus Lindholm was out).\n"
             "- `starter`: who started the most recent game at QB (Patriots) or in "
             "goal (Bruins). Name THIS player as the starter. If `now_out` is true, "
             "he is on the out list and you do not know who starts next.\n"
@@ -2337,7 +2383,9 @@ def main():
     seeds_data = load_json(seeds_path)
     season_memory = build_season_memory(season_static, season_current)
     team_status_path = Path(os.environ.get("TEAM_STATUS_PATH", DEFAULT_TEAM_STATUS))
-    team_status = team_status_for_prompt(load_json(team_status_path), season_current)
+    team_status = team_status_for_prompt(
+        load_json(team_status_path), season_current,
+        roster.get("rosters") if isinstance(roster, dict) else None)
 
     archive_dir = Path(os.environ.get("DAN_ARCHIVE_PATH", DEFAULT_ARCHIVE_DIR))
     memory_days = int(os.environ.get("DAN_MEMORY_DAYS", DEFAULT_MEMORY_DAYS))

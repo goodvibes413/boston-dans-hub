@@ -65,6 +65,7 @@ from generate_rant import (  # noqa: E402
     REQUEST_TIMEOUT_S,
     TEAM_SPORT,
     compute_game_flows,
+    player_surname,
     team_status_for_prompt,
     record_timing,
     schedule_for_prompt,
@@ -108,6 +109,7 @@ RULE_TITLES = {
     21: "Invented time split",
     22: "Injured player described as playing",
     23: "Streak claim contradicts the record",
+    24: "Player wrongly described as out",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -143,6 +145,7 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("out-claim:", 24),
     ("streak:", 23),
     ("out-player", 22),
     ("time split", 21),
@@ -714,6 +717,24 @@ FAIL if ANY of these are present:
       business. Neither is another team's streak, or a hope for a streak to come
       ("let's start a winning streak"). Skip a team with no streak in team_status.
 
+24. Player wrongly described as out — the output says a Boston player is out,
+    missing, sidelined, hurt, on IR, or that the team is "without" him, and that
+    player is NOT in source_data.team_status[team].out. Also flag a name whose
+    last name matches a player on the out list but whose first name is wrong.
+    Flag as MEDIUM severity.
+    - On 2026-12-05 the brew said "Without David Pastrnak and Hampus Lindholm in
+      the lineup". The Bruins' out list held Elias Lindholm (injured reserve,
+      hand). Hampus Lindholm was in the lineup and Pastrnak was projected to
+      return: both halves of that sentence are this rule's error.
+    - team_status[team].shared_surnames lists teammates who share a last name.
+      For those players the first name decides who is meant: check it against
+      the out list, never assume the surname alone settles it.
+    - Fine: an out-list player described as out ("without Elias Lindholm"),
+      a player who missed a past game ("sat out in October"), a hypothetical
+      ("if Pastrnak can't go"), and opponents' injuries.
+    - Skip a team that has no `out` key in team_status: its injury report was
+      not fetched.
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -732,7 +753,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), or a streak claim contradicts team_status.streak (rule 23)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -2588,6 +2609,222 @@ def detect_streak_contradiction(today: dict, status_block) -> list[str]:
     return flags
 
 
+
+# ---------------------------------------------------------------------------
+# Rule 24: a player described as out who is not on the OUT list
+# ---------------------------------------------------------------------------
+# 2026-12-05: "Without David Pastrnak and Hampus Lindholm in the lineup, the
+# depth is being tested". The Bruins' out list held Elias Lindholm (injured
+# reserve, hand). Hampus Lindholm was in the lineup and Pastrnak was projected
+# to return. Rule 22 checks the other direction (an out player written as
+# playing); this one checks who is written as out.
+
+# What may sit between "without" and the names it governs: "without captain
+# David Pastrnak", "without Pastrnak, McAvoy and Elias Lindholm".
+_WITHOUT_WORD = re.compile(r"\b(?:without|minus)\b", re.IGNORECASE)
+_WITHOUT_GAP = re.compile(
+    r"(?:\s|,|&|\b(?:and|or|both|the|their|our|injured|key|captain|star|veteran|rookie"
+    r"|defen[cs]eman|forward|cent(?:er|re)|winger|goalie|goaltender|guard|quarterback"
+    r"|starting|top)\b|[A-Z][\w.'’-]*)*"
+)
+# Directly in front of the name: "missing Pastrnak", "the injured Elias Lindholm".
+_OUT_BEFORE = re.compile(r"\b(?:missing|injured|sidelined)\s+$", re.IGNORECASE)
+# In front and behind: "with Pastrnak out", "losing Christian Barmore to that leg injury".
+_OUT_AROUND = [
+    (re.compile(r"\bwith\s+$", re.IGNORECASE),
+     re.compile(r"^(?:['’]s)?\s+(?:still\s+|now\s+)?(?:out|sidelined|hurt|injured"
+                r"|on (?:ir|ltir|injured reserve|the (?:il|injured list|shelf)))\b(?![-‐-―])",
+                re.IGNORECASE)),
+    (re.compile(r"\blos(?:e|es|ing|t)\s+$", re.IGNORECASE),
+     re.compile(r"^\s+(?:to|for)\b", re.IGNORECASE)),
+]
+# Behind the name: "Pastrnak is out", "Lindholm (hand) remains on IR",
+# "Pastrnak's injury", "Pastrnak out for the season".
+_OUT_AFTER = re.compile(
+    r"^(?:['’]s\s+(?:injury|absence)\b"
+    r"|['’]s\s+(?:out|sidelined)\b(?![-‐-―])"
+    r"|(?:\s*\([^)]*\))?(?:,\s*who)?\s+(?:is|are|remains?|has been|have been|will be|stays?)\s+"
+    r"(?:still\s+|now\s+|currently\s+|officially\s+|again\s+)?"
+    r"(?:out\b(?![-‐-―])(?!\s+(?:there|here|of\b|on the ice|in front|front|to\b"
+    r"|for (?:blood|revenge)))"
+    r"|sidelined\b|injured\b|hurt\b|ruled out\b|done for the (?:season|year)\b"
+    r"|on (?:ir|ltir|injured reserve|the (?:il|injured list|shelf))\b)"
+    r"|(?:\s*\([^)]*\))?\s+(?:will miss|misses|sits out|is sitting out|remains out"
+    r"|has been ruled out)\b"
+    r"|(?:\s*\([^)]*\))?\s+out\s+(?:for\b(?!\s+(?:blood|revenge))|with\b|indefinitely\b"
+    r"|again\b|tonight\b|until\b))",
+    re.IGNORECASE,
+)
+# A hypothetical before the claim, or a claim about the past, is not a claim
+# that the player is out now.
+_OUT_CLAIM_HYPOTHETICAL = re.compile(
+    r"\b(?:if|imagine|unless|can(?:'t|’t|not) afford|what would)\b", re.IGNORECASE)
+_OUT_CLAIM_PAST = re.compile(
+    r"\b(?:last (?:season|year|week|month|time)|earlier this (?:season|year)"
+    r"|back in (?:september|october|november|december|january|february|march|april))\b",
+    re.IGNORECASE,
+)
+# A capitalized word in front of a surname that is not a first name.
+_NOT_A_FIRST_NAME = _NAME_LEAD_STOP | {
+    "captain", "defenseman", "defenceman", "forward", "center", "centre", "winger",
+    "goalie", "goaltender", "netminder", "guard", "quarterback", "coach", "star",
+    "veteran", "rookie", "injured", "sidelined", "minus", "missing", "boston",
+    "bruins", "celtics", "patriots", "sox", "pats", "b's", "c's", "is", "was",
+    "losing", "lost", "in", "for", "of", "at", "on", "to", "from", "by", "like",
+}
+
+
+def _boston_players(status_block, rosters) -> list[dict]:
+    """
+    Every Boston player the data names, roster plus out list, as
+    {name, team, first, last, out_entry, checked}. `checked` is False for a
+    team with no `out` key: its injury report was not fetched, so nobody on it
+    can be called wrongly out.
+    """
+    players: list[dict] = []
+    seen = set()
+    status_block = status_block if isinstance(status_block, dict) else {}
+    rosters = rosters if isinstance(rosters, dict) else {}
+    for team in list(status_block) + [t for t in rosters if t not in status_block]:
+        blk = status_block.get(team) or {}
+        checked = isinstance(blk.get("out"), list)
+        out_by_name = {str(p.get("name", "")).strip().lower(): p
+                       for p in (blk.get("out") or []) if isinstance(p, dict)}
+        names = [str(p.get("name", "")) for p in (blk.get("out") or []) if isinstance(p, dict)]
+        names += [str(p.get("name", "")) for p in (rosters.get(team) or []) if isinstance(p, dict)]
+        for name in names:
+            name = " ".join(name.split())
+            last = player_surname(name)
+            if not last or (team, name.lower()) in seen:
+                continue
+            seen.add((team, name.lower()))
+            players.append({"name": name, "team": team, "first": name.split()[0],
+                            "last": last, "out_entry": out_by_name.get(name.lower()),
+                            "checked": checked})
+    return players
+
+
+def _out_cue(sentence: str, start: int, end: int) -> bool:
+    """Is the name at sentence[start:end] written as out, missing or injured?"""
+    before, after = sentence[:start], sentence[end:]
+    withouts = list(_WITHOUT_WORD.finditer(before))
+    if withouts and _WITHOUT_GAP.fullmatch(before[withouts[-1].end():]):
+        return True
+    if _OUT_BEFORE.search(before):
+        return True
+    if any(b.search(before) and a.search(after) for b, a in _OUT_AROUND):
+        return True
+    return bool(_OUT_AFTER.search(after))
+
+
+def _out_list_text(status_block, team) -> str:
+    out = [p for p in ((status_block.get(team) or {}).get("out") or []) if isinstance(p, dict)]
+    return ", ".join(p.get("name", "") for p in out) or "nobody"
+
+
+def _out_label(p: dict) -> str:
+    bits = [b for b in (p.get("status"), p.get("detail")) if b]
+    return f"{p.get('name')} ({', '.join(bits)})" if bits else str(p.get("name"))
+
+
+def detect_wrong_out_claim(today: dict, status_block, rosters=None) -> list[str]:
+    """
+    Sentences that call a Boston player out (without, missing, sidelined, on IR,
+    out for ...) when he is not on his team's out list, or that pair an out
+    player's last name with the wrong first name. Teams whose injury report was
+    not fetched have no `out` list and are never checked; opponents are not
+    Boston players and are never named here.
+    """
+    players = _boston_players(status_block, rosters)
+    if not players or not isinstance(today, dict):
+        return []
+    status_block = status_block if isinstance(status_block, dict) else {}
+    by_last: dict[str, list[dict]] = {}
+    for p in players:
+        by_last.setdefault(p["last"].lower(), []).append(p)
+    flags: list[str] = []
+    seen = set()
+
+    def flag(sentence, key, text):
+        if (sentence, key) not in seen:
+            seen.add((sentence, key))
+            flags.append(text)
+
+    for text in _judged_texts(today):
+        for sentence in _split_sentences(text):
+            if _OUT_CLAIM_PAST.search(sentence):
+                continue
+            low = sentence.lower()
+            mentions = []   # (start, end, written name, resolved player or None)
+            taken = []
+            for p in sorted(players, key=lambda x: -len(x["name"])):
+                if p["last"].lower() not in low:
+                    continue
+                for m in re.finditer(r"\b" + re.escape(p["name"]) + r"(?![\w-])", sentence,
+                                     re.IGNORECASE):
+                    if any(a <= m.start() < b for a, b in taken):
+                        continue
+                    taken.append((m.start(), m.end()))
+                    mentions.append((m.start(), m.end(), p["name"], p))
+            for last, group in by_last.items():
+                if last not in low:
+                    continue
+                surname = group[0]["last"]
+                for m in re.finditer(r"\b" + re.escape(surname) + r"(?![\w-])", sentence):
+                    if any(a <= m.start() < b for a, b in taken):
+                        continue
+                    lead_m = re.search(r"([\w.'’-]+)\s+$", sentence[:m.start()])
+                    lead = lead_m.group(1) if lead_m else ""
+                    first_like = (lead[:1].isupper() and not re.search(r"['’]s$", lead)
+                                  and lead.strip(".,'\"").lower() not in _NOT_A_FIRST_NAME)
+                    if first_like:
+                        taken.append((lead_m.start(1), m.end()))
+                        mentions.append((lead_m.start(1), m.end(), f"{lead} {surname}", None))
+                    else:
+                        taken.append((m.start(), m.end()))
+                        mentions.append((m.start(), m.end(), surname, None))
+
+            for start, end, written, player in mentions:
+                if not _out_cue(sentence, start, end):
+                    continue
+                if _OUT_CLAIM_HYPOTHETICAL.search(sentence[:start]):
+                    continue
+                last = (player["last"] if player else written.split()[-1]).lower()
+                group = by_last.get(last, [])
+                if player is not None:
+                    if not player["checked"] or player["out_entry"]:
+                        continue
+                    team = player["team"]
+                    namesakes = [q for q in group if q["team"] == team and q["out_entry"]]
+                elif " " in written:
+                    # "Hampus Lindholm" when Hampus is not in the roster data:
+                    # an out player's last name with a first name that is not his.
+                    namesakes = [q for q in group if q["checked"] and q["out_entry"]
+                                 and q["first"].lower() != written.split()[0].lower()]
+                    if not namesakes:
+                        continue
+                    team = namesakes[0]["team"]
+                else:
+                    # A bare last name: fine if any player of that name is out.
+                    if any(q["out_entry"] for q in group) or not any(q["checked"] for q in group):
+                        continue
+                    team = next(q["team"] for q in group if q["checked"])
+                    namesakes = []
+                display = BOSTON_TEAM_DISPLAY.get(team, team)
+                if namesakes:
+                    flag(sentence, written,
+                         f"out-claim: \"{sentence}\" says {written} is out, but the {display} "
+                         f"injury report lists {', '.join(_out_label(q['out_entry']) for q in namesakes)}"
+                         f", not {written}. Same last name, wrong first name: use the full "
+                         f"name from the out list.")
+                else:
+                    flag(sentence, written,
+                         f"out-claim: \"{sentence}\" describes {written} as out, but {written} "
+                         f"is not on the {display} injury report's out list "
+                         f"(out: {_out_list_text(status_block, team)}).")
+    return flags
+
+
 _SEVERITY_ORDER = ["low", "medium", "high"]
 
 
@@ -2609,7 +2846,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     game_flow_flags: list | None = None,
                     time_split_flags: list | None = None,
                     out_player_flags: list | None = None,
-                    streak_flags: list | None = None) -> None:
+                    streak_flags: list | None = None,
+                    out_claim_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -2632,8 +2870,9 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     time_split = list(time_split_flags or [])
     out_player = list(out_player_flags or [])
     streak = list(streak_flags or [])
+    out_claim = list(out_claim_flags or [])
     schedule_related = (phantom + gameday + weekday + venue + season_phase + game_flow
-                        + time_split + out_player + streak)
+                        + time_split + out_player + streak + out_claim)
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -2649,6 +2888,7 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "time_split_flags": time_split,
         "out_player_flags": out_player,
         "streak_flags": streak,
+        "out_claim_flags": out_claim,
         "llm_flags": list(llm_flags),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
@@ -2744,7 +2984,8 @@ def main():
         "team_status": None,
     }
     source_data["team_status"] = team_status_for_prompt(
-        _safe_load(team_status_path), source_data["season_memory"]["current_season"])
+        _safe_load(team_status_path), source_data["season_memory"]["current_season"],
+        source_data["rosters"])
 
     # Deterministic repetition pre-pass — runs before the LLM judge so its
     # flags (low severity) get merged into the final verdict regardless of
@@ -2840,6 +3081,15 @@ def main():
         print(f"  pre-pass: {len(streak_flags)} streak flag(s) detected", file=sys.stderr)
     pre_pass_flags += streak_flags
 
+    # Out-claim pre-pass — MEDIUM: "without David Pastrnak and Hampus Lindholm"
+    # when the injured Bruin was Elias Lindholm is a checkable factual error
+    # (2026-12-05).
+    out_claim_flags = [make_flag(24, f) for f in detect_wrong_out_claim(
+        today_obj, source_data["team_status"], source_data.get("rosters"))]
+    if out_claim_flags:
+        print(f"  pre-pass: {len(out_claim_flags)} out-claim flag(s) detected", file=sys.stderr)
+    pre_pass_flags += out_claim_flags
+
     full_prompt = (
         f"TODAY: {today_iso}\n\n"
         + JUDGE_PROMPT
@@ -2897,7 +3147,7 @@ def main():
              "flags": pre_pass_flags + [api_note], "judge_unavailable": True}
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
                         weekday_flags, venue_flags, season_phase_flags, game_flow_flags,
-                        time_split_flags, out_player_flags, streak_flags)
+                        time_split_flags, out_player_flags, streak_flags, out_claim_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -2924,7 +3174,7 @@ def main():
             verdict["verdict"] = "FAIL"
             verdict["severity"] = "low"
         if (phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags
-                or time_split_flags or out_player_flags or streak_flags):
+                or time_split_flags or out_player_flags or streak_flags or out_claim_flags):
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
@@ -2933,7 +3183,8 @@ def main():
                     gameday_flags=gameday_flags, weekday_flags=weekday_flags,
                     venue_flags=venue_flags, season_phase_flags=season_phase_flags,
                     game_flow_flags=game_flow_flags, time_split_flags=time_split_flags,
-                    out_player_flags=out_player_flags, streak_flags=streak_flags)
+                    out_player_flags=out_player_flags, streak_flags=streak_flags,
+                    out_claim_flags=out_claim_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

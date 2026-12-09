@@ -1787,6 +1787,7 @@
       if (evalsData.pre_pass && evalsData.pre_pass.time_split_check === 'fail') status[21] = 'flag';
       if (evalsData.pre_pass && evalsData.pre_pass.out_player_check === 'fail') status[22] = 'flag';
       if (evalsData.pre_pass && evalsData.pre_pass.streak_check === 'fail') status[23] = 'flag';
+      if (evalsData.pre_pass && evalsData.pre_pass.out_claim_check === 'fail') status[24] = 'flag';
       (evalsData.attempts || []).forEach(a => {
         if (a.verdict === 'PASS') return;
         (a.flags || []).forEach(flag => { const n = flagRule(flag); if (n) status[n] = 'flag'; });
