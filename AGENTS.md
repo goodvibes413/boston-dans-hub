@@ -120,9 +120,13 @@ python3 scripts/eval_models.py --fixture evals/fixtures/voice_rivalry.json \
 
 A pin is only safer than the alias if somebody notices when the pinned model is
 retired or loses its free tier. `.github/workflows/model_health.yml` runs
-`scripts/check_model_health.py` weekly: it reads the pins from the same
-constants/env vars production reads, confirms each is still in `models.list()`
-and still answers on the free tier, and files a `pipeline-degraded` issue if not.
+`scripts/check_model_health.py` weekly (Mondays 14:00 UTC; there is no daily
+slot): it reads the pins from the same constants/env vars production reads,
+confirms each is still in `models.list()` and still answers on the free tier, and
+files a `pipeline-degraded` issue if not. The issue quotes each failing model's
+line (`GONE`, `NO FREE TIER` or `ERROR` plus the API error). The probe retries a
+503 on the brew's ladder first: on 2026-12-08 one "high demand" 503 failed the
+check while the pin was listed and the brew generated with it that afternoon.
 Vet an upgrade candidate through it with the `extra_models` workflow input.
 
 ### Evaluating open models (dev-only) with `eval_models.py`
@@ -1423,6 +1427,7 @@ reads, add its weekday next to it.
 
 - Every fetcher script must write an empty-but-valid JSON on failure so downstream scripts don't crash
 - `generate_rant.py` retries 503/429 with backoff `BACKOFF_DELAYS` (`[5, 15]`, `MAX_RETRIES=2`), then **exits 0** after writing a `_generation_failed` sentinel — it deliberately does NOT exit 1, because a non-zero exit kills the workflow before `publish.py` can choose a fallback (that is the 2026-07-01 failure mode)
+- **The one exception: a model the API does not know.** A 404 NOT_FOUND about the model (`is_model_not_found()`) means the pin is retired or renamed, which no later slot or fallback fixes. `fail_model_not_found()` prints an `::error::` annotation, writes the model, the error and the fix to the job summary, writes no sentinel, and exits `MODEL_NOT_FOUND_EXIT` (2), so the run goes red and files its "Morning Brew failed" issue instead of republishing yesterday's post on a green run (2026-12-09)
 - `safety_judge.py` imports the same constants from `generate_rant` so the two ladders cannot drift; on API failure it treats the verdict as PASS so content still publishes
 - The retry budget is asserted in `tests/test_pipeline.py::TestRetryBudget`: worst-case model time + a 300s non-model allowance must fit the workflow's 25-min job timeout. Lengthening the ladder without redoing that math fails CI
 - `publish.py` owns the safety gate and fallback logic — it is the final arbiter

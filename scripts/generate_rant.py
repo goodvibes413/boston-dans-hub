@@ -304,6 +304,45 @@ def is_quota_exhausted(e) -> bool:
     return "429" in s or "RESOURCE_EXHAUSTED" in s
 
 
+# A model id the API does not know (retired or renamed) answers 404 NOT_FOUND,
+# "models/<id> is not found for API version v1beta, or is not supported for
+# generateContent". Until 2026-12-09 that fell through both generation attempts
+# into the _generation_failed sentinel, and publish.py quietly republished
+# yesterday's post: a green run, every day, until somebody read the site. A
+# wrong pin is not a bad morning that a later slot can ride out, so it stops the
+# run with an error a person sees: an ::error:: annotation, a job-summary entry,
+# and the workflow's red X and "Morning Brew failed" issue.
+MODEL_NOT_FOUND_EXIT = 2
+
+
+def is_model_not_found(e) -> bool:
+    """True for a 404 NOT_FOUND about a model: the pinned id is retired or renamed."""
+    s = str(e)
+    code = getattr(e, "code", None)
+    not_found = code == 404 or "NOT_FOUND" in s or re.search(r"\b404\b", s) is not None
+    return not_found and "model" in s.lower()
+
+
+def fail_model_not_found(model_name: str, e) -> None:
+    """Report a missing model loudly and exit MODEL_NOT_FOUND_EXIT. Never returns."""
+    detail = describe_api_error(e)
+    message = (f"Gemini model '{model_name}' was not found ({detail}). The pinned id has "
+               "been retired or renamed. Nothing was published; the site keeps the last "
+               "post under its late banner.")
+    fix = ("Pin a current Flash model in DEFAULT_MODEL (scripts/generate_rant.py and "
+           "scripts/safety_judge.py), or set GEMINI_MODEL / JUDGE_MODEL, after the checks "
+           "in AGENTS.md Model Strategy: eval_models.py --check-quota, then the voice bake-off.")
+    print(f"::error title=Gemini model not found::{message} {fix}")
+    print(f"error: {message}", file=sys.stderr)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with Path(summary).open("a") as fh:
+            fh.write(f"### ❌ Generation stopped: Gemini model not found\n\n"
+                     f"- **Model:** `{model_name}`\n- **Error:** `{detail}`\n"
+                     f"- {message}\n- **Fix:** {fix}\n\n")
+    sys.exit(MODEL_NOT_FOUND_EXIT)
+
+
 def call_with_retry(fn, max_retries=MAX_RETRIES, retry_on_429=True):
     """
     Call fn() with exponential backoff retry on 503/429 errors.
@@ -2447,6 +2486,8 @@ def main():
             grounding_status = "failed"
             print("  warn: grounding response was not valid JSON, retrying without grounding", file=sys.stderr)
     except Exception as e:
+        if is_model_not_found(e):
+            fail_model_not_found(model_name, e)
         if use_grounding and is_quota_exhausted(e):
             grounding_status = "quota_exhausted"
             print(f"  warn: grounding quota exhausted ({describe_api_error(e)}); "
@@ -2467,6 +2508,10 @@ def main():
             )
             parsed = json.loads(raw)
         except (json.JSONDecodeError, Exception) as e:
+            # The one exception to the rule below: a model the API does not know
+            # is not something tomorrow's fallback can fix.
+            if is_model_not_found(e):
+                fail_model_not_found(model_name, e)
             # Do NOT exit 1 — that short-circuits the workflow and prevents
             # publish.py from running its fallback logic. Instead, write a
             # sentinel so publish.py becomes the single decision point.

@@ -3741,6 +3741,176 @@ class TestGroundingQuotaStillPublishesFromSourceData(unittest.TestCase):
         self.assertEqual(doc["_grounding"], "failed")
 
 
+MODEL_404 = (
+    "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-3.1-flash-lite is "
+    "not found for API version v1beta, or is not supported for generateContent. Call "
+    "ListModels to see the list of available models and their supported methods.', "
+    "'status': 'NOT_FOUND'}}"
+)
+
+
+class TestFix2ModelNotFoundFailsLoudly(unittest.TestCase):
+    """Fix 2 (2026-12-09). Model Health failed on Dec 8 with a transient 503 (the
+    pin was listed and the brew generated with it that afternoon), and its issue
+    said only "see the job log". Separately, a pin that really is gone would have
+    been a 404 that fell into the _generation_failed sentinel, and publish.py
+    would have republished yesterday's post on a green run, every day."""
+
+    def _run_main(self, error_for):
+        import tempfile
+        from unittest import mock
+        calls = []
+
+        def fake_call_gemini(system_prompt, user_message, model_name,
+                             use_grounding=True, force_json=False):
+            calls.append(use_grounding)
+            raise RuntimeError(error_for(use_grounding))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out, summary = Path(tmp) / "raw.json", Path(tmp) / "summary.md"
+            env = {"OUTPUT_PATH": str(out), "PUNCH_UP": "0", "CORRECTION_NOTES": "",
+                   "DRY_RUN": "", "GITHUB_STEP_SUMMARY": str(summary)}
+            stdout = __import__("io").StringIO()
+            code = None
+            with mock.patch.dict(os.environ, env), \
+                 mock.patch.object(generate_rant, "call_gemini", fake_call_gemini), \
+                 mock.patch("sys.stdout", stdout), mock.patch("sys.stderr"):
+                try:
+                    generate_rant.main()
+                except SystemExit as e:
+                    code = e.code
+            written = json.loads(out.read_text()) if out.exists() else None
+            text = summary.read_text() if summary.exists() else ""
+            return calls, code, written, text, stdout.getvalue()
+
+    def test_a_404_model_is_recognised_and_overload_or_quota_is_not(self):
+        self.assertTrue(generate_rant.is_model_not_found(RuntimeError(MODEL_404)))
+        self.assertFalse(generate_rant.is_model_not_found(RuntimeError(MODEL_503)))
+        self.assertFalse(generate_rant.is_model_not_found(RuntimeError(GROUNDING_429)))
+
+    def test_a_missing_model_stops_the_run_with_a_clear_error(self):
+        calls, code, written, summary, stdout = self._run_main(lambda g: MODEL_404)
+        self.assertEqual(code, generate_rant.MODEL_NOT_FOUND_EXIT)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(calls, [True])          # no second attempt at a dead id
+        self.assertIsNone(written)               # no sentinel, so no silent stale republish
+        self.assertIn("Gemini model not found", summary)
+        self.assertIn("`gemini-3.1-flash-lite`", summary)
+        self.assertIn("code=404", summary)
+        self.assertIn("::error title=Gemini model not found::", stdout)
+
+    def test_a_404_on_the_ungrounded_attempt_also_stops_it(self):
+        calls, code, written, _, _ = self._run_main(
+            lambda grounded: GROUNDING_429 if grounded else MODEL_404)
+        self.assertEqual(calls, [True, False])
+        self.assertEqual(code, generate_rant.MODEL_NOT_FOUND_EXIT)
+        self.assertIsNone(written)
+
+    def test_overload_still_falls_back_through_the_sentinel(self):
+        """A 503 is a bad morning, not a bad pin: later slots and publish.py's
+        fallback are still the right answer."""
+        from unittest import mock
+        with mock.patch.object(generate_rant.time, "sleep"):
+            _, code, written, summary, _ = self._run_main(lambda g: MODEL_503)
+        self.assertIsNone(code)
+        self.assertTrue(written["_generation_failed"])
+        self.assertNotIn("model not found", summary)
+
+    def _fake_genai(self, listed, responses):
+        """A google.genai stand-in: models.list() yields `listed`; each
+        generate_content() call pops the next response (an Exception is raised)."""
+        import types as _types
+        from unittest import mock
+        calls = []
+
+        class _Models:
+            def list(self):
+                return [_types.SimpleNamespace(name=f"models/{m}",
+                                               supported_actions=["generateContent"])
+                        for m in listed]
+
+            def generate_content(self, **kwargs):
+                calls.append(kwargs["model"])
+                r = responses.pop(0)
+                if isinstance(r, Exception):
+                    raise r
+                return r
+
+        genai = _types.SimpleNamespace(Client=lambda api_key: _types.SimpleNamespace(models=_Models()))
+        google = _types.ModuleType("google")
+        google.genai = genai
+        patches = [mock.patch.dict(sys.modules, {"google": google, "google.genai": genai}),
+                   mock.patch.dict(os.environ, {"GEMINI_API_KEY": "test"}),
+                   mock.patch.object(generate_rant.time, "sleep"),
+                   mock.patch.object(generate_rant, "thinking_kwargs", lambda *a, **k: {}),
+                   mock.patch("sys.stdout")]
+        return patches, calls
+
+    def _check(self, models, listed, responses):
+        import eval_models
+        patches, calls = self._fake_genai(listed, responses)
+        report = []
+        for p in patches:
+            p.start()
+        try:
+            rc = eval_models.check_quota(models, report=report)
+        finally:
+            for p in reversed(patches):
+                p.stop()
+        return rc, report, calls
+
+    def test_dec8_one_503_no_longer_fails_the_health_check(self):
+        rc, report, calls = self._check(["gemini-3.1-flash-lite"], ["gemini-3.1-flash-lite"],
+                                        [RuntimeError(MODEL_503), object()])
+        self.assertEqual(rc, 0)
+        self.assertEqual(report, [])
+        self.assertEqual(len(calls), 2)
+
+    def test_a_retired_pin_fails_and_the_error_reaches_the_issue(self):
+        import tempfile, check_model_health
+        rc, report, _ = self._check(["gemini-3.1-flash-lite"], ["gemini-3.5-flash"], [])
+        self.assertEqual(rc, 1)
+        self.assertEqual(report, ["gemini-3.1-flash-lite: GONE — not in models.list(); "
+                                  "retired or renamed"])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "gh_output"
+            from unittest import mock
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(out)}):
+                check_model_health.write_error_output(report)
+            text = out.read_text()
+        self.assertIn("error<<MODEL_HEALTH_EOF\ngemini-3.1-flash-lite: GONE", text)
+        self.assertTrue(text.endswith("MODEL_HEALTH_EOF\n"))
+
+    def test_the_issue_step_quotes_the_error(self):
+        import subprocess, tempfile
+        wf = (REPO / ".github" / "workflows" / "model_health.yml").read_text()
+        block = wf.split("      - name: Open/update model-health issue\n", 1)[1]
+        self.assertIn("MODEL_ERROR: ${{ steps.check.outputs.error }}", block)
+        script = "\n".join(l[10:] for l in block.split("        run: |\n", 1)[1].splitlines())
+        script = script.replace("${{ github.server_url }}/${{ github.repository }}/actions/runs/"
+                                "${{ github.run_id }}", "RUN_URL")
+        fake_gh = ('#!/usr/bin/env bash\nargs="$*"\necho "${args//$\'\\n\'/ }" >> "$GH_LOG"\n'
+                   'exit 0\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "gh").write_text(fake_gh)
+            (tmp / "gh").chmod(0o755)
+            log = tmp / "gh.log"
+            log.write_text("")
+            env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "GH_LOG": str(log),
+                   "MODEL_ERROR": "gemini-3.1-flash-lite: ERROR — code=503 | status=UNAVAILABLE"}
+            proc = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+                                  env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            created = [c for c in log.read_text().splitlines() if c.startswith("issue create")]
+        self.assertEqual(len(created), 1)
+        self.assertIn("gemini-3.1-flash-lite: ERROR — code=503 | status=UNAVAILABLE", created[0])
+
+    def test_model_health_is_weekly_so_dec9_had_no_slot(self):
+        wf = (REPO / ".github" / "workflows" / "model_health.yml").read_text()
+        self.assertIn("- cron: '0 14 * * 1'", wf)
+
+
 class TestUnavailableJudgeIsNeverAPass(unittest.TestCase):
     """2026-09-29 run 36594502371: the judge hit 503 on every attempt, printed
     'treating as PASS', and an unread post shipped as fresh."""

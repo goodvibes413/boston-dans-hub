@@ -29,6 +29,15 @@ skipped and is noted here.
   - The watchdog runs at 11:15 and 13:15 UTC (the Dec 6 request) plus its three
     afternoon slots, dispatches from 03:00 ET instead of 06:00, and logs
     `DISPATCH` / `NO DISPATCH` with the reason, plus the dispatch result.
+- **Fix 2 (high): Model Health failed on Dec 8.** The pin was not deprecated,
+  renamed or rate-limited: `gemini-3.1-flash-lite` was in `models.list()` and its
+  probe got one `503 UNAVAILABLE` ("high demand"). The brew generated with it at
+  20:05 UTC that day, so the pin stands and model_eval was not needed. Model Health
+  is weekly (Mondays 14:00 UTC); the "Dec 8" run was Dec 7's slot 13 hours late,
+  and there was no Dec 9 slot.
+  - `generate_rant.py` stops on a 404 model-not-found with an `::error::`, a job
+    summary entry and exit 2, instead of the sentinel and a silent stale republish.
+  - The health probe retries a 503 before failing, and its issue quotes the error.
 
 ---
 
