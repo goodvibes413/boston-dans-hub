@@ -38,6 +38,14 @@ skipped and is noted here.
   - `generate_rant.py` stops on a 404 model-not-found with an `::error::`, a job
     summary entry and exit 2, instead of the sentinel and a silent stale republish.
   - The health probe retries a 503 before failing, and its issue quotes the error.
+- **Fix 3 (medium): stale scoreboard labels on an older brew.** On Dec 8 Monday's
+  post said the Celtics and Bruins played "Tomorrow" and called Sunday's Patriots
+  win "Yesterday"; on Dec 9 Tuesday's said "Tonight" for the night before. The page
+  measured every label from the post's `as_of`. It now measures from each game's
+  ISO date against the viewer's Boston date at render time; the JSON's `next`
+  carries `datetime_utc` beside its ET `date` and `time_et`, and `is_today` is only
+  a fallback. Tested in Node on the real Dec 7 and Dec 8 boards and checked in a
+  browser: Dec 7's board on Dec 8 reads Today ("Tonight 7:00 PM ET") and "Sun".
 
 ---
 

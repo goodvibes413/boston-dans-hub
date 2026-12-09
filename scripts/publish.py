@@ -24,7 +24,7 @@ import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 
-from pipeline_dates import as_of_iso
+from pipeline_dates import as_of_iso, parse_instant
 from pathlib import Path
 
 # Constants
@@ -358,15 +358,25 @@ def _pulse_find_next(schedule: dict | None, team: str, as_of) -> dict | None:
         if str(g.get("status", "")).lower().startswith(("final", "postponed", "cancel")):
             continue
         home = g.get("home_team") == BOSTON_FULL_NAMES[team]
-        return {
+        row = {
+            # Absolute: the Boston calendar date, its weekday, and (below) the
+            # UTC start instant. The page works out Today / Tonight / Tomorrow
+            # from these against the viewer's own Boston date.
             "date": d.isoformat(),
             "day_of_week": g.get("day_of_week") or d.strftime("%A"),
             "time_et": g.get("time_et") or "TBD",
             "opponent": (g.get("away_team") if home else g.get("home_team")) or "",
             "home": home,
             "season_type": g.get("season_type") or "unknown",
+            # Relative to this run's day only. Sorting uses it; the page reads it
+            # only as a fallback, because a post can still be on screen a day or
+            # two later (2026-12-08: Monday's "Tomorrow" shown on Tuesday).
             "is_today": d == as_of,
         }
+        start = parse_instant(g.get("datetime_utc"))
+        if start is not None and row["time_et"] != "TBD":
+            row["datetime_utc"] = start.strftime("%Y-%m-%dT%H:%M:%SZ")
+        return row
     return None
 
 

@@ -236,9 +236,11 @@ On any fetch failure: write an empty-but-valid JSON so downstream scripts don't 
 no npm config, and no JS test runner — the only automated frontend coverage is
 plain-text assertions against this file in `tests/test_pipeline.py`, so a
 refactor that changes an asserted string breaks the Python suite. The one
-exception is the late-brew block (between `/* LATE BREW` and `/* END LATE BREW */`),
-which `TestLateBrewBanner` runs in Node; keep that block free of DOM calls other
-than `escapeHtml`, which the test stubs.
+exceptions are the late-brew block (between `/* LATE BREW` and `/* END LATE BREW */`),
+which `TestLateBrewBanner` runs in Node, and the scoreboard block (between
+`/* SCOREBOARD WIDGET` and `/* END SCOREBOARD WIDGET */`), which
+`TestScoreboardDayLabels` renders in Node from real published `team_pulse`
+fixtures; keep both free of DOM calls other than `escapeHtml`, which the tests stub.
 
 **Late brew banner.** When the live post's `date` is older than today's Boston date
 (`etDateISO()`, the same day as `pipeline_dates.today_et()`; never the UTC day),
@@ -1212,6 +1214,16 @@ the previously published `team_pulse`, which is committed, until it ages out. Te
 sorted: playoff game today, any game today, postseason, recent result, upcoming
 game, unknown, offseason. `slim_today` carries the key into posts snapshots;
 `healthcheck.py` does not require it.
+
+**Day labels are the page's job, at render time.** `next` carries absolute facts:
+`date` (Boston), `day_of_week`, `time_et`, and `datetime_utc` when the time is
+known. The page labels each game Today / Tonight / Tomorrow / Yesterday (or the
+weekday) from its `date` against the viewer's Boston date (`etDateISO(new Date())`),
+never against `as_of`. `is_today` is relative to the run day only: it drives the
+sort, and the page reads it only for an entry with no usable date. A "next" game
+whose date has passed (an old post still up) keeps its day label and drops the
+"Next" tag. Until 2026-12-09 the labels were relative to `as_of`, so Monday's post
+seen on Tuesday said the Celtics played "Tomorrow" on the night they played.
 
 ### Safe fallback content (used when safety judge fails)
 ```json

@@ -3610,6 +3610,113 @@ class TestScoreboardWidgetIsWiredIn(unittest.TestCase):
             self.assertIn(phase + ":", chips)
 
 
+class TestScoreboardDayLabels(unittest.TestCase):
+    """Fix 3 (2026-12-09). On Tuesday Dec 8 the site still showed Monday's post: it
+    said the Celtics and Bruins play "Tomorrow" (they played that night) and called
+    Sunday's Patriots win "Yesterday". On Dec 9 Tuesday's post said "Tonight" for
+    games played the night before. The labels were worked out against the post's
+    as_of and a baked-in is_today. They now come from each game's ISO date and the
+    viewer's Boston date, at render time. Rendered here in Node from the page's own
+    SCOREBOARD block and the real published team_pulse."""
+
+    HTML = (REPO / "docs" / "index.html").read_text()
+
+    @classmethod
+    def _js(cls) -> str:
+        import re
+        consts = "\n".join(re.findall(
+            r"^\s*const (?:SPORT_MAP|BOSTON_DISPLAY_NAME|SPORT_ICON|SPORT_CLASS)\s*=.*;$",
+            cls.HTML, re.M))
+        late = cls.HTML[cls.HTML.index("/* LATE BREW"):cls.HTML.index("/* END LATE BREW */")]
+        board = cls.HTML[cls.HTML.index("/* SCOREBOARD WIDGET"):cls.HTML.index("/* END SCOREBOARD WIDGET */")]
+        return consts + "\n" + late + "\n" + board
+
+    def _node(self, expr: str, args: list):
+        import subprocess
+        script = ("const escapeHtml = t => String(t == null ? '' : t)"
+                  ".replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\n"
+                  + self._js() + "\nconst args = JSON.parse(process.argv[1]);\n"
+                  + f"console.log(JSON.stringify({expr}));")
+        out = subprocess.run(["node", "-e", script, json.dumps(args)],
+                             capture_output=True, text=True, check=True, timeout=30)
+        return json.loads(out.stdout)
+
+    def _render(self, pulse: dict, now_iso: str) -> dict:
+        """{team: row html} for the widget rendered at now_iso."""
+        import re
+        html = self._node("buildTeamPulseWidget(args[0], new Date(args[1]))", [pulse, now_iso])
+        chunks = re.split(r'(?=<div class="tp-row[ "])', html)[1:]
+        return {re.search(r'data-team="(\w+)"', c).group(1): c for c in chunks}
+
+    @staticmethod
+    def _pulse(day: str) -> dict:
+        return json.loads((FIXTURES / f"team_pulse_{day}.json").read_text())["team_pulse"]
+
+    def test_dec7_data_seen_on_dec8_reads_today_and_sun(self):
+        labels = self._node("[pulseDayLabel('2026-12-08', args[0]), pulseDayLabel('2026-12-06', args[0])]",
+                            ["2026-12-08"])
+        self.assertEqual(labels, ["Today", "Sun"])
+        rows = self._render(self._pulse("2026-12-07"), "2026-12-08T13:00:00Z")  # 8 AM ET Tuesday
+        for team, opp in (("celtics", "@ Hawks"), ("bruins", "@ Panthers")):
+            with self.subTest(team=team):
+                # Today's 7 PM game: the same-day label, "Tonight" for an evening start.
+                self.assertIn(f"Tonight 7:00 PM ET · {opp}", rows[team])
+                self.assertIn('class="tp-line next today"', rows[team])
+                self.assertIn('class="tp-row today"', rows[team])
+                self.assertNotIn("Tomorrow", rows[team])
+        self.assertIn("vs Vikings", rows["patriots"])
+        self.assertIn("W 26-24</span> vs Bills · Sun", rows["patriots"])
+        self.assertIn('<span class="tp-tag">Next</span>Thu 8:15 PM ET', rows["patriots"])
+        self.assertNotIn("Yesterday", rows["patriots"])
+
+    def test_on_its_own_day_the_post_still_reads_as_before(self):
+        rows = self._render(self._pulse("2026-12-07"), "2026-12-07T22:00:00Z")  # 5 PM ET Monday
+        self.assertIn('<span class="tp-tag">Next</span>Tomorrow 7:00 PM ET · @ Hawks', rows["celtics"])
+        self.assertIn("vs Bills · Yesterday", rows["patriots"])
+
+    def test_dec8_post_seen_on_dec9_does_not_say_tonight(self):
+        rows = self._render(self._pulse("2026-12-08"), "2026-12-09T13:00:00Z")  # 8 AM ET Wednesday
+        for team in ("celtics", "bruins"):
+            with self.subTest(team=team):
+                self.assertNotIn("Tonight", rows[team])
+                self.assertIn('<div class="tp-line next">Yesterday 7:00 PM ET', rows[team])
+                self.assertNotIn('class="tp-row today"', rows[team])
+        self.assertIn('<span class="tp-tag">Next</span>Tomorrow 8:15 PM ET', rows["patriots"])
+
+    def test_the_viewers_day_is_bostons_not_utcs(self):
+        # 9:30 PM ET Monday is already Tuesday in UTC: Monday's post is current.
+        rows = self._render(self._pulse("2026-12-07"), "2026-12-08T02:30:00Z")
+        self.assertIn("Tomorrow 7:00 PM ET", rows["celtics"])
+
+    def test_is_today_is_only_the_fallback_without_a_date(self):
+        got = self._node("[pulseNextWhen(args[0], '2026-12-09'), pulseNextWhen(args[1], '2026-12-09')]",
+                         [{"is_today": True, "time_et": "7:00 PM ET"},
+                          {"date": "2026-12-08", "is_today": True, "time_et": "7:00 PM ET"}])
+        self.assertEqual(got[0], {"label": "Tonight", "today": True, "past": False})
+        self.assertEqual(got[1], {"label": "Yesterday", "today": False, "past": True})
+
+    def test_the_page_renders_against_the_viewers_clock(self):
+        board = self.HTML[self.HTML.index("/* SCOREBOARD WIDGET"):self.HTML.index("/* END SCOREBOARD WIDGET */")]
+        self.assertIn("const todayISO = etDateISO(now || new Date());", board)
+        self.assertNotIn("pulse.as_of", board)
+
+    def test_next_game_carries_its_absolute_start(self):
+        from datetime import date as _date
+        sched = {"games": [
+            {"team": "celtics", "date": "2026-12-08", "day_of_week": "Tuesday",
+             "time_et": "7:00 PM ET", "datetime_utc": "2026-12-09T00:00Z",
+             "home_team": "Atlanta Hawks", "away_team": "Boston Celtics", "season_type": "regular"},
+            {"team": "bruins", "date": "2026-12-08", "day_of_week": "Tuesday", "time_et": "TBD",
+             "datetime_utc": "2026-12-08T05:00Z", "home_team": "Florida Panthers",
+             "away_team": "Boston Bruins", "season_type": "regular"}]}
+        nx = publish._pulse_find_next(sched, "celtics", _date(2026, 12, 7))
+        self.assertEqual((nx["date"], nx["time_et"], nx["datetime_utc"]),
+                         ("2026-12-08", "7:00 PM ET", "2026-12-09T00:00:00Z"))
+        self.assertFalse(nx["is_today"])
+        tbd = publish._pulse_find_next(sched, "bruins", _date(2026, 12, 7))
+        self.assertNotIn("datetime_utc", tbd)
+
+
 class TestSeasonBoundariesComeFromTheData(unittest.TestCase):
     def test_nhl_season_flips_before_a_september_opener(self):
         self.assertEqual(fetch_nhl.current_nhl_season(date(2026, 9, 29)), "20262027")
