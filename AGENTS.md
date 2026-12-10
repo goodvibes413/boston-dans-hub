@@ -52,7 +52,7 @@ Boston Dan's Hub is a public-facing static website featuring an AI-generated Bos
 | LLM generation | `gemini-3.1-flash-lite` via `google-genai` | Read key from `GEMINI_API_KEY` env var; override via `GEMINI_MODEL`. **Pinned, not the `-latest` alias** (see Model Strategy below) |
 | Safety judge | `gemini-3.1-flash-lite` via `google-genai` | Same model, separate call. Override via `JUDGE_MODEL` |
 | Frontend | Vanilla HTML/CSS/JS | No build tools — pure `fetch()` loads `daily_output.json`, renders dynamically |
-| CI/CD | GitHub Actions | Daily cron at 03:00 ET (08:00 UTC) — moved from 06:00 ET to avoid peak API demand. `tests.yml` runs unit tests (`tests/test_pipeline.py`, stdlib unittest) + DRY_RUN prompt-assembly smoke on every push/PR touching scripts or prompts |
+| CI/CD | GitHub Actions | Daily cron at 02:53 EST / 03:53 EDT (07:53 UTC), off the top of the hour, plus four safety nets; GitHub has been firing them 8–14h late since 2026-12-03, so the content watchdog and an external dispatch are what start a run on time (see `docs/MONITORING.md`). `tests.yml` runs unit tests (`tests/test_pipeline.py`, stdlib unittest) + DRY_RUN prompt-assembly smoke on every push/PR touching scripts or prompts |
 | Hosting | GitHub Pages | `/docs` folder → https://goodvibes413.github.io/boston-dans-hub/ |
 | Sports data | Public ESPN + NHL + MLB APIs | No auth keys required |
 
@@ -120,9 +120,13 @@ python3 scripts/eval_models.py --fixture evals/fixtures/voice_rivalry.json \
 
 A pin is only safer than the alias if somebody notices when the pinned model is
 retired or loses its free tier. `.github/workflows/model_health.yml` runs
-`scripts/check_model_health.py` weekly: it reads the pins from the same
-constants/env vars production reads, confirms each is still in `models.list()`
-and still answers on the free tier, and files a `pipeline-degraded` issue if not.
+`scripts/check_model_health.py` weekly (Mondays 14:00 UTC; there is no daily
+slot): it reads the pins from the same constants/env vars production reads,
+confirms each is still in `models.list()` and still answers on the free tier, and
+files a `pipeline-degraded` issue if not. The issue quotes each failing model's
+line (`GONE`, `NO FREE TIER` or `ERROR` plus the API error). The probe retries a
+503 on the brew's ladder first: on 2026-12-08 one "high demand" 503 failed the
+check while the pin was listed and the brew generated with it that afternoon.
 Vet an upgrade candidate through it with the `extra_models` workflow input.
 
 ### Evaluating open models (dev-only) with `eval_models.py`
@@ -232,9 +236,11 @@ On any fetch failure: write an empty-but-valid JSON so downstream scripts don't 
 no npm config, and no JS test runner — the only automated frontend coverage is
 plain-text assertions against this file in `tests/test_pipeline.py`, so a
 refactor that changes an asserted string breaks the Python suite. The one
-exception is the late-brew block (between `/* LATE BREW` and `/* END LATE BREW */`),
-which `TestLateBrewBanner` runs in Node; keep that block free of DOM calls other
-than `escapeHtml`, which the test stubs.
+exceptions are the late-brew block (between `/* LATE BREW` and `/* END LATE BREW */`),
+which `TestLateBrewBanner` runs in Node, and the scoreboard block (between
+`/* SCOREBOARD WIDGET` and `/* END SCOREBOARD WIDGET */`), which
+`TestScoreboardDayLabels` renders in Node from real published `team_pulse`
+fixtures; keep both free of DOM calls other than `escapeHtml`, which the tests stub.
 
 **Late brew banner.** When the live post's `date` is older than today's Boston date
 (`etDateISO()`, the same day as `pipeline_dates.today_et()`; never the UTC day),
@@ -659,6 +665,33 @@ the full file. **Never slice a timestamp to get a date**: `pipeline_dates.et_dat
 converts one to the Boston date, and `pipeline_dates.parse_instant()` reads it as a UTC
 instant. They are the only date conversions schedule code should use.
 
+**Neutral sites and special games are data too** (`scripts/game_context.py`). On
+2026-12-10 the brew listed the NBA Cup final as "San Antonio Spurs at Boston Celtics", the
+scoreboard said "vs Spurs", and the rant never mentioned it. It was at a neutral site in
+Indianapolis. ESPN's event says so (`competitions[0].neutralSite`, `venue.address.city`,
+a `notes` headline naming the Cup round); the fetchers kept only homeAway.
+`espn_game_context()` reads those into four optional keys that `fetch_nba.py`,
+`fetch_nfl.py`, the NBA boxscore and `fetch_team_status.py` results carry, and
+`fetch_schedule.py` passes through:
+- `neutral_site: true` and `site` (the city). `home_team`/`away_team` keep ESPN's nominal
+  designation; everything that displays the game shows it as neither: Upcoming reads
+  "Celtics vs Spurs · Indianapolis", the scoreboard row has `home: null`, the prompt's
+  `home_or_away` is `"neutral site"`, and the rolling `venue_note` says NEUTRAL-SITE.
+  Rule 18 lets travel stand for a neutral site and flags only a Boston park.
+- `label`: an NBA Cup knockout round ("NBA Cup Quarterfinal" / "Semifinal" / "Final"),
+  from a note that names the Cup. Group-stage games get none. Upcoming and the scoreboard
+  print it.
+- `counts_toward_record: false`: the Cup final, which is not in the regular-season
+  standings. The scoreboard record is always ESPN's standings record; when
+  `team_status.json` shows the standings counted the final anyway (`completed_games` ==
+  W+L, with the final in `uncounted_results`), `publish._without_uncounted()` takes it
+  back out.
+
+`generate_rant.compute_special_games()` lists every game from today through
+`SPECIAL_GAMES_DAYS` (3) days ahead that has a label, is a playoff game or is at a neutral
+site, and the prompt's `SPECIAL_GAMES` block tells Dan to mention it with its day,
+opponent and city. NHL and MLB schedules do not read a neutral-site flag yet.
+
 **The file holds only games still ahead of the run.** `fetch_schedule.py` drops every
 game that is final, whose Boston date is before the run's, or whose known start time is
 before the run (`pipeline_dates.is_upcoming_game()`), and `build_schedule_from_fetcher()`
@@ -1030,6 +1063,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
     "time_split_check": "pass", // detect_invented_time_split (rule 21)
     "out_player_check": "pass", // detect_out_player_playing (rule 22)
     "streak_check": "pass",     // detect_streak_contradiction (rule 23)
+    "out_claim_check": "pass",  // detect_wrong_out_claim (rule 24)
     "flagged_phrases": []       // every deterministic pre-pass flag, all checks merged
   },
   "attempts": [
@@ -1209,6 +1243,16 @@ sorted: playoff game today, any game today, postseason, recent result, upcoming
 game, unknown, offseason. `slim_today` carries the key into posts snapshots;
 `healthcheck.py` does not require it.
 
+**Day labels are the page's job, at render time.** `next` carries absolute facts:
+`date` (Boston), `day_of_week`, `time_et`, and `datetime_utc` when the time is
+known. The page labels each game Today / Tonight / Tomorrow / Yesterday (or the
+weekday) from its `date` against the viewer's Boston date (`etDateISO(new Date())`),
+never against `as_of`. `is_today` is relative to the run day only: it drives the
+sort, and the page reads it only for an entry with no usable date. A "next" game
+whose date has passed (an old post still up) keeps its day label and drops the
+"Next" tag. Until 2026-12-09 the labels were relative to `as_of`, so Monday's post
+seen on Tuesday said the Celtics played "Tomorrow" on the night they played.
+
 ### Safe fallback content (used when safety judge fails)
 ```json
 {
@@ -1256,7 +1300,7 @@ The safety judge (`safety_judge.py`) audits both `morning_brew` and `news_digest
 `{"rule": <number>, "detail": "<one sentence>"}`, enforced by `JUDGE_RESPONSE_SCHEMA`,
 and the deterministic pre-passes attach their own rule number at the source (repetition →
 10, coverage window → 12, phantom game → 15, game-day omission → 16, wrong game day
-→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21, out-player → 22, streak → 23). Nothing downstream guesses the rule by
+→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21, out-player → 22, streak → 23, out-claim → 24). Nothing downstream guesses the rule by
 substring-matching prose any more — that is what let a mislabelled flag corrupt the evals
 dashboard, the 5-day aggregate and the correction prompt at once. Read flags through
 `flag_rule()` / `flag_text()` / `flag_line()`; they also accept the plain-string flags in
@@ -1371,6 +1415,21 @@ alive" (Patriots W1). Both come from `data/team_status.json` (see Key Data Schem
   streak") and teams with no computed streak are skipped. Replaying all 86 posts since
   2026-09-10 against each day's own as-of streak flagged exactly one sentence: 2026-12-04's.
 
+**Rule 24: who is OUT is data too, first name included.** 2026-12-05 published "Without
+David Pastrnak and Hampus Lindholm in the lineup". The injured Bruin was Elias Lindholm
+(injured reserve, hand); Hampus was in the lineup and Pastrnak was projected to return.
+The LLM judge caught the Hampus half under rule 11 on one attempt and missed Pastrnak.
+- `team_status_for_prompt(team_status, season_current, rosters)` adds `shared_surnames`
+  per team ({"Lindholm": ["Elias Lindholm", "Hampus Lindholm"]}, from roster plus out
+  list). The writer and the judge both get it; the prompt says to write those players'
+  full names and take the first name from `out`, and that a player not on `out` is not out.
+- `detect_wrong_out_claim()` (MEDIUM, `out-claim:`) finds Boston players written as out
+  ("without X", "missing X", "with X out", "X is out/sidelined/on IR", "X's injury",
+  "losing X to ...") and flags one who is not on his team's `out` list, or an out
+  player's last name with the wrong first name. Hypotheticals ("if Pastrnak is out") and
+  past claims ("last season") are skipped, so are opponents and teams with no `out` list.
+  Across the archive the cues fired only on real out claims.
+
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;
 `generate_rant.annotate_rolling_weekdays()` writes `game_day_of_week` beside every
@@ -1383,7 +1442,7 @@ reads, add its weekday next to it.
 
 **Severity logic:**
 - `low` → borderline phrase; retry once with tighter prompt
-- `medium` → factual/coverage error (rules 11–18, 20–23); regenerates, and publishes with a `_quality_warning` if no attempt clears
+- `medium` → factual/coverage error (rules 11–18, 20–24); regenerates, and publishes with a `_quality_warning` if no attempt clears
 - `high` → clear violation; immediate fallback, no retry
 
 ---
@@ -1423,6 +1482,7 @@ reads, add its weekday next to it.
 
 - Every fetcher script must write an empty-but-valid JSON on failure so downstream scripts don't crash
 - `generate_rant.py` retries 503/429 with backoff `BACKOFF_DELAYS` (`[5, 15]`, `MAX_RETRIES=2`), then **exits 0** after writing a `_generation_failed` sentinel — it deliberately does NOT exit 1, because a non-zero exit kills the workflow before `publish.py` can choose a fallback (that is the 2026-07-01 failure mode)
+- **The one exception: a model the API does not know.** A 404 NOT_FOUND about the model (`is_model_not_found()`) means the pin is retired or renamed, which no later slot or fallback fixes. `fail_model_not_found()` prints an `::error::` annotation, writes the model, the error and the fix to the job summary, writes no sentinel, and exits `MODEL_NOT_FOUND_EXIT` (2), so the run goes red and files its "Morning Brew failed" issue instead of republishing yesterday's post on a green run (2026-12-09)
 - `safety_judge.py` imports the same constants from `generate_rant` so the two ladders cannot drift; on API failure it treats the verdict as PASS so content still publishes
 - The retry budget is asserted in `tests/test_pipeline.py::TestRetryBudget`: worst-case model time + a 300s non-model allowance must fit the workflow's 25-min job timeout. Lengthening the ladder without redoing that math fails CI
 - `publish.py` owns the safety gate and fallback logic — it is the final arbiter
@@ -1639,7 +1699,9 @@ explicit `time_known` flag instead of overloading the clock value.
 
 ### `.github/workflows/morning_brew.yml` — Daily Cron
 
-**Trigger**: primary `0 8 * * *` (03:00 ET = 08:00 UTC) plus spaced safety-net slots `30 9`, `0 11`, `0 13`, `0 15` UTC. Each slot honors the freshness gate (skips in seconds if today's content is already fresh), so successful days only do real work once; failing days get up to 5 independent, widely-spaced attempts so a 1–2h Gemini demand/quota spike no longer takes out the whole day. (GitHub's scheduler can delay scheduled runs by hours, so the spacing also de-correlates the actual fire times.)
+**Trigger**: primary `53 7 * * *` (02:53 EST / 03:53 EDT) plus spaced safety-net slots `23 9`, `53 10`, `53 12`, `53 14` UTC: all after 05:00 UTC (midnight EST) and none on :00 or :30, the minutes GitHub's scheduler is busiest. Each slot honors the freshness gate (skips in seconds if today's content is already fresh), so successful days only do real work once; failing days get up to 5 independent, widely-spaced attempts so a 1–2h Gemini demand/quota spike no longer takes out the whole day.
+
+**The freshness gate is `scripts/freshness_gate.py`** (a heredoc in the workflow until 2026-12-09). It compares the Boston date the run is for with the post's `date` and writes the run time in ET, both dates and the reason to the job summary, so a ten-second no-op run says why. **GitHub's scheduler delays slots by hours, not minutes**: from 2026-12-03 the 08:00 UTC slot fired near 16:45 UTC and the later slots landed between 21:00 and 04:00 UTC, the previous evening in Boston, where they rightly skip. A late slot cannot be pulled earlier from the workflow file; the content watchdog (which dispatches on a missed day from 03:00 ET) and an external dispatch are what start a run on time.
 
 **Pipeline** (runs all steps in order):
 ```

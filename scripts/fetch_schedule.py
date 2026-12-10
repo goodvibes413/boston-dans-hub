@@ -173,6 +173,10 @@ def build_notes(game: dict, sport: str) -> dict:
     return {}
 
 
+# Fields a fetcher may add from game_context.espn_game_context().
+GAME_CONTEXT_KEYS = ("neutral_site", "site", "label", "counts_toward_record")
+
+
 def normalize_game(game: dict, team_key: str, meta: dict) -> dict:
     """
     Convert a raw game entry from any sport's schedule into the unified
@@ -186,7 +190,7 @@ def normalize_game(game: dict, team_key: str, meta: dict) -> dict:
     home_team = boston        if is_home else game.get("opponent", "Unknown")
     away_team = game.get("opponent", "Unknown") if is_home else boston
 
-    return {
+    out = {
         "sport":        sport,
         "team":         team_key,
         "game_id":      str(game.get("game_id") or game.get("game_pk", "")),
@@ -206,6 +210,13 @@ def normalize_game(game: dict, team_key: str, meta: dict) -> dict:
         "broadcast":    None,
         "notes":        build_notes(game, sport),
     }
+    # Set by the fetcher from ESPN's event (game_context.espn_game_context) and
+    # only present when they apply. home_team/away_team keep ESPN's nominal
+    # designation; a neutral_site game is shown as neither home nor away.
+    for key in GAME_CONTEXT_KEYS:
+        if key in game:
+            out[key] = game[key]
+    return out
 
 
 # ---------------------------------------------------------------------------

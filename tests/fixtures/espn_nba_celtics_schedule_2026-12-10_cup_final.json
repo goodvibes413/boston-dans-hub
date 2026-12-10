@@ -1,0 +1,215 @@
+{
+ "_fixture_notes": "CONSTRUCTED in the shape of ESPN's team-schedule endpoint (site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/2/schedule?seasontype=2): ESPN refused requests from the session that wrote this test, so the real payload was not saved. Dates, times, opponents and ESPN's home/away designation match what the 2026-12-10 post published (docs/data/posts/2026-12-10.json): 'San Antonio Spurs at Boston Celtics', Friday 2026-12-11 8:00 PM ET, then at Brooklyn on 12-13 and Washington at home on 12-14. The Dec 11 game is the NBA Cup final at a neutral site in Indianapolis (neutralSite, venue.address.city, a notes headline naming the Cup championship). The Dec 8 game is the Celtics' 111-97 semifinal win over the Hawks, as published; whether ESPN flagged it neutral is not known, so it carries no neutralSite.",
+ "events": [
+  {
+   "id": "401900108",
+   "date": "2026-12-09T00:00Z",
+   "name": "Boston Celtics at Atlanta Hawks",
+   "seasonType": {
+    "id": "2",
+    "type": 2,
+    "name": "Regular Season"
+   },
+   "competitions": [
+    {
+     "id": "401900108",
+     "date": "2026-12-09T00:00Z",
+     "competitors": [
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "2",
+        "abbreviation": "BOS",
+        "displayName": "Boston Celtics"
+       },
+       "score": {
+        "value": 111.0,
+        "displayValue": "111"
+       },
+       "winner": true
+      },
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "1",
+        "abbreviation": "ATL",
+        "displayName": "Atlanta Hawks"
+       },
+       "score": {
+        "value": 97.0,
+        "displayValue": "97"
+       },
+       "winner": false
+      }
+     ],
+     "status": {
+      "type": {
+       "description": "Final",
+       "completed": true,
+       "state": "post"
+      }
+     },
+     "notes": [
+      {
+       "type": "event",
+       "headline": "Emirates NBA Cup - Semifinals"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401900111",
+   "date": "2026-12-12T01:00Z",
+   "name": "San Antonio Spurs at Boston Celtics",
+   "seasonType": {
+    "id": "2",
+    "type": 2,
+    "name": "Regular Season"
+   },
+   "competitions": [
+    {
+     "id": "401900111",
+     "date": "2026-12-12T01:00Z",
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "2",
+        "abbreviation": "BOS",
+        "displayName": "Boston Celtics"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "24",
+        "abbreviation": "SA",
+        "displayName": "San Antonio Spurs"
+       }
+      }
+     ],
+     "status": {
+      "type": {
+       "description": "Scheduled",
+       "completed": false,
+       "state": "pre"
+      }
+     },
+     "neutralSite": true,
+     "venue": {
+      "fullName": "Gainbridge Fieldhouse",
+      "address": {
+       "city": "Indianapolis",
+       "state": "IN"
+      }
+     },
+     "notes": [
+      {
+       "type": "event",
+       "headline": "Emirates NBA Cup - Championship"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401900113",
+   "date": "2026-12-13T20:00Z",
+   "name": "Boston Celtics at Brooklyn Nets",
+   "seasonType": {
+    "id": "2",
+    "type": 2,
+    "name": "Regular Season"
+   },
+   "competitions": [
+    {
+     "id": "401900113",
+     "date": "2026-12-13T20:00Z",
+     "competitors": [
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "2",
+        "abbreviation": "BOS",
+        "displayName": "Boston Celtics"
+       }
+      },
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "17",
+        "abbreviation": "BKN",
+        "displayName": "Brooklyn Nets"
+       }
+      }
+     ],
+     "status": {
+      "type": {
+       "description": "Scheduled",
+       "completed": false,
+       "state": "pre"
+      }
+     },
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Barclays Center",
+      "address": {
+       "city": "Brooklyn",
+       "state": "NY"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401900114",
+   "date": "2026-12-15T00:30Z",
+   "name": "Washington Wizards at Boston Celtics",
+   "seasonType": {
+    "id": "2",
+    "type": 2,
+    "name": "Regular Season"
+   },
+   "competitions": [
+    {
+     "id": "401900114",
+     "date": "2026-12-15T00:30Z",
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "2",
+        "abbreviation": "BOS",
+        "displayName": "Boston Celtics"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "27",
+        "abbreviation": "WSH",
+        "displayName": "Washington Wizards"
+       }
+      }
+     ],
+     "status": {
+      "type": {
+       "description": "Scheduled",
+       "completed": false,
+       "state": "pre"
+      }
+     },
+     "neutralSite": false,
+     "venue": {
+      "fullName": "TD Garden",
+      "address": {
+       "city": "Boston",
+       "state": "MA"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -485,14 +485,14 @@ class TestWatchdog(unittest.TestCase):
         self.assertTrue(any("regeneration" in n for n in notes))
 
     def test_past_midnight_grace_accepts_yesterday(self):
-        """Before 06:00 ET (here 05:30 EDT) the day's first brew slot has not had
-        its chance, so yesterday's post is still the right one to serve. Also
-        what a watchdog run delayed past midnight ET sees."""
+        """Before 03:00 ET (here 02:30 EDT) last night's games may not all be
+        final, so yesterday's post is still the right one to serve. Also what a
+        watchdog run delayed past midnight ET sees. (06:00 until 2026-12-09.)"""
         self._write(generated_at="2026-08-06T10:45:30+00:00")
-        early = datetime(2026, 8, 7, 9, 30, tzinfo=timezone.utc)
+        early = datetime(2026, 8, 7, 6, 30, tzinfo=timezone.utc)
         problems, _ = self.watchdog.check(self.path, "", early)
         self.assertEqual(problems, [])
-        after = datetime(2026, 8, 7, 10, 30, tzinfo=timezone.utc)  # 06:30 EDT
+        after = datetime(2026, 8, 7, 7, 30, tzinfo=timezone.utc)  # 03:30 EDT
         problems, _ = self.watchdog.check(self.path, "", after)
         self.assertTrue(self.watchdog.is_missed(problems))
 
@@ -2534,44 +2534,59 @@ class TestFreshnessGateReadsTheRunDay(unittest.TestCase):
     generated_at, and that cost the whole of 2026-09-11: run #615 replayed 09-10
     at 03:34 UTC on the 11th, the gate read that timestamp as "the 11th is
     already published", and runs #616-#620 each skipped in nine seconds. The day
-    never ran. Checked as text because the gate is a heredoc inside the workflow
-    and PyYAML is not a project dependency."""
+    never ran. The gate was a heredoc inside the workflow until 2026-12-09; it is
+    scripts/freshness_gate.py now, so it can run against a fixed clock."""
 
     def setUp(self):
-        self.gate = (REPO / ".github" / "workflows" / "morning_brew.yml").read_text()
-        self.gate = self.gate.split("Skip if today's content already published")[1]
-        self.gate = self.gate.split("Set up Python")[0]
+        self.gate = (REPO / "scripts" / "freshness_gate.py").read_text()
+
+    def test_the_workflow_runs_the_gate_first(self):
+        wf = (REPO / ".github" / "workflows" / "morning_brew.yml").read_text()
+        step = wf.split("Skip if today's content already published", 1)[1].split("- name:", 1)[0]
+        self.assertIn("id: freshness", step)
+        self.assertIn("run: python3 scripts/freshness_gate.py", step)
 
     def test_the_stamped_day_is_read_before_the_wall_clock(self):
         self.assertLess(self.gate.index('data.get("date")'),
                         self.gate.index('data.get("generated_at")'))
 
     def test_generated_at_survives_as_the_fallback_for_older_payloads(self):
-        self.assertIn("published_day = dt.date().isoformat()", self.gate)
+        """Read as the Boston day: 02:00 UTC on the 4th is 9 PM ET on the 3rd."""
+        import freshness_gate
+        from datetime import timezone as tz
+        r = freshness_gate.decide({"generated_at": "2026-12-04T02:00:00+00:00"},
+                                  datetime(2026, 12, 4, 15, 0, tzinfo=tz.utc))
+        self.assertEqual(r["published_day"], "2026-12-03")
+        self.assertFalse(r["skip"])
 
     def test_a_pinned_replay_is_judged_against_the_day_it_replays(self):
         """Without this an AS_OF_DATE replay is compared to the wall clock, which
         is the same conflation one level up."""
-        self.assertIn('as_of = os.environ.get("AS_OF_DATE", "").strip()', self.gate)
-        self.assertIn("run_day = as_of or today_et().isoformat()", self.gate)
+        import freshness_gate
+        from datetime import timezone as tz
+        r = freshness_gate.decide({"date": "2026-12-01", "generated_at": "2026-12-09T20:00:00+00:00"},
+                                  datetime(2026, 12, 9, 20, 5, tzinfo=tz.utc), as_of="2026-12-01")
+        self.assertEqual(r["run_day"], "2026-12-01")
+        self.assertTrue(r["skip"])
+        self.assertIn("run_day = as_of or today_et(now).isoformat()", self.gate)
 
     def _run_gate(self, payload):
-        """Execute the gate's heredoc against a payload; True means it skipped."""
+        """Run the gate script against a payload; True means it skipped."""
         import shutil, subprocess, tempfile
-        body = self.gate.split("<<'PY'\n", 1)[1].rsplit("\n          PY", 1)[0]
-        body = "\n".join(line[10:] for line in body.splitlines())
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "scripts").mkdir()
-            shutil.copy(REPO / "scripts" / "pipeline_dates.py", tmp / "scripts")
+            for name in ("pipeline_dates.py", "freshness_gate.py"):
+                shutil.copy(REPO / "scripts" / name, tmp / "scripts")
             (tmp / "docs" / "data").mkdir(parents=True)
             (tmp / "docs" / "data" / "daily_output.json").write_text(json.dumps(payload))
             out = tmp / "gh_output"
             out.write_text("")
-            env = {k: v for k, v in os.environ.items() if k not in ("AS_OF_DATE", "FORCE")}
+            env = {k: v for k, v in os.environ.items()
+                   if k not in ("AS_OF_DATE", "FORCE", "OUTPUT_PATH", "GITHUB_STEP_SUMMARY")}
             env["GITHUB_OUTPUT"] = str(out)
-            subprocess.run([sys.executable, "-c", body], cwd=tmp, env=env, check=True,
-                           capture_output=True)
+            subprocess.run([sys.executable, "scripts/freshness_gate.py"], cwd=tmp, env=env,
+                           check=True, capture_output=True)
             return "skip=true" in out.read_text()
 
     def test_a_real_publish_for_today_still_skips(self):
@@ -3595,6 +3610,113 @@ class TestScoreboardWidgetIsWiredIn(unittest.TestCase):
             self.assertIn(phase + ":", chips)
 
 
+class TestScoreboardDayLabels(unittest.TestCase):
+    """Fix 3 (2026-12-09). On Tuesday Dec 8 the site still showed Monday's post: it
+    said the Celtics and Bruins play "Tomorrow" (they played that night) and called
+    Sunday's Patriots win "Yesterday". On Dec 9 Tuesday's post said "Tonight" for
+    games played the night before. The labels were worked out against the post's
+    as_of and a baked-in is_today. They now come from each game's ISO date and the
+    viewer's Boston date, at render time. Rendered here in Node from the page's own
+    SCOREBOARD block and the real published team_pulse."""
+
+    HTML = (REPO / "docs" / "index.html").read_text()
+
+    @classmethod
+    def _js(cls) -> str:
+        import re
+        consts = "\n".join(re.findall(
+            r"^\s*const (?:SPORT_MAP|BOSTON_DISPLAY_NAME|SPORT_ICON|SPORT_CLASS)\s*=.*;$",
+            cls.HTML, re.M))
+        late = cls.HTML[cls.HTML.index("/* LATE BREW"):cls.HTML.index("/* END LATE BREW */")]
+        board = cls.HTML[cls.HTML.index("/* SCOREBOARD WIDGET"):cls.HTML.index("/* END SCOREBOARD WIDGET */")]
+        return consts + "\n" + late + "\n" + board
+
+    def _node(self, expr: str, args: list):
+        import subprocess
+        script = ("const escapeHtml = t => String(t == null ? '' : t)"
+                  ".replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\n"
+                  + self._js() + "\nconst args = JSON.parse(process.argv[1]);\n"
+                  + f"console.log(JSON.stringify({expr}));")
+        out = subprocess.run(["node", "-e", script, json.dumps(args)],
+                             capture_output=True, text=True, check=True, timeout=30)
+        return json.loads(out.stdout)
+
+    def _render(self, pulse: dict, now_iso: str) -> dict:
+        """{team: row html} for the widget rendered at now_iso."""
+        import re
+        html = self._node("buildTeamPulseWidget(args[0], new Date(args[1]))", [pulse, now_iso])
+        chunks = re.split(r'(?=<div class="tp-row[ "])', html)[1:]
+        return {re.search(r'data-team="(\w+)"', c).group(1): c for c in chunks}
+
+    @staticmethod
+    def _pulse(day: str) -> dict:
+        return json.loads((FIXTURES / f"team_pulse_{day}.json").read_text())["team_pulse"]
+
+    def test_dec7_data_seen_on_dec8_reads_today_and_sun(self):
+        labels = self._node("[pulseDayLabel('2026-12-08', args[0]), pulseDayLabel('2026-12-06', args[0])]",
+                            ["2026-12-08"])
+        self.assertEqual(labels, ["Today", "Sun"])
+        rows = self._render(self._pulse("2026-12-07"), "2026-12-08T13:00:00Z")  # 8 AM ET Tuesday
+        for team, opp in (("celtics", "@ Hawks"), ("bruins", "@ Panthers")):
+            with self.subTest(team=team):
+                # Today's 7 PM game: the same-day label, "Tonight" for an evening start.
+                self.assertIn(f"Tonight 7:00 PM ET · {opp}", rows[team])
+                self.assertIn('class="tp-line next today"', rows[team])
+                self.assertIn('class="tp-row today"', rows[team])
+                self.assertNotIn("Tomorrow", rows[team])
+        self.assertIn("vs Vikings", rows["patriots"])
+        self.assertIn("W 26-24</span> vs Bills · Sun", rows["patriots"])
+        self.assertIn('<span class="tp-tag">Next</span>Thu 8:15 PM ET', rows["patriots"])
+        self.assertNotIn("Yesterday", rows["patriots"])
+
+    def test_on_its_own_day_the_post_still_reads_as_before(self):
+        rows = self._render(self._pulse("2026-12-07"), "2026-12-07T22:00:00Z")  # 5 PM ET Monday
+        self.assertIn('<span class="tp-tag">Next</span>Tomorrow 7:00 PM ET · @ Hawks', rows["celtics"])
+        self.assertIn("vs Bills · Yesterday", rows["patriots"])
+
+    def test_dec8_post_seen_on_dec9_does_not_say_tonight(self):
+        rows = self._render(self._pulse("2026-12-08"), "2026-12-09T13:00:00Z")  # 8 AM ET Wednesday
+        for team in ("celtics", "bruins"):
+            with self.subTest(team=team):
+                self.assertNotIn("Tonight", rows[team])
+                self.assertIn('<div class="tp-line next">Yesterday 7:00 PM ET', rows[team])
+                self.assertNotIn('class="tp-row today"', rows[team])
+        self.assertIn('<span class="tp-tag">Next</span>Tomorrow 8:15 PM ET', rows["patriots"])
+
+    def test_the_viewers_day_is_bostons_not_utcs(self):
+        # 9:30 PM ET Monday is already Tuesday in UTC: Monday's post is current.
+        rows = self._render(self._pulse("2026-12-07"), "2026-12-08T02:30:00Z")
+        self.assertIn("Tomorrow 7:00 PM ET", rows["celtics"])
+
+    def test_is_today_is_only_the_fallback_without_a_date(self):
+        got = self._node("[pulseNextWhen(args[0], '2026-12-09'), pulseNextWhen(args[1], '2026-12-09')]",
+                         [{"is_today": True, "time_et": "7:00 PM ET"},
+                          {"date": "2026-12-08", "is_today": True, "time_et": "7:00 PM ET"}])
+        self.assertEqual(got[0], {"label": "Tonight", "today": True, "past": False})
+        self.assertEqual(got[1], {"label": "Yesterday", "today": False, "past": True})
+
+    def test_the_page_renders_against_the_viewers_clock(self):
+        board = self.HTML[self.HTML.index("/* SCOREBOARD WIDGET"):self.HTML.index("/* END SCOREBOARD WIDGET */")]
+        self.assertIn("const todayISO = etDateISO(now || new Date());", board)
+        self.assertNotIn("pulse.as_of", board)
+
+    def test_next_game_carries_its_absolute_start(self):
+        from datetime import date as _date
+        sched = {"games": [
+            {"team": "celtics", "date": "2026-12-08", "day_of_week": "Tuesday",
+             "time_et": "7:00 PM ET", "datetime_utc": "2026-12-09T00:00Z",
+             "home_team": "Atlanta Hawks", "away_team": "Boston Celtics", "season_type": "regular"},
+            {"team": "bruins", "date": "2026-12-08", "day_of_week": "Tuesday", "time_et": "TBD",
+             "datetime_utc": "2026-12-08T05:00Z", "home_team": "Florida Panthers",
+             "away_team": "Boston Bruins", "season_type": "regular"}]}
+        nx = publish._pulse_find_next(sched, "celtics", _date(2026, 12, 7))
+        self.assertEqual((nx["date"], nx["time_et"], nx["datetime_utc"]),
+                         ("2026-12-08", "7:00 PM ET", "2026-12-09T00:00:00Z"))
+        self.assertFalse(nx["is_today"])
+        tbd = publish._pulse_find_next(sched, "bruins", _date(2026, 12, 7))
+        self.assertNotIn("datetime_utc", tbd)
+
+
 class TestSeasonBoundariesComeFromTheData(unittest.TestCase):
     def test_nhl_season_flips_before_a_september_opener(self):
         self.assertEqual(fetch_nhl.current_nhl_season(date(2026, 9, 29)), "20262027")
@@ -3724,6 +3846,176 @@ class TestGroundingQuotaStillPublishesFromSourceData(unittest.TestCase):
     def test_other_grounding_failures_are_labelled_failed(self):
         _, doc = self._run_main(MODEL_503)
         self.assertEqual(doc["_grounding"], "failed")
+
+
+MODEL_404 = (
+    "404 NOT_FOUND. {'error': {'code': 404, 'message': 'models/gemini-3.1-flash-lite is "
+    "not found for API version v1beta, or is not supported for generateContent. Call "
+    "ListModels to see the list of available models and their supported methods.', "
+    "'status': 'NOT_FOUND'}}"
+)
+
+
+class TestFix2ModelNotFoundFailsLoudly(unittest.TestCase):
+    """Fix 2 (2026-12-09). Model Health failed on Dec 8 with a transient 503 (the
+    pin was listed and the brew generated with it that afternoon), and its issue
+    said only "see the job log". Separately, a pin that really is gone would have
+    been a 404 that fell into the _generation_failed sentinel, and publish.py
+    would have republished yesterday's post on a green run, every day."""
+
+    def _run_main(self, error_for):
+        import tempfile
+        from unittest import mock
+        calls = []
+
+        def fake_call_gemini(system_prompt, user_message, model_name,
+                             use_grounding=True, force_json=False):
+            calls.append(use_grounding)
+            raise RuntimeError(error_for(use_grounding))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out, summary = Path(tmp) / "raw.json", Path(tmp) / "summary.md"
+            env = {"OUTPUT_PATH": str(out), "PUNCH_UP": "0", "CORRECTION_NOTES": "",
+                   "DRY_RUN": "", "GITHUB_STEP_SUMMARY": str(summary)}
+            stdout = __import__("io").StringIO()
+            code = None
+            with mock.patch.dict(os.environ, env), \
+                 mock.patch.object(generate_rant, "call_gemini", fake_call_gemini), \
+                 mock.patch("sys.stdout", stdout), mock.patch("sys.stderr"):
+                try:
+                    generate_rant.main()
+                except SystemExit as e:
+                    code = e.code
+            written = json.loads(out.read_text()) if out.exists() else None
+            text = summary.read_text() if summary.exists() else ""
+            return calls, code, written, text, stdout.getvalue()
+
+    def test_a_404_model_is_recognised_and_overload_or_quota_is_not(self):
+        self.assertTrue(generate_rant.is_model_not_found(RuntimeError(MODEL_404)))
+        self.assertFalse(generate_rant.is_model_not_found(RuntimeError(MODEL_503)))
+        self.assertFalse(generate_rant.is_model_not_found(RuntimeError(GROUNDING_429)))
+
+    def test_a_missing_model_stops_the_run_with_a_clear_error(self):
+        calls, code, written, summary, stdout = self._run_main(lambda g: MODEL_404)
+        self.assertEqual(code, generate_rant.MODEL_NOT_FOUND_EXIT)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(calls, [True])          # no second attempt at a dead id
+        self.assertIsNone(written)               # no sentinel, so no silent stale republish
+        self.assertIn("Gemini model not found", summary)
+        self.assertIn("`gemini-3.1-flash-lite`", summary)
+        self.assertIn("code=404", summary)
+        self.assertIn("::error title=Gemini model not found::", stdout)
+
+    def test_a_404_on_the_ungrounded_attempt_also_stops_it(self):
+        calls, code, written, _, _ = self._run_main(
+            lambda grounded: GROUNDING_429 if grounded else MODEL_404)
+        self.assertEqual(calls, [True, False])
+        self.assertEqual(code, generate_rant.MODEL_NOT_FOUND_EXIT)
+        self.assertIsNone(written)
+
+    def test_overload_still_falls_back_through_the_sentinel(self):
+        """A 503 is a bad morning, not a bad pin: later slots and publish.py's
+        fallback are still the right answer."""
+        from unittest import mock
+        with mock.patch.object(generate_rant.time, "sleep"):
+            _, code, written, summary, _ = self._run_main(lambda g: MODEL_503)
+        self.assertIsNone(code)
+        self.assertTrue(written["_generation_failed"])
+        self.assertNotIn("model not found", summary)
+
+    def _fake_genai(self, listed, responses):
+        """A google.genai stand-in: models.list() yields `listed`; each
+        generate_content() call pops the next response (an Exception is raised)."""
+        import types as _types
+        from unittest import mock
+        calls = []
+
+        class _Models:
+            def list(self):
+                return [_types.SimpleNamespace(name=f"models/{m}",
+                                               supported_actions=["generateContent"])
+                        for m in listed]
+
+            def generate_content(self, **kwargs):
+                calls.append(kwargs["model"])
+                r = responses.pop(0)
+                if isinstance(r, Exception):
+                    raise r
+                return r
+
+        genai = _types.SimpleNamespace(Client=lambda api_key: _types.SimpleNamespace(models=_Models()))
+        google = _types.ModuleType("google")
+        google.genai = genai
+        patches = [mock.patch.dict(sys.modules, {"google": google, "google.genai": genai}),
+                   mock.patch.dict(os.environ, {"GEMINI_API_KEY": "test"}),
+                   mock.patch.object(generate_rant.time, "sleep"),
+                   mock.patch.object(generate_rant, "thinking_kwargs", lambda *a, **k: {}),
+                   mock.patch("sys.stdout")]
+        return patches, calls
+
+    def _check(self, models, listed, responses):
+        import eval_models
+        patches, calls = self._fake_genai(listed, responses)
+        report = []
+        for p in patches:
+            p.start()
+        try:
+            rc = eval_models.check_quota(models, report=report)
+        finally:
+            for p in reversed(patches):
+                p.stop()
+        return rc, report, calls
+
+    def test_dec8_one_503_no_longer_fails_the_health_check(self):
+        rc, report, calls = self._check(["gemini-3.1-flash-lite"], ["gemini-3.1-flash-lite"],
+                                        [RuntimeError(MODEL_503), object()])
+        self.assertEqual(rc, 0)
+        self.assertEqual(report, [])
+        self.assertEqual(len(calls), 2)
+
+    def test_a_retired_pin_fails_and_the_error_reaches_the_issue(self):
+        import tempfile, check_model_health
+        rc, report, _ = self._check(["gemini-3.1-flash-lite"], ["gemini-3.5-flash"], [])
+        self.assertEqual(rc, 1)
+        self.assertEqual(report, ["gemini-3.1-flash-lite: GONE — not in models.list(); "
+                                  "retired or renamed"])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "gh_output"
+            from unittest import mock
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(out)}):
+                check_model_health.write_error_output(report)
+            text = out.read_text()
+        self.assertIn("error<<MODEL_HEALTH_EOF\ngemini-3.1-flash-lite: GONE", text)
+        self.assertTrue(text.endswith("MODEL_HEALTH_EOF\n"))
+
+    def test_the_issue_step_quotes_the_error(self):
+        import subprocess, tempfile
+        wf = (REPO / ".github" / "workflows" / "model_health.yml").read_text()
+        block = wf.split("      - name: Open/update model-health issue\n", 1)[1]
+        self.assertIn("MODEL_ERROR: ${{ steps.check.outputs.error }}", block)
+        script = "\n".join(l[10:] for l in block.split("        run: |\n", 1)[1].splitlines())
+        script = script.replace("${{ github.server_url }}/${{ github.repository }}/actions/runs/"
+                                "${{ github.run_id }}", "RUN_URL")
+        fake_gh = ('#!/usr/bin/env bash\nargs="$*"\necho "${args//$\'\\n\'/ }" >> "$GH_LOG"\n'
+                   'exit 0\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "gh").write_text(fake_gh)
+            (tmp / "gh").chmod(0o755)
+            log = tmp / "gh.log"
+            log.write_text("")
+            env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "GH_LOG": str(log),
+                   "MODEL_ERROR": "gemini-3.1-flash-lite: ERROR — code=503 | status=UNAVAILABLE"}
+            proc = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+                                  env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            created = [c for c in log.read_text().splitlines() if c.startswith("issue create")]
+        self.assertEqual(len(created), 1)
+        self.assertIn("gemini-3.1-flash-lite: ERROR — code=503 | status=UNAVAILABLE", created[0])
+
+    def test_model_health_is_weekly_so_dec9_had_no_slot(self):
+        wf = (REPO / ".github" / "workflows" / "model_health.yml").read_text()
+        self.assertIn("- cron: '0 14 * * 1'", wf)
 
 
 class TestUnavailableJudgeIsNeverAPass(unittest.TestCase):
@@ -4792,7 +5084,7 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         self.assertIn("make_flag(21, f) for f in detect_invented_time_split(", judge_src)
         self.assertIn('source_data.get("rosters"))]', judge_src)
-        self.assertIn("or time_split_flags or out_player_flags or streak_flags):", judge_src)  # MEDIUM floor
+        self.assertIn("or time_split_flags or out_player_flags or streak_flags", judge_src)  # MEDIUM floor
 
 
 class TestTrendCategoriesFitSportAndTake(unittest.TestCase):
@@ -5239,10 +5531,158 @@ exit 0
             with self.subTest(slot=f"{hour:02d}:{minute:02d}"):
                 self.assertNotIn((minute, hour), brew)
                 self.assertNotIn(minute, (0, 30))  # the scheduler's busiest minutes
-                # After 06:00 ET in winter (11:00 UTC) and summer (10:00 UTC):
-                # earlier, yesterday's post is still current and nothing is missed.
+                # Every slot is well past the 03:00 ET grace hour in winter and
+                # summer, so an on-time run that finds yesterday's post dispatches.
                 self.assertGreaterEqual(hour, 11)
         self.assertIn("workflow_dispatch:", self.WF.split("jobs:", 1)[0])
+
+
+class TestFix1BrewSkipsLateAndWatchdogDispatches(unittest.TestCase):
+    """Fix 1 (2026-12-09). From Dec 3 GitHub delayed every scheduled run by 8 to
+    14 hours. On Dec 8 the brew fired at 00:15, 02:39 and 03:52 UTC (Dec 7's late
+    slots, the evening of Dec 7 in Boston) and skipped in ten seconds each, with
+    nothing in the job summary to say why. The watchdog's runs at 05:05, 06:26 and
+    08:11 UTC found Sunday's post on Monday and, inside a 06:00 ET grace window,
+    dispatched nothing; on Dec 9 its four runs did the same. Monday's brew
+    published at 3 PM ET."""
+
+    DEC7_POST = {"morning_brew": ["p"], "trend_watch": [], "news_digest": [],
+                 "box_scores": {}, "schedule": [],
+                 "date": "2026-12-07", "generated_at": "2026-12-07T21:31:54+00:00"}
+    WF = TestWatchdogIsTheBrewsBackstop.WF
+    BREW = TestWatchdogIsTheBrewsBackstop.BREW
+    FAKE_GH = TestWatchdogIsTheBrewsBackstop.FAKE_GH
+    _step = TestWatchdogIsTheBrewsBackstop._step
+    _run = TestWatchdogIsTheBrewsBackstop._run
+    _crons = staticmethod(TestWatchdogIsTheBrewsBackstop._crons)
+
+    @staticmethod
+    def _at(hour, minute, day=8):
+        return datetime(2026, 12, day, hour, minute, tzinfo=timezone.utc)
+
+    def _clocked(self, module, now):
+        import unittest.mock as mock
+
+        class _Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        return mock.patch.object(module, "datetime", _Clock)
+
+    def test_at_0352_utc_the_brew_skips_on_the_previous_et_day(self):
+        import freshness_gate
+        r = freshness_gate.decide(self.DEC7_POST, self._at(3, 52))
+        self.assertTrue(r["skip"])
+        self.assertEqual(r["run_day"], "2026-12-07")
+        self.assertEqual(r["now_et"], "2026-12-07 22:52 EST")
+        self.assertIn("2026-12-07 is already published", r["reason"])
+
+    def test_the_skip_its_dates_and_reason_reach_the_job_summary(self):
+        import tempfile, unittest.mock as mock
+        import freshness_gate
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            post, out, summary = tmp / "daily_output.json", tmp / "gh_output", tmp / "summary.md"
+            post.write_text(json.dumps(self.DEC7_POST))
+            env = {"OUTPUT_PATH": str(post), "GITHUB_OUTPUT": str(out),
+                   "GITHUB_STEP_SUMMARY": str(summary), "FORCE": "", "AS_OF_DATE": ""}
+            with mock.patch.dict(os.environ, env), self._clocked(freshness_gate, self._at(3, 52)):
+                self.assertEqual(freshness_gate.main(), 0)
+            self.assertIn("skip=true\n", out.read_text())
+            self.assertIn("run_day=2026-12-07\n", out.read_text())
+            text = summary.read_text()
+        self.assertIn("Skipped (no-op run)", text)
+        self.assertIn("2026-12-08 03:52 UTC = 2026-12-07 22:52 EST", text)
+        self.assertIn("| This run is for (Boston date) | 2026-12-07 |", text)
+        self.assertIn("| Published post is for | 2026-12-07 |", text)
+        self.assertIn("already published", text)
+
+    def test_the_skip_summary_step_prints_the_reason(self):
+        step = self.BREW.split("      - name: Skip summary\n", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("steps.freshness.outputs.reason", step)
+        self.assertIn("steps.freshness.outputs.run_day", step)
+
+    def test_at_1115_utc_the_watchdog_dispatches_the_brew(self):
+        import tempfile, unittest.mock as mock
+        import watchdog
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            post, out, summary = tmp / "daily_output.json", tmp / "gh_output", tmp / "summary.md"
+            post.write_text(json.dumps(self.DEC7_POST))
+            env = {"OUTPUT_PATH": str(post), "SITE_URL": "", "GITHUB_OUTPUT": str(out),
+                   "GITHUB_STEP_SUMMARY": str(summary)}
+            with mock.patch.dict(os.environ, env), self._clocked(watchdog, self._at(11, 15)):
+                self.assertEqual(watchdog.main(), 1)
+            outputs = out.read_text()
+            self.assertIn("missed=true\n", outputs)
+            self.assertIn("today_et=2026-12-08\n", outputs)
+            self.assertIn("dispatch_reason=DISPATCH: the post is for 2026-12-07", outputs)
+            self.assertIn("DISPATCH: the post is for 2026-12-07", summary.read_text())
+        # missed=true is what gates the dispatch step; run it with a fake gh.
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = Path(tmp) / "summary.md"
+            calls, out = self._run("Dispatch Morning Brew (missed day)",
+                                   GITHUB_STEP_SUMMARY=str(summary))
+            self.assertIn("workflow run morning_brew.yml --ref main", calls)
+            self.assertIn("result=dispatched", out)
+            self.assertIn("**Dispatched** morning_brew.yml", summary.read_text())
+
+    def test_dec8_0811_utc_run_now_dispatches(self):
+        """3:11 AM ET Monday with Sunday's post: missed, so it dispatches."""
+        import tempfile, watchdog
+        with tempfile.TemporaryDirectory() as tmp:
+            post = Path(tmp) / "daily_output.json"
+            post.write_text(json.dumps(self.DEC7_POST))
+            problems, _ = watchdog.check(post, "", self._at(8, 11))
+        self.assertTrue(watchdog.is_missed(problems))
+
+    def test_dec9_runs_dispatched_nothing_and_now_say_why(self):
+        """All four Dec 9 (UTC) runs saw Monday's post. Three were Monday evening
+        in Boston; 07:40 UTC is 2:40 AM ET, before the 03:00 ET grace hour."""
+        import tempfile, watchdog
+        dec8 = dict(self.DEC7_POST, date="2026-12-08", generated_at="2026-12-08T20:06:40+00:00")
+        with tempfile.TemporaryDirectory() as tmp:
+            post = Path(tmp) / "daily_output.json"
+            post.write_text(json.dumps(dec8))
+            for hh, mm in ((0, 20), (1, 53), (4, 6), (7, 40)):
+                with self.subTest(utc=f"{hh:02d}:{mm:02d}"):
+                    now = self._at(hh, mm, day=9)
+                    problems, _ = watchdog.check(post, "", now)
+                    self.assertFalse(watchdog.is_missed(problems))
+                    reason = watchdog.dispatch_reason(problems, date(2026, 12, 8), now)
+                    self.assertTrue(reason.startswith("NO DISPATCH"), reason)
+                    if hh == 7:
+                        self.assertIn("before 03:00 ET", reason)
+                    else:
+                        self.assertIn("today's post (2026-12-08) is published", reason)
+
+    def test_brew_slots_are_after_midnight_et_and_off_the_hour(self):
+        brew = self._crons(self.BREW)
+        self.assertIn((53, 7), brew)
+        self.assertIn((53, 10), brew)
+        self.assertGreaterEqual(sum(1 for _, h in brew if h >= 5), 2)
+        for minute, hour in brew:
+            with self.subTest(slot=f"{hour:02d}:{minute:02d}"):
+                self.assertGreaterEqual(hour, 5)          # 05:00 UTC = midnight EST
+                self.assertNotIn(minute, (0, 30))
+
+    @unittest.skipUnless(__import__("importlib.util").util.find_spec("yaml"),
+                         "PyYAML not installed (not a project dependency)")
+    def test_both_workflows_still_parse(self):
+        """A plain `run: echo "...: $X"` is a YAML mapping error that disables the
+        whole workflow; the text checks above cannot see that."""
+        import yaml
+        for text in (self.BREW, self.WF):
+            self.assertIn("jobs", yaml.safe_load(text))
+
+    def test_watchdog_runs_at_1115_and_1315_on_its_own_schedule(self):
+        mine, brew = self._crons(self.WF), self._crons(self.BREW)
+        self.assertIn((15, 11), mine)
+        self.assertIn((15, 13), mine)
+        self.assertFalse(set(mine) & set(brew))
+        job = self.WF.split("jobs:", 1)[1]
+        self.assertIn("actions: write", job)
 
 
 # ---------------------------------------------------------------------------
@@ -5571,7 +6011,7 @@ class TestDec4PatriotsErrorsAreCaught(unittest.TestCase):
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         self.assertIn("make_flag(22, f) for f in detect_out_player_playing(", judge_src)
         self.assertIn("make_flag(23, f) for f in detect_streak_contradiction(", judge_src)
-        self.assertIn("or out_player_flags or streak_flags):", judge_src)   # MEDIUM floor
+        self.assertIn("or out_player_flags or streak_flags", judge_src)   # MEDIUM floor
         self.assertIn('"team_status": None', judge_src)
         publish_src = (REPO / "scripts" / "publish.py").read_text()
         self.assertIn('"out_player_check"', publish_src)
@@ -5584,6 +6024,378 @@ class TestDec4PatriotsErrorsAreCaught(unittest.TestCase):
                         brew_wf.index("python3 scripts/generate_rant.py"))
         self.assertEqual(safety_judge.flag_rule("streak: x"), 23)
         self.assertEqual(safety_judge.flag_rule("out-player: x"), 22)
+
+
+
+def dec5_lindholm_fixture() -> dict:
+    return _fixture("wrong_lindholm_2026-12-05.json")
+
+
+def dec5_status_block() -> dict:
+    """What Dan and the judge read on 2026-12-05: Bruins and Patriots injury reports, rosters."""
+    fx = dec5_lindholm_fixture()
+    bruins_results = fetch_team_status.parse_nhl_results(
+        _fixture("nhl_club_schedule_bos_2026-12-05.json"), date(2026, 12, 5))
+    status = {"teams": {
+        "bruins": fetch_team_status.build_team_status(
+            "bruins", fetch_team_status.parse_espn_injuries(fx["espn_bruins_injuries"]),
+            bruins_results),
+        "patriots": dec4_patriots_status(),
+    }}
+    return generate_rant.team_status_for_prompt(
+        status, {"bruins": {"status": "regular_season"},
+                 "patriots": {"status": "regular_season"}}, fx["rosters"])
+
+
+class TestFix4WrongLindholm(unittest.TestCase):
+    """
+    Fix 4. The 2026-12-05 brew said "Without David Pastrnak and Hampus Lindholm
+    in the lineup". The injured Bruin was Elias Lindholm (IR, hand); Hampus was
+    in the lineup and Pastrnak was projected to return.
+    """
+
+    SENTENCE = ("Without David Pastrnak and Hampus Lindholm in the lineup, the depth is "
+                "being tested in a major way")
+
+    def test_writer_block_lists_the_out_player_by_full_name_and_the_namesakes(self):
+        blk = dec5_status_block()["bruins"]
+        self.assertEqual([p["name"] for p in blk["out"]], ["Elias Lindholm"])
+        self.assertEqual(blk["out"][0]["status"], "Injured Reserve")
+        self.assertEqual(blk["out"][0]["detail"], "Hand")
+        self.assertEqual(blk["shared_surnames"], {"Lindholm": ["Elias Lindholm", "Hampus Lindholm"]})
+        self.assertNotIn("shared_surnames", dec5_status_block()["patriots"])
+        # Without rosters there is nothing to compare, and no key.
+        self.assertNotIn("shared_surnames", dec4_status_block()["patriots"])
+
+    def test_shared_surnames_ignore_suffixes_and_single_names(self):
+        self.assertEqual(generate_rant.shared_surnames(
+            ["Marvin Harrison Jr.", "Marvin Harrison", "Pele", "Hampus Lindholm"]),
+            {"Harrison": ["Marvin Harrison", "Marvin Harrison Jr."]})
+        self.assertEqual(generate_rant.shared_surnames(["Jaylen Brown", "Jayson Tatum"]), {})
+
+    def test_writer_is_told_to_use_full_names(self):
+        msg = generate_rant.build_user_message(
+            {"days": []}, {"games": []}, {}, {}, today_iso="2026-12-05",
+            team_status=dec5_status_block())
+        self.assertIn('"Elias Lindholm"', msg)
+        self.assertIn('"shared_surnames"', msg)
+        self.assertIn("first AND last names", msg)
+        self.assertIn("a player who is NOT on a team's `out` list is not out", msg)
+        system = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("a player who is NOT on the `out` list is not out", system)
+        self.assertIn("Elias Lindholm (injured reserve, hand)", system)
+        self.assertIn("always write first AND last name", system)
+
+    def test_generator_passes_rosters_to_the_block(self):
+        src = (REPO / "scripts" / "generate_rant.py").read_text()
+        self.assertIn('roster.get("rosters") if isinstance(roster, dict) else None)', src)
+
+    def test_published_dec5_post_is_flagged(self):
+        fx = dec5_lindholm_fixture()
+        flags = safety_judge.detect_wrong_out_claim(fx["post"], dec5_status_block(), fx["rosters"])
+        self.assertEqual(len(flags), 2, flags)
+        hampus = [f for f in flags if "says Hampus Lindholm is out" in f]
+        pasta = [f for f in flags if "describes David Pastrnak as out" in f]
+        self.assertEqual(len(hampus), 1)
+        self.assertIn("Elias Lindholm (Injured Reserve, Hand)", hampus[0])
+        self.assertIn("wrong first name", hampus[0])
+        self.assertEqual(len(pasta), 1)
+        self.assertIn("is not on the Bruins injury report's out list (out: Elias Lindholm)", pasta[0])
+        for f in flags:
+            self.assertIn(self.SENTENCE, f)
+            self.assertEqual(safety_judge.flag_rule(safety_judge.make_flag(24, f)), 24)
+            self.assertEqual(safety_judge.flag_rule(f), 24)
+        # "after losing Christian Barmore to that leg injury": Barmore IS out.
+        self.assertFalse(any("Barmore" in f for f in flags))
+
+    def test_hampus_is_caught_even_without_roster_data(self):
+        flags = safety_judge.detect_wrong_out_claim(
+            {"morning_brew": [self.SENTENCE + "."]}, dec5_status_block(), None)
+        self.assertEqual(len(flags), 1)
+        self.assertIn("says Hampus Lindholm is out", flags[0])
+
+    def test_corrected_sentences_pass(self):
+        blk, rosters = dec5_status_block(), dec5_lindholm_fixture()["rosters"]
+        for text in [
+            "Without Elias Lindholm in the lineup, the depth is being tested in a major way.",
+            "Without Lindholm, the depth is being tested.",          # the one who is out
+            "Hampus Lindholm logged 24 minutes while Elias Lindholm remains on IR.",
+            "David Pastrnak is back, and Hampus Lindholm anchors the blue line.",
+            "Pastrnak is out there making plays every single night.",
+            "If Pastrnak is out, we are in real trouble.",
+            "Charlie McAvoy missed time last season, but he looks great.",
+            "The Red Wings are without Dylan Larkin tonight.",
+            "The Bruins won without breaking a sweat behind Jeremy Swayman.",
+            "Jayson Tatum is out of his mind right now.",
+            "Without Jaylen Brown the Celtics would be lost.",   # Celtics report not fetched
+        ]:
+            self.assertEqual(safety_judge.detect_wrong_out_claim(
+                {"morning_brew": [text]}, blk, rosters), [], text)
+
+    def test_other_out_phrasings_are_caught(self):
+        blk, rosters = dec5_status_block(), dec5_lindholm_fixture()["rosters"]
+        for text in [
+            "David Pastrnak is out with an upper-body injury.",
+            "With Pastrnak out, the power play sputters.",
+            "Charlie McAvoy's injury leaves a hole on the blue line.",
+            "Missing Hampus Lindholm hurts the penalty kill.",
+            "Erik Lindholm is out for the season.",            # no such Bruin
+            "Hampus Lindholm remains on IR with a hand injury.",
+        ]:
+            self.assertEqual(len(safety_judge.detect_wrong_out_claim(
+                {"morning_brew": [text]}, blk, rosters)), 1, text)
+
+    def test_enriched_verdict_keeps_out_claims_off_the_repetition_rule(self):
+        import tempfile
+        flag = safety_judge.make_flag(24, "out-claim: x")
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "j.json"
+            os.environ["JUDGE_RESULT_PATH"] = str(path)
+            try:
+                safety_judge._write_enriched({"verdict": "FAIL", "severity": "medium"},
+                                             [flag], [], out_claim_flags=[flag])
+            finally:
+                del os.environ["JUDGE_RESULT_PATH"]
+            enriched = json.loads(path.read_text())
+        self.assertEqual(enriched["out_claim_flags"], [flag])
+        self.assertEqual(enriched["repetition_flags"], [])
+        self.assertEqual(enriched["rule_titles"]["24"], "Player wrongly described as out")
+
+    def test_rule_24_is_wired_end_to_end(self):
+        self.assertEqual(safety_judge.RULE_TITLES[24], "Player wrongly described as out")
+        self.assertIn("\n24. Player wrongly described as out", safety_judge.JUDGE_PROMPT)
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(24, f) for f in detect_wrong_out_claim(", judge_src)
+        self.assertIn("or out_player_flags or streak_flags or out_claim_flags):", judge_src)
+        self.assertIn('source_data["season_memory"]["current_season"],\n        source_data["rosters"])',
+                      judge_src)
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        self.assertIn('"out_claim_check": "fail" if out_claim_flags else "pass"', publish_src)
+        self.assertIn("            24: ", publish_src)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("out_claim_check === 'fail') status[24]", html)
+
+
+
+class TestNbaCupFinalIsANeutralSiteSpecialGame(unittest.TestCase):
+    """
+    2026-12-10. The brew listed Friday's NBA Cup final as "San Antonio Spurs at
+    Boston Celtics" and the scoreboard said "vs Spurs". It was the Cup final at a
+    neutral site in Indianapolis, reached by the 111-97 semifinal win over the
+    Hawks, and the rant never mentioned it. Fixture: the Celtics' ESPN team
+    schedule as the 2026-12-10 run would read it (constructed in ESPN's shape; see
+    its _fixture_notes).
+    """
+
+    RUN_AT = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)      # 7 AM ET Thursday
+    HTML = (REPO / "docs" / "index.html").read_text()
+
+    @staticmethod
+    def _espn():
+        return _fixture("espn_nba_celtics_schedule_2026-12-10_cup_final.json")
+
+    def _fetched(self) -> list:
+        from datetime import timedelta
+        start = datetime(2026, 12, 10, tzinfo=pipeline_dates.ET)
+        return fetch_nba.parse_schedule_events(self._espn(), 2, start, start + timedelta(days=7))
+
+    def _upcoming(self) -> dict:
+        """upcoming_schedule.json as fetch_schedule.main() writes it from the fixture."""
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "celtics_schedule.json").write_text(json.dumps(
+                {"from_date": "2026-12-10", "to_date": "2026-12-17", "games": self._fetched()}))
+            teams = {"celtics": {**fetch_schedule.TEAMS["celtics"], "file": tmp / "celtics_schedule.json"}}
+            out = tmp / "upcoming_schedule.json"
+            with mock.patch.object(fetch_schedule, "TEAMS", teams), \
+                    mock.patch.object(fetch_schedule, "OUTPUT_PATH", out), \
+                    mock.patch.object(fetch_schedule, "DATA_DIR", tmp), \
+                    mock.patch.object(fetch_schedule, "run_instant", lambda: self.RUN_AT), \
+                    mock.patch.object(fetch_schedule, "is_replay_run", lambda: False):
+                fetch_schedule.main()
+            return json.loads(out.read_text())
+
+    def _site_list(self, upcoming) -> list:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "upcoming_schedule.json"
+            path.write_text(json.dumps(upcoming))
+            return generate_rant.build_schedule_from_fetcher(path, self.RUN_AT)
+
+    def _node(self, js: str, expr: str, args: list):
+        import subprocess
+        script = ("const escapeHtml = t => String(t == null ? '' : t)"
+                  ".replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\n"
+                  + js + "\nconst args = JSON.parse(process.argv[1]);\n"
+                  + f"console.log(JSON.stringify({expr}));")
+        out = subprocess.run(["node", "-e", script, json.dumps(args)],
+                             capture_output=True, text=True, check=True, timeout=30)
+        return json.loads(out.stdout)
+
+    def test_fetcher_reads_neutral_site_city_and_cup_label(self):
+        final, nets, wizards = self._fetched()
+        self.assertEqual(final["opponent"], "San Antonio Spurs")
+        self.assertTrue(final["neutral_site"])
+        self.assertEqual(final["site"], "Indianapolis")
+        self.assertEqual(final["label"], "NBA Cup Final")
+        self.assertIs(final["counts_toward_record"], False)
+        for g in (nets, wizards):
+            self.assertNotIn("neutral_site", g)
+            self.assertNotIn("label", g)
+            self.assertNotIn("counts_toward_record", g)
+
+    def test_cup_labels_from_espn_notes(self):
+        from game_context import cup_label
+        self.assertEqual(cup_label(["Emirates NBA Cup - Championship"]), "NBA Cup Final")
+        self.assertEqual(cup_label(["NBA Cup Final"]), "NBA Cup Final")
+        self.assertEqual(cup_label(["Emirates NBA Cup - Semifinals"]), "NBA Cup Semifinal")
+        self.assertEqual(cup_label(["NBA Cup - West Quarterfinal"]), "NBA Cup Quarterfinal")
+        self.assertEqual(cup_label(["In-Season Tournament - Championship"]), "NBA Cup Final")
+        self.assertEqual(cup_label(["Emirates NBA Cup - East Group B"]), "")   # group stage
+        self.assertEqual(cup_label(["Conference Championship"]), "")         # not the Cup
+        self.assertEqual(cup_label([]), "")
+
+    def test_upcoming_list_shows_it_as_neutral_site_with_the_label(self):
+        upcoming = self._upcoming()
+        final = upcoming["games"][0]
+        self.assertEqual((final["date"], final["time_et"]), ("2026-12-11", "8:00 PM ET"))
+        self.assertTrue(final["neutral_site"])
+        self.assertEqual(final["label"], "NBA Cup Final")
+        site = self._site_list(upcoming)
+        self.assertEqual(site[0]["matchup"], "Celtics vs Spurs · Indianapolis")
+        self.assertEqual(site[0]["label"], "NBA Cup Final")
+        self.assertNotIn("San Antonio Spurs at Boston Celtics", [r["matchup"] for r in site])
+        self.assertEqual(site[1]["matchup"], "Boston Celtics at Brooklyn Nets")    # unchanged
+        self.assertNotIn("label", site[1])
+        # The page prints the label ahead of the matchup.
+        fn = self.HTML[self.HTML.index("function buildScheduleSection"):]
+        fn = fn[:fn.index("\n    function ")]
+        html = self._node("const shortDate = d => d;\n" + fn, "buildScheduleSection(args[0])", [site])
+        self.assertIn('<span class="schedule-label">NBA Cup Final</span>Celtics vs Spurs · Indianapolis',
+                      html)
+
+    def test_scoreboard_shows_it_as_neutral_site_with_the_label(self):
+        season = {"celtics": {"status": "regular_season", "wins": 16, "losses": 8, "summary": "16-8"}}
+        pulse = publish.build_team_pulse(None, self._upcoming(), season, date(2026, 12, 10))
+        row = next(t for t in pulse["teams"] if t["team"] == "celtics")
+        nx = row["next"]
+        self.assertEqual(nx["opponent"], "San Antonio Spurs")
+        self.assertIsNone(nx["home"])
+        self.assertTrue(nx["neutral_site"])
+        self.assertEqual(nx["site"], "Indianapolis")
+        self.assertEqual(nx["label"], "NBA Cup Final")
+        self.assertEqual(row["record"], "16-8")
+        board = TestScoreboardDayLabels._js()
+        html = self._node(board, "buildTeamPulseWidget(args[0], new Date(args[1]))",
+                          [pulse, "2026-12-10T13:00:00Z"])
+        self.assertIn('<span class="tp-tag">NBA Cup Final</span>Tomorrow 8:00 PM ET · vs Spurs · Indianapolis',
+                      html)
+        self.assertNotIn("Tomorrow 8:00 PM ET · vs Spurs<", html)
+
+    def test_rant_input_includes_it_in_special_games(self):
+        upcoming = self._upcoming()
+        special = generate_rant.compute_special_games(upcoming, "2026-12-10")
+        self.assertEqual(len(special), 1)
+        g = special[0]
+        self.assertEqual(g["why"], "NBA Cup Final")
+        self.assertEqual((g["date"], g["day_of_week"], g["time_et"]), ("2026-12-11", "Friday", "8:00 PM ET"))
+        self.assertEqual(g["matchup"], "Boston Celtics vs San Antonio Spurs")
+        self.assertEqual(g["home_or_away"], "neutral site")
+        self.assertEqual(g["site"], "Indianapolis")
+        self.assertIs(g["counts_toward_record"], False)
+        msg = generate_rant.build_user_message(
+            {"days": []}, upcoming, {}, {}, today_iso="2026-12-10", special_games=special)
+        self.assertIn("SPECIAL_GAMES", msg)
+        self.assertIn('"why": "NBA Cup Final"', msg)
+        self.assertIn("morning_brew MUST mention it", msg)
+        self.assertIn('"home_or_away": "neutral site"', msg)      # UPCOMING_SCHEDULE too
+        self.assertNotIn("SPECIAL_GAMES", generate_rant.build_user_message(
+            {"days": []}, upcoming, {}, {}, today_iso="2026-12-10"))
+        src = (REPO / "scripts" / "generate_rant.py").read_text()
+        self.assertIn("special_games=special_games,", src)
+        system = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("Big Games Coming Up (SPECIAL_GAMES)", system)
+
+    def test_special_games_window_is_today_plus_three_days(self):
+        upcoming = self._upcoming()
+        self.assertEqual(len(generate_rant.compute_special_games(upcoming, "2026-12-08")), 1)
+        self.assertEqual(generate_rant.compute_special_games(upcoming, "2026-12-07"), [])
+        playoff = {"games": [{"team": "celtics", "sport": "NBA", "date": "2026-12-11",
+                              "season_type": "playoff", "home_team": "Boston Celtics",
+                              "away_team": "Miami Heat"}]}
+        self.assertEqual(generate_rant.compute_special_games(playoff, "2026-12-10")[0]["why"],
+                         "Playoff game")
+
+    def test_the_final_never_moves_the_scoreboard_record(self):
+        # Hypothetical result: the Celtics win the final 118-110, and the next
+        # morning's season results include it.
+        espn = self._espn()
+        final = espn["events"][1]["competitions"][0]
+        final["status"]["type"].update(description="Final", completed=True, state="post")
+        final["competitors"][0].update(score={"value": 118.0}, winner=True)
+        final["competitors"][1].update(score={"value": 110.0}, winner=False)
+        results = fetch_team_status.parse_espn_results(espn, "2", date(2026, 12, 12))
+        self.assertEqual(results[0]["label"], "NBA Cup Final")
+        status = {"teams": {"celtics": fetch_team_status.build_team_status("celtics", [], results)}}
+        blk = status["teams"]["celtics"]
+        self.assertEqual(blk["uncounted_results"][0]["result"], "W")
+        self.assertEqual(blk["completed_games"], 2)
+        # The fixture's season holds two completed games: the semifinal win
+        # (counts) and the final (does not). Standings that leave the final out
+        # read 1-0 and are shown as they are; standings that counted it (2-0)
+        # are taken back to 1-0.
+        for standings, shown in (({"wins": 1, "losses": 0, "summary": "1-0"}, "1-0"),
+                                 ({"wins": 2, "losses": 0, "summary": "2-0"}, "1-0")):
+            with self.subTest(standings=standings["summary"]):
+                season = {"celtics": {"status": "regular_season", **standings}}
+                pulse = publish.build_team_pulse(None, None, season, date(2026, 12, 12), None, status)
+                row = next(t for t in pulse["teams"] if t["team"] == "celtics")
+                self.assertEqual(row["record"], shown)
+        # The "Last" line keeps the label and the neutral site.
+        box = {"played": True, "game_date": "2026-12-11", "season_type": "regular",
+               "celtics_score": 118, "opponent_score": 110, "opponent": "San Antonio Spurs",
+               "home": True, "neutral_site": True, "site": "Indianapolis",
+               "label": "NBA Cup Final", "counts_toward_record": False}
+        last = publish._pulse_last_result(box, "celtics")
+        self.assertIsNone(last["home"])
+        self.assertEqual((last["label"], last["site"]), ("NBA Cup Final", "Indianapolis"))
+        self.assertIs(last["counts_toward_record"], False)
+        html = self._node(TestScoreboardDayLabels._js(), "buildTeamPulseWidget(args[0], new Date(args[1]))",
+                          [{"teams": [{"team": "celtics", "label": "Celtics", "sport": "NBA",
+                                       "phase": "regular", "record": "16-8", "last": last}]},
+                           "2026-12-12T13:00:00Z"])
+        self.assertIn("W 118-110</span> vs Spurs · Indianapolis · NBA Cup Final · Yesterday", html)
+
+    def test_boxscore_reads_the_summary_game_note(self):
+        from game_context import espn_game_context
+        event = {"competitions": [{"neutralSite": True,
+                                   "venue": {"address": {"city": "Indianapolis"}}}]}
+        ctx = espn_game_context(event, None, {"gameNote": "Emirates NBA Cup - Championship"})
+        self.assertEqual(ctx, {"neutral_site": True, "site": "Indianapolis",
+                               "label": "NBA Cup Final", "counts_toward_record": False})
+        self.assertEqual(espn_game_context({}), {})
+        src = (REPO / "scripts" / "fetch_nba.py").read_text()
+        self.assertIn('result.update(espn_game_context(celtics_event, None, summary.get("header")))', src)
+
+
+    def test_the_recap_day_does_not_call_it_a_home_game(self):
+        """After the final, ESPN's boxscore still says "home": true."""
+        box = {"played": True, "game_date": "2026-12-11", "home": True,
+               "celtics_score": 118, "opponent_score": 110, "opponent": "San Antonio Spurs",
+               "neutral_site": True, "site": "Indianapolis", "label": "NBA Cup Final"}
+        rolling = {"days": [{"date": "2026-12-12", "celtics": {"boxscore": dict(box)}}]}
+        note = generate_rant.annotate_rolling_venues(rolling)["days"][0]["celtics"]["boxscore"]["venue_note"]
+        self.assertEqual(note, "NBA Cup Final, NEUTRAL-SITE game in Indianapolis vs the "
+                               "San Antonio Spurs — neither home nor away")
+        self.assertNotIn("TD Garden", note)
+        brew = {"morning_brew": ["The flight to Indianapolis paid off: the Celtics beat "
+                                 "the Spurs 118-110 for the NBA Cup."]}
+        self.assertEqual(safety_judge.detect_venue_contradiction(brew, rolling, "2026-12-12"), [])
+        plain = {"days": [{"date": "2026-12-12", "celtics": {"boxscore": {
+            k: v for k, v in box.items() if k not in ("neutral_site", "site", "label")}}}]}
+        self.assertEqual(len(safety_judge.detect_venue_contradiction(brew, plain, "2026-12-12")), 1)
 
 
 if __name__ == "__main__":

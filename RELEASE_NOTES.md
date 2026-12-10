@@ -5,6 +5,82 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-10 — The NBA Cup final is a neutral-site special game
+
+The Dec 10 brew listed Friday's NBA Cup final as "San Antonio Spurs at Boston Celtics"
+and the scoreboard said "vs Spurs", as if it were a regular home game. It was the Cup
+final at a neutral site in Indianapolis, reached by Tuesday's 111-97 semifinal win over
+the Hawks, and the rant never mentioned it.
+- The schedule and boxscore fetches read ESPN's `neutralSite`, the venue's city and the
+  Cup round from the event notes (`scripts/game_context.py`; NBA and NFL). Upcoming now
+  shows an "NBA Cup Final" label beside "Celtics vs Spurs · Indianapolis", and the
+  scoreboard shows "vs Spurs · Indianapolis" under an "NBA Cup Final" tag.
+- The writer gets a `SPECIAL_GAMES` block (Cup knockouts and final, playoff and
+  neutral-site games, today through three days out) and must mention any game in it.
+- The Cup final is marked `counts_toward_record: false`. The scoreboard record stays the
+  standings record, and if the standings ever count the final, publish takes it back out.
+- The day after, the venue note says NEUTRAL-SITE instead of "HOME game at TD Garden", and
+  judge rule 18 no longer calls the trip to Indianapolis wrong.
+- Test: `TestNbaCupFinalIsANeutralSiteSpecialGame`, on a Dec 11 fixture in ESPN's shape
+  (ESPN refused requests from the session that built it, so it is constructed, not saved).
+
+
+One commit per fix, each with its regression test. A fix already on `main` was
+skipped and is noted here.
+
+- **Fix 1 (critical): the brew had not published on time since Dec 3.** It was not
+  a date bug. From 2026-12-03 GitHub delayed every scheduled slot by 8 to 14 hours:
+  the 08:00 UTC slot fired near 16:45 UTC, and the 11:00–15:00 UTC slots landed
+  between 21:00 and 04:00 UTC, the previous evening in Boston. The Dec 8 runs at
+  00:15, 02:39 and 03:52 UTC were Dec 7's slots; the freshness gate rightly saw
+  Dec 7 published and skipped. The watchdog's slots were delayed the same way, and
+  its 06:00 ET grace window then threw away the only runs that landed in the small
+  hours (08:11 UTC Dec 8, 07:40 UTC Dec 9). It has never dispatched a brew. The
+  external 2:53 AM ET dispatch, a Claude scheduled task, last started a run on
+  Dec 1: its session's `gh api` dispatch was refused by a permission check from
+  Dec 2 to Dec 5, and the task was switched off on Dec 5.
+  - Brew slots moved off :00/:30 to 07:53, 09:23, 10:53, 12:53 and 14:53 UTC (none
+    was before 05:00 UTC; the early-UTC runs were late slots).
+  - The freshness gate is `scripts/freshness_gate.py` now, and writes the run time
+    in ET, the Boston date it compares, the post's date and the reason to the job
+    summary. Its `generated_at` fallback reads the Boston day, not the UTC one.
+  - The watchdog runs at 11:15 and 13:15 UTC (the Dec 6 request) plus its three
+    afternoon slots, dispatches from 03:00 ET instead of 06:00, and logs
+    `DISPATCH` / `NO DISPATCH` with the reason, plus the dispatch result.
+- **Fix 2 (high): Model Health failed on Dec 8.** The pin was not deprecated,
+  renamed or rate-limited: `gemini-3.1-flash-lite` was in `models.list()` and its
+  probe got one `503 UNAVAILABLE` ("high demand"). The brew generated with it at
+  20:05 UTC that day, so the pin stands and model_eval was not needed. Model Health
+  is weekly (Mondays 14:00 UTC); the "Dec 8" run was Dec 7's slot 13 hours late,
+  and there was no Dec 9 slot.
+  - `generate_rant.py` stops on a 404 model-not-found with an `::error::`, a job
+    summary entry and exit 2, instead of the sentinel and a silent stale republish.
+  - The health probe retries a 503 before failing, and its issue quotes the error.
+- **Fix 3 (medium): stale scoreboard labels on an older brew.** On Dec 8 Monday's
+  post said the Celtics and Bruins played "Tomorrow" and called Sunday's Patriots
+  win "Yesterday"; on Dec 9 Tuesday's said "Tonight" for the night before. The page
+  measured every label from the post's `as_of`. It now measures from each game's
+  ISO date against the viewer's Boston date at render time; the JSON's `next`
+  carries `datetime_utc` beside its ET `date` and `time_et`, and `is_today` is only
+  a fallback. Tested in Node on the real Dec 7 and Dec 8 boards and checked in a
+  browser: Dec 7's board on Dec 8 reads Today ("Tonight 7:00 PM ET") and "Sun".
+- **Fix 4 (medium): the Dec 5 brew benched the wrong Lindholm.** It said the Bruins
+  were "without David Pastrnak and Hampus Lindholm". The injured Bruin was Elias
+  Lindholm (injured reserve, hand); Hampus was in the lineup and Pastrnak was
+  projected to return. The LLM judge flagged the Hampus half under rule 11 on one
+  attempt and missed Pastrnak, and the post went out.
+  - TEAM_STATUS now carries `shared_surnames` per team (roster plus out list), and
+    the writer is told to use those players' full names, take the first name from
+    `out`, and never call a player out who is not on it.
+  - New judge rule 24, "Player wrongly described as out", with a deterministic
+    MEDIUM pre-pass (`detect_wrong_out_claim`): a Boston player written as out,
+    missing or "without" who is not on his team's out list, or an out player's last
+    name with the wrong first name. It shows on the site rubric as
+    `out_claim_check`. Regression test: the published Dec 5 post against a Bruins
+    report with Elias Lindholm on IR flags both names.
+
+---
+
 ## 2026-12-05 — Injured players and one-game "streaks": Friday's two Patriots errors
 
 The 2026-12-04 brew passed every pre-pass and the judge with two factual errors about

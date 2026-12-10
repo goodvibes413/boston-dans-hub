@@ -250,7 +250,7 @@ def list_models() -> None:
     print("\n".join(rows))
 
 
-def check_quota(models: list, thinking_level: str = None) -> int:
+def check_quota(models: list, thinking_level: str = None, report: list = None) -> int:
     """
     Answer "can we actually run this model, for free, today?" from the API
     rather than from documentation.
@@ -267,6 +267,14 @@ def check_quota(models: list, thinking_level: str = None) -> int:
          "no free tier" signal AGENTS.md's availability list relies on
 
     Returns a process exit code: 0 = every model usable, 1 = at least one is not.
+    When `report` is a list, one line per unusable model ("<id>: <VERDICT> — <error>")
+    is appended to it, so model_health.yml can put the error in its issue.
+
+    A 503 (overload) is retried on the brew's own ladder before it counts. On
+    2026-12-08 a single "model is currently experiencing high demand" answer
+    failed this check and filed "Gemini model pin needs attention", although
+    the model was listed and the brew generated with it that afternoon. A 429
+    is not retried: on a quota check it IS the answer.
     """
     try:
         from google import genai
@@ -292,8 +300,11 @@ def check_quota(models: list, thinking_level: str = None) -> int:
     failures = []
     for model in models:
         if model not in available:
-            print(f"  {model}: GONE — not in models.list(); retired or renamed")
+            line = f"{model}: GONE — not in models.list(); retired or renamed"
+            print(f"  {line}")
             failures.append(model)
+            if report is not None:
+                report.append(line)
             continue
 
         # Smallest call that still exercises the real quota path. Kept tiny on
@@ -302,9 +313,12 @@ def check_quota(models: list, thinking_level: str = None) -> int:
         cfg = {"max_output_tokens": 8, **generate_rant.thinking_kwargs(model, thinking_level)}
         t0 = time.perf_counter()
         try:
-            client.models.generate_content(
-                model=model, contents="Reply with the single word: ok",
-                config=cfg,
+            generate_rant.call_with_retry(
+                lambda: client.models.generate_content(
+                    model=model, contents="Reply with the single word: ok",
+                    config=cfg,
+                ),
+                retry_on_429=False,
             )
             print(f"  {model}: OK ({time.perf_counter() - t0:.1f}s)")
         except Exception as e:
@@ -313,8 +327,11 @@ def check_quota(models: list, thinking_level: str = None) -> int:
             # for this key — a different problem from a transient 429, and the
             # only one that should stop a pin from being adopted.
             verdict = "NO FREE TIER" if "limit: 0" in detail or "limit=0" in detail else "ERROR"
-            print(f"  {model}: {verdict} — {detail}")
+            line = f"{model}: {verdict} — {detail}"
+            print(f"  {line}")
             failures.append(model)
+            if report is not None:
+                report.append(line)
 
     if failures:
         print(f"\nFAIL: {len(failures)} model(s) unusable: {', '.join(failures)}")

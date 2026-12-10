@@ -27,6 +27,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
+from game_context import neutral_matchup, special_reason
 from pipeline_dates import as_of_iso, et_date_iso, is_upcoming_game
 from us_holidays import DEFAULT_TRADITIONS, compute_holiday_context, load_traditions
 from pathlib import Path
@@ -302,6 +303,45 @@ def is_quota_exhausted(e) -> bool:
     """True for a 429 RESOURCE_EXHAUSTED — a quota answer, not an overload one."""
     s = str(e)
     return "429" in s or "RESOURCE_EXHAUSTED" in s
+
+
+# A model id the API does not know (retired or renamed) answers 404 NOT_FOUND,
+# "models/<id> is not found for API version v1beta, or is not supported for
+# generateContent". Until 2026-12-09 that fell through both generation attempts
+# into the _generation_failed sentinel, and publish.py quietly republished
+# yesterday's post: a green run, every day, until somebody read the site. A
+# wrong pin is not a bad morning that a later slot can ride out, so it stops the
+# run with an error a person sees: an ::error:: annotation, a job-summary entry,
+# and the workflow's red X and "Morning Brew failed" issue.
+MODEL_NOT_FOUND_EXIT = 2
+
+
+def is_model_not_found(e) -> bool:
+    """True for a 404 NOT_FOUND about a model: the pinned id is retired or renamed."""
+    s = str(e)
+    code = getattr(e, "code", None)
+    not_found = code == 404 or "NOT_FOUND" in s or re.search(r"\b404\b", s) is not None
+    return not_found and "model" in s.lower()
+
+
+def fail_model_not_found(model_name: str, e) -> None:
+    """Report a missing model loudly and exit MODEL_NOT_FOUND_EXIT. Never returns."""
+    detail = describe_api_error(e)
+    message = (f"Gemini model '{model_name}' was not found ({detail}). The pinned id has "
+               "been retired or renamed. Nothing was published; the site keeps the last "
+               "post under its late banner.")
+    fix = ("Pin a current Flash model in DEFAULT_MODEL (scripts/generate_rant.py and "
+           "scripts/safety_judge.py), or set GEMINI_MODEL / JUDGE_MODEL, after the checks "
+           "in AGENTS.md Model Strategy: eval_models.py --check-quota, then the voice bake-off.")
+    print(f"::error title=Gemini model not found::{message} {fix}")
+    print(f"error: {message}", file=sys.stderr)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with Path(summary).open("a") as fh:
+            fh.write(f"### ❌ Generation stopped: Gemini model not found\n\n"
+                     f"- **Model:** `{model_name}`\n- **Error:** `{detail}`\n"
+                     f"- {message}\n- **Fix:** {fix}\n\n")
+    sys.exit(MODEL_NOT_FOUND_EXIT)
 
 
 def call_with_retry(fn, max_retries=MAX_RETRIES, retry_on_429=True):
@@ -1265,14 +1305,48 @@ def compute_emotional_context(rolling: dict, grudges: dict | None) -> dict:
 # said who was hurt. fetch_team_status.py computes both from the full season;
 # this turns that file into the block Dan and the judge read.
 
-def team_status_for_prompt(team_status, season_current=None) -> dict:
+_NAME_SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "v"}
+
+
+def player_surname(name) -> str:
+    """'Elias Lindholm' -> 'Lindholm'; 'Marvin Harrison Jr.' -> 'Harrison'; '' for one word."""
+    parts = [p for p in str(name or "").split() if p.rstrip(".").lower() not in _NAME_SUFFIXES]
+    return parts[-1] if len(parts) > 1 else ""
+
+
+def shared_surnames(names) -> dict:
     """
-    {team: {out, starter, streak, streak_note, last_5, last_game}} for teams
-    whose data actually came back. An offseason team gets nothing: an IL list
-    in December and an October streak are not things Dan should be writing
-    about, and the checks built on this block must not fire on them either.
-    A team with no `out` key had no injury report fetched (unknown, NOT
+    {surname: [full names]} for every last name two or more of these players
+    share. The Bruins carry Elias Lindholm and Hampus Lindholm, and on
+    2026-12-05 the brew said the team was "without ... Hampus Lindholm" when the
+    one on injured reserve was Elias. A bare or half-remembered first name is
+    how that happens, so these players are listed for Dan by full name.
+    """
+    groups: dict[str, list[str]] = {}
+    for n in names or []:
+        full = " ".join(str(n or "").split())
+        last = player_surname(full)
+        if not last:
+            continue
+        group = groups.setdefault(last.lower(), [])
+        if full not in group:
+            group.append(full)
+    return {player_surname(g[0]): sorted(g) for g in groups.values() if len(g) >= 2}
+
+
+def team_status_for_prompt(team_status, season_current=None, rosters=None) -> dict:
+    """
+    {team: {out, starter, streak, streak_note, last_5, last_game, shared_surnames}}
+    for teams whose data actually came back. An offseason team gets nothing: an
+    IL list in December and an October streak are not things Dan should be
+    writing about, and the checks built on this block must not fire on them
+    either. A team with no `out` key had no injury report fetched (unknown, NOT
     "nobody hurt"); `"out": []` means the report came back clean.
+
+    `rosters` is the team -> [{"name": ...}] map from fetch_roster.py. With it,
+    `shared_surnames` lists teammates (roster plus out list) who share a last
+    name, so the writer is told to use their full names and the judge can tell
+    which Lindholm is hurt.
     """
     teams = (team_status or {}).get("teams") if isinstance(team_status, dict) else None
     if not isinstance(teams, dict):
@@ -1316,6 +1390,12 @@ def team_status_for_prompt(team_status, season_current=None) -> dict:
                     f"{r.get('their_score')} {'vs' if r.get('home') else 'at'} "
                     f"{r.get('opponent', '')}"
                 ).strip()
+        if entry and isinstance(rosters, dict):
+            names = [p.get("name") for p in (rosters.get(key) or []) if isinstance(p, dict)]
+            names += [p.get("name") for p in entry.get("out") or []]
+            shared = shared_surnames(names)
+            if shared:
+                entry["shared_surnames"] = shared
         if entry:
             block[key] = entry
     return block
@@ -1392,6 +1472,13 @@ def annotate_rolling_venues(rolling):
         if "home" not in box:
             return None
         opponent = str(box.get("opponent") or "").strip()
+        if box.get("neutral_site"):
+            # ESPN still names a nominal home team for a neutral site: the
+            # 2026-12-11 NBA Cup final in Indianapolis came back "home": true.
+            site = str(box.get("site") or "").strip()
+            label = f"{box['label']}, " if box.get("label") else ""
+            return (f"{label}NEUTRAL-SITE game{f' in {site}' if site else ''}"
+                    f"{f' vs the {opponent}' if opponent else ''} — neither home nor away")
         if box.get("home"):
             venue = HOME_VENUES.get(team_key)
             where = f"HOME game at {venue}" if venue else "HOME game"
@@ -1522,6 +1609,7 @@ def compute_games_today(schedule, today_iso: str | None = None) -> list[dict]:
             "home_or_away": "home" if is_home else "away",
             "venue":        game.get("venue", "") or "not in the data",
         })
+        _add_game_context(today_games[-1], game)
     return today_games
 
 
@@ -1560,6 +1648,62 @@ def compute_game_flows(rolling, today_iso: str | None = None) -> list[dict]:
             flows.append(entry)
     flows.sort(key=lambda e: e["game_date"], reverse=True)
     return flows
+
+
+def _add_game_context(entry: dict, game: dict) -> dict:
+    """
+    Copy a schedule game's neutral site, city, Cup label and record flag onto a
+    prompt entry. A neutral-site game is neither home nor away, so its
+    `home_or_away` says so and its matchup drops the "at": on 2026-12-10 the
+    NBA Cup final in Indianapolis reached the writer as "San Antonio Spurs at
+    Boston Celtics", home.
+    """
+    if game.get("neutral_site"):
+        entry["home_or_away"] = "neutral site"
+        entry["neutral_site"] = True
+        boston = BOSTON_FULL_NAMES.get(game.get("team", ""), "")
+        opponent = _opponent_of(game)
+        if boston and opponent:
+            entry["matchup"] = f"{boston} vs {opponent}"
+        if game.get("site"):
+            entry["site"] = game["site"]
+    if game.get("label"):
+        entry["label"] = game["label"]
+    if game.get("counts_toward_record") is False:
+        entry["counts_toward_record"] = False
+    return entry
+
+
+SPECIAL_GAMES_DAYS = 3
+
+
+def compute_special_games(schedule, today_iso: str | None = None,
+                          days: int = SPECIAL_GAMES_DAYS) -> list[dict]:
+    """
+    Boston games from today through `days` days ahead that are bigger than a
+    regular-season game: an NBA Cup knockout round or final, a playoff game, a
+    neutral-site game. Each is the schedule_for_prompt() entry plus `why`.
+
+    2026-12-10: the brew previewed the Patriots and the Bruins and never said
+    the Celtics were playing for the NBA Cup the next night. The final sat in
+    UPCOMING_SCHEDULE as one more line, "San Antonio Spurs at Boston Celtics".
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    try:
+        first = date.fromisoformat(today_iso)
+    except ValueError:
+        return []
+    last = (first + timedelta(days=days)).isoformat()
+    raw = schedule.get("games", []) if isinstance(schedule, dict) else (schedule or [])
+    games = [g for g in raw if isinstance(g, dict)] if isinstance(raw, list) else []
+    special = []
+    for game, entry in zip(games, schedule_for_prompt(games)["games"]):
+        why = special_reason(game)
+        if not why or not (today_iso <= entry.get("date", "") <= last):
+            continue
+        special.append({**entry, "why": why})
+    return special
 
 
 def schedule_for_prompt(schedule) -> dict:
@@ -1614,6 +1758,7 @@ def schedule_for_prompt(schedule) -> dict:
             entry["home_or_away"] = "home" if str(home).strip() == boston else "away"
         if game.get("venue"):
             entry["venue"] = game["venue"]
+        _add_game_context(entry, game)
         if game.get("season_type"):
             entry["season_type"] = game["season_type"]
         notes = game.get("notes") if isinstance(game.get("notes"), dict) else {}
@@ -1780,7 +1925,7 @@ def _build_overrides_block(season_overrides: dict, today_iso: str | None = None)
     return "\n".join(lines).strip()
 
 
-def build_user_message(rolling, schedule, news, season_memory, draft_picks=None, historical_facts=None, recent_output=None, callers=None, grudges=None, roster=None, season_overrides=None, today_iso: str | None = None, emotional_context=None, coverage_allocation=None, slow_day=False, stories=None, story_seeds=None, games_today=None, holiday=None, team_status=None) -> str:
+def build_user_message(rolling, schedule, news, season_memory, draft_picks=None, historical_facts=None, recent_output=None, callers=None, grudges=None, roster=None, season_overrides=None, today_iso: str | None = None, emotional_context=None, coverage_allocation=None, slow_day=False, stories=None, story_seeds=None, games_today=None, holiday=None, team_status=None, special_games=None) -> str:
     if today_iso is None:
         today_iso = as_of_iso()
 
@@ -1857,10 +2002,16 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "TEAM_STATUS (computed from each team's injury report and its full "
             "season of results — authoritative; see Injuries, Starters And Streaks "
             "in the system prompt):\n"
-            "- `out`: these players WILL NOT PLAY. Never describe any of them as "
-            "playing, starting, stepping up, suiting up, leading the team or being "
-            "ready for the next game. You may say they are out, hurt, or when they "
-            "are expected back.\n"
+            "- `out`: these players WILL NOT PLAY, each listed by full name. Never "
+            "describe any of them as playing, starting, stepping up, suiting up, "
+            "leading the team or being ready for the next game. You may say they "
+            "are out, hurt, or when they are expected back. The reverse holds too: "
+            "a player who is NOT on a team's `out` list is not out. Never write that "
+            "the team is without him, missing him, or that he is sidelined.\n"
+            "- `shared_surnames`: teammates who share a last name. Always write "
+            "these players' first AND last names, and copy the first name from "
+            "`out` before saying which one is hurt (2026-12-05: the injured Bruin "
+            "was Elias Lindholm, and the brew said Hampus Lindholm was out).\n"
             "- `starter`: who started the most recent game at QB (Patriots) or in "
             "goal (Bruins). Name THIS player as the starter. If `now_out` is true, "
             "he is on the out list and you do not know who starts next.\n"
@@ -1891,6 +2042,20 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         message += (
             "GAMES_TODAY: none. No Boston team plays today — do not write "
             "\"tonight\", \"today\", or \"first pitch\" about any of them.\n\n"
+        )
+    if special_games:
+        message += (
+            "SPECIAL_GAMES (Boston games from today through the next three days that "
+            "are bigger than a regular-season game; `why` says what each one is):\n"
+            "- If one is coming up, morning_brew MUST mention it by what it is (\"the "
+            "NBA Cup final\", \"Game 3\"), with its day and its opponent, even when it "
+            "is not today. It is the biggest game on the board: do not bury it.\n"
+            "- `home_or_away: \"neutral site\"` means NEITHER team is home. Name the "
+            "`site` city; never say \"at the Garden\", \"at home\", \"on the road\" "
+            "or \"in San Antonio\" for it.\n"
+            "- `counts_toward_record: false` (the NBA Cup final) means the game is not "
+            "in the regular-season standings: never add it to the record.\n"
+            f"{json.dumps(special_games, indent=2)}\n\n"
         )
     message += (
         "LATEST_NEWS:\n"
@@ -2210,6 +2375,13 @@ def punch_up_draft(parsed: dict, system_prompt: str, model_name: str) -> dict:
     return merged
 
 
+def _opponent_of(game: dict) -> str:
+    """The non-Boston side of an upcoming_schedule.json game."""
+    boston = BOSTON_FULL_NAMES.get(game.get("team", ""))
+    home, away = game.get("home_team", ""), game.get("away_team", "")
+    return away if str(home).strip() == boston else home
+
+
 def build_schedule_from_fetcher(schedule_path: Path, run_at=None) -> list:
     """
     Build the schedule list directly from upcoming_schedule.json instead of
@@ -2238,14 +2410,23 @@ def build_schedule_from_fetcher(schedule_path: Path, run_at=None) -> list:
             if not home and not away:
                 continue
             matchup = f"{away} at {home}" if away and home else (home or away)
-            result.append({
+            if g.get("neutral_site"):
+                # Neither team is home: "Celtics vs Spurs · Indianapolis", not
+                # "San Antonio Spurs at Boston Celtics" (the 2026-12-11 Cup final).
+                matchup = neutral_matchup(g.get("team", ""), _opponent_of(g), g.get("site", ""))
+            row = {
                 "date":     g.get("date", ""),
                 "matchup":  matchup,
                 # Carried through from fetch_schedule so Dan names the day from
                 # the data instead of deriving it from the ISO date.
                 "day_of_week": g.get("day_of_week", ""),
                 "time_et":  g.get("time_et", "TBD"),
-            })
+            }
+            if g.get("neutral_site"):
+                row["neutral_site"] = True
+            if g.get("label"):
+                row["label"] = g["label"]
+            result.append(row)
 
         # Already sorted by upcoming_schedule.json; just return all games
         return result
@@ -2298,7 +2479,9 @@ def main():
     seeds_data = load_json(seeds_path)
     season_memory = build_season_memory(season_static, season_current)
     team_status_path = Path(os.environ.get("TEAM_STATUS_PATH", DEFAULT_TEAM_STATUS))
-    team_status = team_status_for_prompt(load_json(team_status_path), season_current)
+    team_status = team_status_for_prompt(
+        load_json(team_status_path), season_current,
+        roster.get("rosters") if isinstance(roster, dict) else None)
 
     archive_dir = Path(os.environ.get("DAN_ARCHIVE_PATH", DEFAULT_ARCHIVE_DIR))
     memory_days = int(os.environ.get("DAN_MEMORY_DAYS", DEFAULT_MEMORY_DAYS))
@@ -2325,6 +2508,9 @@ def main():
     # Dan copies the day rather than deriving it. See annotate_rolling_weekdays().
     rolling = annotate_rolling_venues(annotate_rolling_weekdays(rolling))
     games_today = compute_games_today(schedule, today_iso)
+    special_games = compute_special_games(schedule, today_iso)
+    for g in special_games:
+        print(f"  special game: {g['date']} {g['matchup']} ({g['why']})")
     coverage_allocation = compute_coverage_allocation(
         season_overrides, season_current, rolling, games_today=games_today
     )
@@ -2360,6 +2546,7 @@ def main():
         stories=todays_stories,
         story_seeds=todays_seeds,
         games_today=games_today,
+        special_games=special_games,
         holiday=holiday,
         team_status=team_status,
     )
@@ -2447,6 +2634,8 @@ def main():
             grounding_status = "failed"
             print("  warn: grounding response was not valid JSON, retrying without grounding", file=sys.stderr)
     except Exception as e:
+        if is_model_not_found(e):
+            fail_model_not_found(model_name, e)
         if use_grounding and is_quota_exhausted(e):
             grounding_status = "quota_exhausted"
             print(f"  warn: grounding quota exhausted ({describe_api_error(e)}); "
@@ -2467,6 +2656,10 @@ def main():
             )
             parsed = json.loads(raw)
         except (json.JSONDecodeError, Exception) as e:
+            # The one exception to the rule below: a model the API does not know
+            # is not something tomorrow's fallback can fix.
+            if is_model_not_found(e):
+                fail_model_not_found(model_name, e)
             # Do NOT exit 1 — that short-circuits the workflow and prevents
             # publish.py from running its fallback logic. Instead, write a
             # sentinel so publish.py becomes the single decision point.

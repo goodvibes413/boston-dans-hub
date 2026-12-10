@@ -24,7 +24,7 @@ import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 
-from pipeline_dates import as_of_iso
+from pipeline_dates import as_of_iso, parse_instant
 from pathlib import Path
 
 # Constants
@@ -35,6 +35,7 @@ SEASON_CURRENT_PATH = Path(os.environ.get("SEASON_CURRENT_PATH", "data/season_cu
 ROLLING_7DAY_PATH = Path(os.environ.get("ROLLING_7DAY_PATH", "data/rolling_7day.json"))
 UPCOMING_SCHEDULE_PATH = Path(os.environ.get("UPCOMING_SCHEDULE_PATH", "data/upcoming_schedule.json"))
 TEAM_DATA_DIR = Path(os.environ.get("TEAM_DATA_DIR", "data"))
+TEAM_STATUS_PATH = Path(os.environ.get("TEAM_STATUS_PATH", "data/team_status.json"))
 ARCHIVE_RETENTION_DAYS = 9  # generate_rant reads 5; extra buffer covers UTC date boundary edge cases
 STALE_MAX_AGE_HOURS = 48
 MAX_JUDGE_ATTEMPTS = 3  # original + 2 regenerations with correction notes
@@ -246,6 +247,26 @@ def _date_or_none(raw) -> "datetime.date | None":
         return None
 
 
+def _pulse_game_context(row: dict, game: dict) -> dict:
+    """
+    Copy a game's neutral site, city and NBA Cup label onto a scoreboard row.
+    A neutral-site game has no home team, so `home` becomes None and the page
+    prints "vs Spurs · Indianapolis" (2026-12-10: the Cup final read "vs Spurs").
+    """
+    if not isinstance(game, dict):
+        return row
+    if game.get("neutral_site"):
+        row["home"] = None
+        row["neutral_site"] = True
+        if game.get("site"):
+            row["site"] = game["site"]
+    if game.get("label"):
+        row["label"] = game["label"]
+    if game.get("counts_toward_record") is False:
+        row["counts_toward_record"] = False
+    return row
+
+
 def _pulse_last_result(box: dict, team: str) -> dict | None:
     """One Boston result out of any of the four fetchers' boxscore shapes.
 
@@ -316,6 +337,7 @@ def _pulse_last_result(box: dict, team: str) -> dict | None:
         "result": result,
         "season_type": box.get("season_type") or "unknown",
     }
+    _pulse_game_context(row, box)
     if note:
         row["note"] = note
     if doubleheader:
@@ -358,30 +380,73 @@ def _pulse_find_next(schedule: dict | None, team: str, as_of) -> dict | None:
         if str(g.get("status", "")).lower().startswith(("final", "postponed", "cancel")):
             continue
         home = g.get("home_team") == BOSTON_FULL_NAMES[team]
-        return {
+        row = {
+            # Absolute: the Boston calendar date, its weekday, and (below) the
+            # UTC start instant. The page works out Today / Tonight / Tomorrow
+            # from these against the viewer's own Boston date.
             "date": d.isoformat(),
             "day_of_week": g.get("day_of_week") or d.strftime("%A"),
             "time_et": g.get("time_et") or "TBD",
             "opponent": (g.get("away_team") if home else g.get("home_team")) or "",
             "home": home,
             "season_type": g.get("season_type") or "unknown",
+            # Relative to this run's day only. Sorting uses it; the page reads it
+            # only as a fallback, because a post can still be on screen a day or
+            # two later (2026-12-08: Monday's "Tomorrow" shown on Tuesday).
             "is_today": d == as_of,
         }
+        start = parse_instant(g.get("datetime_utc"))
+        if start is not None and row["time_et"] != "TBD":
+            row["datetime_utc"] = start.strftime("%Y-%m-%dT%H:%M:%SZ")
+        return _pulse_game_context(row, g)
     return None
 
 
-def _pulse_record(season: dict, sport: str | None = None) -> str | None:
+def _without_uncounted(season: dict, status: dict | None) -> tuple:
+    """
+    (wins, losses, adjusted) with any game that is not in the regular-season
+    standings taken back out, when the standings feed counted it anyway.
+
+    The scoreboard record is ESPN's standings record, never one the pipeline
+    adds up from results. The NBA Cup final is a real game that does not count
+    toward that record (2026-12-11, Celtics-Spurs in Indianapolis). If ESPN's
+    W-L ever includes it, its wins + losses equal every completed game in the
+    season results fetch_team_status.py read, final included
+    (`completed_games`), and the final's result (`uncounted_results`) comes
+    back off. When the totals do not match, the standings already left it out.
+    """
+    w, l = season.get("wins"), season.get("losses")
+    status = status if isinstance(status, dict) else {}
+    uncounted = [r for r in status.get("uncounted_results") or [] if isinstance(r, dict)]
+    completed = status.get("completed_games")
+    if not uncounted or w is None or l is None or not isinstance(completed, int):
+        return w, l, False
+    played = w + l + (season.get("ot_losses") or 0) + (season.get("ties") or 0)
+    if played != completed:
+        return w, l, False
+    uw = sum(1 for r in uncounted if r.get("result") == "W")
+    ul = sum(1 for r in uncounted if r.get("result") in ("L", "OTL"))
+    return w - uw, l - ul, True
+
+
+def _pulse_record(season: dict, sport: str | None = None,
+                  status: dict | None = None) -> str | None:
     """The record shown on the scoreboard row.
 
     NHL records are always W-L-OTL, with 0 when there are none. ESPN's summary
     string for a hockey team leaves the OT losses off ("16-10" for a 16-10-1
     Bruins team on 2026-12-02), so for the NHL the three numbers win over it.
+    A game outside the standings (the NBA Cup final) never moves it: see
+    _without_uncounted(). `status` is the team's team_status.json block.
     """
     if not isinstance(season, dict) or season.get("status") != "regular_season":
         return None
-    w, l = season.get("wins"), season.get("losses")
+    w, l, adjusted = _without_uncounted(season, status)
     if sport == "NHL" and w is not None and l is not None:
         return f"{w}-{l}-{season.get('ot_losses') or 0}"
+    if adjusted:
+        extra = season.get("ties") or season.get("ot_losses")
+        return f"{w}-{l}" + (f"-{extra}" if extra else "")
     if season.get("summary"):
         return str(season["summary"])
     if w is None or l is None:
@@ -392,7 +457,8 @@ def _pulse_record(season: dict, sport: str | None = None) -> str | None:
 
 def build_team_pulse(rolling: dict | None, schedule: dict | None,
                      season_current: dict | None, as_of,
-                     schedule_errors: set | None = None) -> dict:
+                     schedule_errors: set | None = None,
+                     team_status: dict | None = None) -> dict:
     """The scoreboard for one run day: per team, what just happened, what is
     next, and which part of the season it is.
 
@@ -406,6 +472,8 @@ def build_team_pulse(rolling: dict | None, schedule: dict | None,
     """
     schedule_errors = schedule_errors or set()
     season_current = season_current if isinstance(season_current, dict) else {}
+    status_teams = (team_status or {}).get("teams") if isinstance(team_status, dict) else None
+    status_teams = status_teams if isinstance(status_teams, dict) else {}
     teams = []
     for idx, team in enumerate(PULSE_ORDER):
         label, sport = TEAM_LABELS[team]
@@ -462,7 +530,7 @@ def build_team_pulse(rolling: dict | None, schedule: dict | None,
             "sport": sport,
             "phase": phase,
             "opener": opener,
-            "record": _pulse_record(season, sport),
+            "record": _pulse_record(season, sport, status_teams.get(team)),
             "last": last,
             "next": nxt,
             "_rank": (priority, idx),
@@ -523,7 +591,8 @@ def attach_team_pulse(output: dict) -> dict:
             if per_team is None or (isinstance(per_team, dict) and per_team.get("error")):
                 errors.add(team)
         as_of = datetime.strptime(as_of_iso(), "%Y-%m-%d").date()
-        pulse = build_team_pulse(rolling, schedule, season_current, as_of, errors)
+        pulse = build_team_pulse(rolling, schedule, season_current, as_of, errors,
+                                 read_json(TEAM_STATUS_PATH))
         previous = read_json(PUBLISHED_OUTPUT_PATH)
         carry_forward_last(pulse, (previous or {}).get("team_pulse"), as_of)
         output["team_pulse"] = pulse
@@ -796,6 +865,7 @@ def publish_evals_to_docs(archive_dir: Path = ARCHIVE_DIR,
             21: "Puts a trend card's full-game stats in a half, quarter or period",
             22: "Describes a player on the injury report's out list as playing",
             23: "Calls a run a streak the team's results don't show (one game is not a streak)",
+            24: "Calls a player out who isn't on the injury report, or names the wrong Lindholm",
         }
         rules = [
             {"number": n, "title": RULE_TITLES[n], "summary": rule_summaries.get(n, "")}
@@ -1131,7 +1201,7 @@ def main():
                      "venue_check": "unknown", "season_phase_check": "unknown",
                      "game_flow_check": "unknown", "time_split_check": "unknown",
                      "out_player_check": "unknown", "streak_check": "unknown",
-                     "flagged_phrases": []},
+                     "out_claim_check": "unknown", "flagged_phrases": []},
         "attempts": [],
     }
 
@@ -1209,6 +1279,7 @@ def main():
                 time_split_flags = enriched.get("time_split_flags", [])
                 out_player_flags = enriched.get("out_player_flags", [])
                 streak_flags = enriched.get("streak_flags", [])
+                out_claim_flags = enriched.get("out_claim_flags", [])
                 # Reported separately: the dashboard maps repetition_check to rule
                 # 10, so a schedule flag folded in there would blame voice repetition
                 # for a phantom game. Fall back to the whole pre-pass list for an
@@ -1220,7 +1291,7 @@ def main():
                      and f not in weekday_flags and f not in venue_flags
                      and f not in season_phase_flags and f not in game_flow_flags
                      and f not in time_split_flags and f not in out_player_flags
-                     and f not in streak_flags],
+                     and f not in streak_flags and f not in out_claim_flags],
                 )
                 evals_doc["pre_pass"] = {
                     "repetition_check": "fail" if repetition_flags else "pass",
@@ -1233,6 +1304,7 @@ def main():
                     "time_split_check": "fail" if time_split_flags else "pass",
                     "out_player_check": "fail" if out_player_flags else "pass",
                     "streak_check": "fail" if streak_flags else "pass",
+                    "out_claim_check": "fail" if out_claim_flags else "pass",
                     "flagged_phrases": pre_pass_flags,
                 }
 

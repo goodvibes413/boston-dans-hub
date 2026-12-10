@@ -13,7 +13,9 @@ it: gemini-2.5-flash is slated for retirement 2026-10-16, and the 3.x line moved
 3.1 → 3.5 → 3.6 → 3.8 inside four months.
 
 Exit 0 = every pinned model healthy. Exit 1 = at least one is not, and
-model_health.yml turns that into a pipeline-degraded issue.
+model_health.yml turns that into a pipeline-degraded issue that quotes the
+error (GITHUB_OUTPUT `error`). Until 2026-12-09 the issue said only "see the
+job log", and the Dec 8 one was a transient 503, not a retired model.
 
 Env vars:
   GEMINI_API_KEY   required
@@ -51,14 +53,29 @@ def pinned_models() -> list:
     return list(dict.fromkeys(models))
 
 
+def write_error_output(report: list) -> None:
+    """The failing lines as a multi-line GITHUB_OUTPUT value, for the issue."""
+    gh_output = os.environ.get("GITHUB_OUTPUT")
+    if not gh_output or not report:
+        return
+    with Path(gh_output).open("a") as fh:
+        fh.write("error<<MODEL_HEALTH_EOF\n")
+        for line in report:
+            fh.write(line.replace("MODEL_HEALTH_EOF", "") + "\n")
+        fh.write("MODEL_HEALTH_EOF\n")
+
+
 def main() -> int:
     models = pinned_models()
     print(f"pinned models in effect: {', '.join(models)}")
     print(f"thinking_level: {generate_rant.DEFAULT_THINKING_LEVEL}\n")
-    rc = check_quota(models)
+    report: list = []
+    rc = check_quota(models, report=report)
+    write_error_output(report)
     if rc != 0:
         print(
-            "\nA pinned model is gone or no longer free on this key. Before changing\n"
+            "\nA pinned model is gone, no longer free on this key, or did not answer\n"
+            "(see the verdict above: GONE, NO FREE TIER or ERROR). Before changing\n"
             "DEFAULT_MODEL, re-read AGENTS.md Model Strategy — the 2026-07-01 outage\n"
             "was caused by moving to a model whose free tier had not been verified.\n"
             "Vet a replacement first:\n"

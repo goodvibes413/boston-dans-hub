@@ -2,18 +2,25 @@ name: Morning Brew — Daily Dan Commentary
 
 on:
   schedule:
-    # Primary: 03:00 ET = 08:00 UTC. Moved from 06:00 ET to avoid peak Gemini demand.
-    - cron: '0 8 * * *'
-    # Safety nets: each runs only if no fresh content has been published for today yet
-    # (see "Skip if already published" step below), so successful days short-circuit in
-    # seconds. The slots are spread across the morning/midday because a transient Gemini
-    # demand/quota spike can last 1–2h — independent, widely-spaced attempts are the only
-    # thing that reliably rides one out (a single run's in-process backoff cannot). Note:
-    # GitHub's scheduler can delay a scheduled run by hours, so these are best-effort times.
-    - cron: '30 9 * * *'   # 04:30 ET
-    - cron: '0 11 * * *'   # 06:00 ET
-    - cron: '0 13 * * *'   # 08:00 ET
-    - cron: '0 15 * * *'   # 10:00 ET
+    # Every slot is after 05:00 UTC (midnight EST), so an on-time run is always on
+    # the Boston day it brews for, and none is on :00 or :30, the minutes GitHub's
+    # scheduler is busiest and delays most. Until 2026-12-09 the slots were 08:00,
+    # 09:30, 11:00, 13:00 and 15:00 UTC, and from 2026-12-03 they fired 8 to 14
+    # hours late: 08:00 landed near 16:45 UTC, and the 11:00-15:00 slots landed
+    # between 21:00 and 04:00 UTC, the previous evening in Boston, where they skip
+    # because that day is already published (the freshness gate below says so in
+    # the job summary). A late slot cannot be moved earlier from here; the content
+    # watchdog and an external dispatch are what start a run on time (see
+    # docs/MONITORING.md).
+    - cron: '53 7 * * *'    # 02:53 EST / 03:53 EDT: primary
+    # Safety nets: each runs only if no fresh content has been published for today
+    # yet, so successful days short-circuit in seconds. A transient Gemini
+    # demand/quota spike can last 1-2h, and independent, widely spaced attempts are
+    # the only thing that reliably rides one out.
+    - cron: '23 9 * * *'    # 04:23 EST / 05:23 EDT
+    - cron: '53 10 * * *'   # 05:53 EST / 06:53 EDT
+    - cron: '53 12 * * *'   # 07:53 EST / 08:53 EDT
+    - cron: '53 14 * * *'   # 09:53 EST / 10:53 EDT
   # Allow manual trigger for testing
   workflow_dispatch:
     inputs:
@@ -63,99 +70,11 @@ jobs:
         id: freshness
         env:
           FORCE: ${{ inputs.force }}
-        run: |
-          python3 - <<'PY'
-          import json, os, sys
-          from datetime import datetime, timezone
-          from pathlib import Path
-
-          if os.environ.get("FORCE", "").lower() == "true":
-              print("force=true — bypassing freshness check")
-              sys.exit(0)
-
-          p = Path("docs/data/daily_output.json")
-          if not p.exists():
-              print("no existing output — proceeding")
-              sys.exit(0)
-          try:
-              data = json.loads(p.read_text())
-          except Exception as e:
-              print(f"existing output unparseable ({e}) — proceeding")
-              sys.exit(0)
-
-          # Which day is the published post ABOUT? publish.py stamps `date` from
-          # as_of_iso(). generated_at is the wall clock when the run FINISHED, and
-          # the two part company on any replay or any run that crosses midnight
-          # UTC. Reading generated_at cost the whole of 2026-09-11: run #615
-          # replayed 09-10 at 03:34 UTC on the 11th, this gate read that timestamp
-          # as "the 11th is already published", and runs #616-#620 each skipped in
-          # nine seconds. The day never ran, and the site served Thursday's brew
-          # under a Friday date line until someone noticed the archive pill missing.
-          published_day = data.get("date")
-          if not published_day:
-              gen_at = data.get("generated_at")
-              if not gen_at:
-                  print("no date or generated_at on existing output — proceeding")
-                  sys.exit(0)
-              try:
-                  dt = datetime.fromisoformat(gen_at)
-                  if dt.tzinfo is None:
-                      dt = dt.replace(tzinfo=timezone.utc)
-              except Exception as e:
-                  print(f"bad generated_at ({e}) — proceeding")
-                  sys.exit(0)
-              published_day = dt.date().isoformat()
-              print(f"no date stamp (payload predates it) — falling back to generated_at: {published_day}")
-
-          # The day this run is FOR, so a pinned replay is judged against the day it
-          # replays rather than against the wall clock. Unpinned, that is the Boston
-          # calendar day (pipeline_dates.today_et), not the UTC one.
-          sys.path.insert(0, "scripts")
-          from pipeline_dates import ET, today_et
-          as_of = os.environ.get("AS_OF_DATE", "").strip()
-          run_day = as_of or today_et().isoformat()
-
-          # A post filed for a day before that day had begun in Boston is premature:
-          # it recapped a slate that was still being played. On 2026-11-23 a
-          # 15:00 UTC slot delayed to 01:56 UTC filed "2026-11-24" at 8:56 PM ET
-          # Monday, mid-Bruins/Celtics. Matching on `date` alone would have let it
-          # block every real Tuesday run, so treat it as not-yet-published.
-          premature = False
-          gen_at = data.get("generated_at")
-          if gen_at and not as_of:
-              try:
-                  gdt = datetime.fromisoformat(gen_at)
-                  if gdt.tzinfo is None:
-                      gdt = gdt.replace(tzinfo=timezone.utc)
-                  premature = gdt.astimezone(ET).date().isoformat() < published_day
-              except Exception:
-                  pass
-
-          # A post for a LATER day than this run's (only an unpinned run can meet
-          # one: a premature post, before its day starts in ET) must not be
-          # overwritten by a re-run of the day before it.
-          ahead = published_day > run_day and not as_of
-          if ahead:
-              print(f"existing output is for {published_day}, ahead of this run's {run_day} — not re-running an earlier day")
-
-          if ahead or (published_day == run_day and not premature
-                       and not data.get("_stale") and not data.get("_fallback")):
-              # Already have a real publish for today. Signal downstream steps to skip.
-              # Must be an explicit close/flush: the previous `.open("a").write(...)`
-              # left the handle to interpreter-shutdown GC, so a dropped write made
-              # skip empty and the run regenerated the whole day instead of exiting
-              # in ~9s (2026-07-24 16:14 UTC ran the full pipeline for 15 minutes).
-              with Path(os.environ["GITHUB_OUTPUT"]).open("a") as fh:
-                  fh.write("skip=true\n")
-                  fh.flush()
-                  os.fsync(fh.fileno())
-              if not ahead:
-                  print(f"{run_day} already published — skipping")
-          elif premature and published_day == run_day:
-              print(f"existing {published_day} post was generated {gen_at}, before that day began in ET — regenerating")
-          else:
-              print(f"existing output is for {published_day} (this run is for {run_day}) — proceeding")
-          PY
+        # Compares the Boston (ET) date this run is for with the date of the
+        # published post, and writes both, with the reason, to the job summary,
+        # so a ten-second no-op run says why it did nothing. Runs on the
+        # runner's own python3, before setup-python; stdlib only.
+        run: python3 scripts/freshness_gate.py
 
       - name: Set up Python 3.14
         if: steps.freshness.outputs.skip != 'true'
@@ -329,7 +248,11 @@ jobs:
 
       - name: Skip summary
         if: steps.freshness.outputs.skip == 'true'
-        run: echo "✅ Skipped — today's content already published"
+        env:
+          RUN_DAY: ${{ steps.freshness.outputs.run_day }}
+          REASON: ${{ steps.freshness.outputs.reason }}
+        run: |
+          echo "✅ Skipped (Boston date $RUN_DAY): $REASON"
 
       - name: Open/update degraded-publish issue (stale or fallback)
         # A stale/fallback republish keeps the workflow green (intended graceful

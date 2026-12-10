@@ -581,6 +581,17 @@
       gap: 10px;
     }
 
+    /* An NBA Cup knockout or final ahead of the matchup in Upcoming. */
+    .schedule-label {
+      display: inline-block;
+      margin-right: 6px;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
     .schedule-date-label {
       font-family: var(--font-display);
       font-size: 0.6875rem;
@@ -1492,11 +1503,22 @@
       return `<section class="widget scoreboard"><header class="widget-header"><span class="ms">trophy</span><span>Last Night</span></header><div class="score-rows">${rows}</div></section>`;
     }
 
-    /* Scoreboard, built from team_pulse. publish.py computes it from the data
+    /* SCOREBOARD WIDGET (built from team_pulse). publish.py computes it from the data
        files (rolling_7day, upcoming_schedule, season_current), so the page
        never infers a season phase from an empty day. The old widget did, and
        on 2026-09-29 it called three in-season teams "Offseason". Nothing here
-       defaults to a label: a phase the page does not know renders "No data". */
+       defaults to a label: a phase the page does not know renders "No data".
+
+       Today / Tonight / Tomorrow / Yesterday are worked out HERE, at render
+       time, from each game's ISO date against the viewer's Boston date
+       (etDateISO(now), the late-brew block's helper), never from the post's
+       as_of or its baked-in is_today. On 2026-12-08 the site still showed
+       Monday's post: it said the Celtics and Bruins played "Tomorrow" (they
+       played that night) and called Sunday's Patriots win "Yesterday". On
+       12-09 Tuesday's post said "Tonight" for games played the night before.
+       is_today is only the fallback for an entry with no usable date.
+       TestScoreboardDayLabels renders this block in Node: keep it free of DOM
+       calls other than escapeHtml, which the test stubs. */
     const PULSE_CHIPS = {
       postseason: ['Postseason', 'var(--primary)'],
       regular:    ['In season',  'var(--on-surface-variant)'],
@@ -1504,15 +1526,29 @@
       offseason:  ['Offseason',  'var(--on-surface-muted)'],
       unknown:    ['No data',    'var(--warn)'],
     };
-    function pulseDayLabel(isoDate, asOf) {
-      const [y, m, d] = String(isoDate || '').split('-').map(Number);
-      const [ay, am, ad] = String(asOf || '').split('-').map(Number);
-      if (!y || !ay) return '';
-      const diff = Math.round((new Date(ay, am - 1, ad) - new Date(y, m - 1, d)) / 86400000);
+    const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+    // A game's day relative to todayISO, the viewer's Boston date.
+    function pulseDayLabel(isoDate, todayISO) {
+      if (!ISO_DAY.test(String(isoDate || '')) || !ISO_DAY.test(String(todayISO || ''))) return '';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const [ty, tm, td] = todayISO.split('-').map(Number);
+      const diff = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(y, m - 1, d)) / 86400000);
       if (diff === 0) return 'Today';
       if (diff === 1) return 'Yesterday';
       if (diff === -1) return 'Tomorrow';
-      return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short' });
+      return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
+    }
+    /* The "next" line's label: { label, today, past }. A next game whose date has
+       already gone by (an old post still on screen) is past: it keeps its day
+       label and loses the "Next" tag. Falls back to the publisher's is_today
+       only when the entry has no usable date. */
+    function pulseNextWhen(nx, todayISO) {
+      if (!ISO_DAY.test(String(nx.date || ''))) {
+        return { label: nx.is_today ? pulseTimeLabel(nx.time_et) : '', today: !!nx.is_today, past: false };
+      }
+      const today = nx.date === todayISO;
+      return { label: today ? pulseTimeLabel(nx.time_et) : pulseDayLabel(nx.date, todayISO),
+               today, past: nx.date < todayISO };
     }
     function pulseTimeLabel(timeEt) {
       /* "7:00 PM ET" at or after 5 PM reads as tonight. */
@@ -1531,9 +1567,17 @@
       const lastTwo = words.slice(-2).join(' ');
       return TWO_WORD_NICKS.includes(lastTwo.toLowerCase()) ? lastTwo : words[words.length - 1];
     }
-    function buildTeamPulseWidget(pulse) {
+    /* Where a game is: "vs Spurs", "@ Hawks", or for a neutral site neither:
+       "vs Spurs · Indianapolis". The 2026-12-11 NBA Cup final was listed as a
+       Celtics home game ("vs Spurs") because only home/away was read. */
+    function pulseWhere(g) {
+      const nick = escapeHtml(pulseNick(g.opponent));
+      if (g.neutral_site) return `vs ${nick} · ${escapeHtml(g.site || 'neutral site')}`;
+      return `${g.home ? 'vs' : '@'} ${nick}`;
+    }
+    function buildTeamPulseWidget(pulse, now) {
       if (!pulse || !Array.isArray(pulse.teams) || !pulse.teams.length) return '';
-      const asOf = pulse.as_of;
+      const todayISO = etDateISO(now || new Date());
       const rows = pulse.teams.map(t => {
         const sport = t.sport || SPORT_MAP[t.team];
         const icon = `<span class="ms ${SPORT_CLASS[sport] || ''}">${SPORT_ICON[sport] || 'sports'}</span>`;
@@ -1542,18 +1586,19 @@
         if (t.phase === 'regular') chipLabel = t.opener ? 'Opener' : (t.record || baseLabel);
         const chip = `<span class="vchip" style="--chip-color:${color}"><span class="vchip-dot"></span>${escapeHtml(chipLabel)}</span>`;
         const nx = t.next, ls = t.last;
+        const nxWhen = nx ? pulseNextWhen(nx, todayISO) : null;
         const lines = [];
         if (nx) {
-          const where = `${nx.home ? 'vs' : '@'} ${escapeHtml(pulseNick(nx.opponent))}`;
-          const when = nx.is_today ? pulseTimeLabel(nx.time_et) : pulseDayLabel(nx.date, asOf);
-          const tag = nx.season_type === 'playoff' ? 'Playoffs' : (nx.is_today ? '' : 'Next');
-          lines.push(`<div class="tp-line next${nx.is_today ? ' today' : ''}">${tag ? `<span class="tp-tag">${tag}</span>` : ''}${escapeHtml(when)} ${escapeHtml(nx.time_et || '')} · ${where}</div>`);
+          const where = pulseWhere(nx);
+          const tag = nx.label ? escapeHtml(nx.label)
+                    : nx.season_type === 'playoff' ? 'Playoffs' : (nxWhen.today || nxWhen.past ? '' : 'Next');
+          lines.push(`<div class="tp-line next${nxWhen.today ? ' today' : ''}">${tag ? `<span class="tp-tag">${tag}</span>` : ''}${escapeHtml(nxWhen.label)} ${escapeHtml(nx.time_et || '')} · ${where}</div>`);
         }
         if (ls) {
           const cls = ls.result === 'W' ? 'win' : (ls.result === 'L' ? 'loss' : '');
-          const where = `${ls.home ? 'vs' : '@'} ${escapeHtml(pulseNick(ls.opponent))}`;
+          const where = pulseWhere(ls) + (ls.label ? ` · ${escapeHtml(ls.label)}` : '');
           const dh = Array.isArray(ls.doubleheader) && ls.doubleheader.length > 1 ? ` (DH: ${escapeHtml(ls.doubleheader.join(', '))})` : '';
-          lines.push(`<div class="tp-line last"><span class="tp-tag">Last</span><span class="${cls}">${escapeHtml(ls.result)} ${escapeHtml(ls.boston_score)}-${escapeHtml(ls.opponent_score)}${ls.note ? ' ' + escapeHtml(ls.note) : ''}</span> ${where} · ${escapeHtml(pulseDayLabel(ls.date, asOf))}${dh}</div>`);
+          lines.push(`<div class="tp-line last"><span class="tp-tag">Last</span><span class="${cls}">${escapeHtml(ls.result)} ${escapeHtml(ls.boston_score)}-${escapeHtml(ls.opponent_score)}${ls.note ? ' ' + escapeHtml(ls.note) : ''}</span> ${where} · ${escapeHtml(pulseDayLabel(ls.date, todayISO))}${dh}</div>`);
         }
         if (!lines.length) {
           const msg = t.phase === 'offseason' ? 'No games on the schedule'
@@ -1561,11 +1606,12 @@
                     : 'No game this week';
           lines.push(`<div class="tp-line">${msg}</div>`);
         }
-        const today = nx && nx.is_today;
+        const today = nxWhen && nxWhen.today;
         return `<div class="tp-row${t.phase === 'offseason' ? ' dim' : ''}${today ? ' today' : ''}" data-team="${escapeHtml(t.team)}" data-phase="${escapeHtml(t.phase)}">${icon}<div class="tp-top"><span class="tp-team">${escapeHtml(t.label || BOSTON_DISPLAY_NAME[t.team] || t.team)}</span>${chip}</div>${lines.join('')}</div>`;
       }).join('');
       return `<section class="widget scoreboard"><header class="widget-header"><span class="ms">scoreboard</span><span>Scoreboard</span></header><div class="tp-rows">${rows}</div></section>`;
     }
+    /* END SCOREBOARD WIDGET */
 
     /* Playoff Push — the team's playoff section, shown only while they are on
        a run. Two gates stand upstream of this function and neither is a rule
@@ -1640,7 +1686,7 @@
       const grouped = {}; schedule.forEach(item => { const d = item.date; if (!grouped[d]) grouped[d] = []; grouped[d].push(item); });
       const html = Object.keys(grouped).map(date => {
         const label = grouped[date][0] ? shortDate(date).toUpperCase() : '';
-        const rows = grouped[date].map(item => `<div class="schedule-row"><span class="schedule-matchup">${escapeHtml(item.matchup || '')}</span><span class="schedule-time">${escapeHtml(item.time_et || 'TBD')}</span></div>`).join('');
+        const rows = grouped[date].map(item => `<div class="schedule-row"><span class="schedule-matchup">${item.label ? `<span class="schedule-label">${escapeHtml(item.label)}</span>` : ''}${escapeHtml(item.matchup || '')}</span><span class="schedule-time">${escapeHtml(item.time_et || 'TBD')}</span></div>`).join('');
         return `<div class="schedule-date-label">${label}</div>${rows}`;
       }).join('');
       return `<section class="widget schedule-section" id="schedule"><header class="widget-header"><span class="ms">calendar_month</span><span>Upcoming</span></header><div class="nextup-rows">${html}</div></section>`;
@@ -1761,6 +1807,7 @@
       if (evalsData.pre_pass && evalsData.pre_pass.time_split_check === 'fail') status[21] = 'flag';
       if (evalsData.pre_pass && evalsData.pre_pass.out_player_check === 'fail') status[22] = 'flag';
       if (evalsData.pre_pass && evalsData.pre_pass.streak_check === 'fail') status[23] = 'flag';
+      if (evalsData.pre_pass && evalsData.pre_pass.out_claim_check === 'fail') status[24] = 'flag';
       (evalsData.attempts || []).forEach(a => {
         if (a.verdict === 'PASS') return;
         (a.flags || []).forEach(flag => { const n = flagRule(flag); if (n) status[n] = 'flag'; });

@@ -1,0 +1,100 @@
+{
+ "_source": "docs/data/daily_output.json team_pulse as published for 2026-12-08 (commit f913d43)",
+ "date": "2026-12-08",
+ "team_pulse": {
+  "as_of": "2026-12-08",
+  "teams": [
+   {
+    "team": "celtics",
+    "label": "Celtics",
+    "sport": "NBA",
+    "phase": "regular",
+    "opener": false,
+    "record": "15-8",
+    "last": {
+     "date": "2026-12-05",
+     "day_of_week": "Saturday",
+     "opponent": "Detroit Pistons",
+     "home": false,
+     "boston_score": 117,
+     "opponent_score": 103,
+     "result": "W",
+     "season_type": "regular"
+    },
+    "next": {
+     "date": "2026-12-08",
+     "day_of_week": "Tuesday",
+     "time_et": "7:00 PM ET",
+     "opponent": "Atlanta Hawks",
+     "home": false,
+     "season_type": "regular",
+     "is_today": true
+    }
+   },
+   {
+    "team": "bruins",
+    "label": "Bruins",
+    "sport": "NHL",
+    "phase": "regular",
+    "opener": false,
+    "record": "17-10-1",
+    "last": {
+     "date": "2026-12-05",
+     "day_of_week": "Saturday",
+     "opponent": "Red Wings",
+     "home": true,
+     "boston_score": 6,
+     "opponent_score": 3,
+     "result": "W",
+     "season_type": "regular"
+    },
+    "next": {
+     "date": "2026-12-08",
+     "day_of_week": "Tuesday",
+     "time_et": "7:00 PM ET",
+     "opponent": "Florida Panthers",
+     "home": false,
+     "season_type": "regular",
+     "is_today": true
+    }
+   },
+   {
+    "team": "patriots",
+    "label": "Patriots",
+    "sport": "NFL",
+    "phase": "regular",
+    "opener": false,
+    "record": "7-5",
+    "last": {
+     "date": "2026-12-06",
+     "day_of_week": "Sunday",
+     "opponent": "Buffalo Bills",
+     "home": true,
+     "boston_score": 26,
+     "opponent_score": 24,
+     "result": "W",
+     "season_type": "regular"
+    },
+    "next": {
+     "date": "2026-12-10",
+     "day_of_week": "Thursday",
+     "time_et": "8:15 PM ET",
+     "opponent": "Minnesota Vikings",
+     "home": true,
+     "season_type": "regular",
+     "is_today": false
+    }
+   },
+   {
+    "team": "redsox",
+    "label": "Red Sox",
+    "sport": "MLB",
+    "phase": "offseason",
+    "opener": false,
+    "record": null,
+    "last": null,
+    "next": null
+   }
+  ]
+ }
+}
