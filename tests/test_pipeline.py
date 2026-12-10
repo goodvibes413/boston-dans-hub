@@ -6176,5 +6176,227 @@ class TestFix4WrongLindholm(unittest.TestCase):
         self.assertIn("out_claim_check === 'fail') status[24]", html)
 
 
+
+class TestNbaCupFinalIsANeutralSiteSpecialGame(unittest.TestCase):
+    """
+    2026-12-10. The brew listed Friday's NBA Cup final as "San Antonio Spurs at
+    Boston Celtics" and the scoreboard said "vs Spurs". It was the Cup final at a
+    neutral site in Indianapolis, reached by the 111-97 semifinal win over the
+    Hawks, and the rant never mentioned it. Fixture: the Celtics' ESPN team
+    schedule as the 2026-12-10 run would read it (constructed in ESPN's shape; see
+    its _fixture_notes).
+    """
+
+    RUN_AT = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)      # 7 AM ET Thursday
+    HTML = (REPO / "docs" / "index.html").read_text()
+
+    @staticmethod
+    def _espn():
+        return _fixture("espn_nba_celtics_schedule_2026-12-10_cup_final.json")
+
+    def _fetched(self) -> list:
+        from datetime import timedelta
+        start = datetime(2026, 12, 10, tzinfo=pipeline_dates.ET)
+        return fetch_nba.parse_schedule_events(self._espn(), 2, start, start + timedelta(days=7))
+
+    def _upcoming(self) -> dict:
+        """upcoming_schedule.json as fetch_schedule.main() writes it from the fixture."""
+        import tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "celtics_schedule.json").write_text(json.dumps(
+                {"from_date": "2026-12-10", "to_date": "2026-12-17", "games": self._fetched()}))
+            teams = {"celtics": {**fetch_schedule.TEAMS["celtics"], "file": tmp / "celtics_schedule.json"}}
+            out = tmp / "upcoming_schedule.json"
+            with mock.patch.object(fetch_schedule, "TEAMS", teams), \
+                    mock.patch.object(fetch_schedule, "OUTPUT_PATH", out), \
+                    mock.patch.object(fetch_schedule, "DATA_DIR", tmp), \
+                    mock.patch.object(fetch_schedule, "run_instant", lambda: self.RUN_AT), \
+                    mock.patch.object(fetch_schedule, "is_replay_run", lambda: False):
+                fetch_schedule.main()
+            return json.loads(out.read_text())
+
+    def _site_list(self, upcoming) -> list:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "upcoming_schedule.json"
+            path.write_text(json.dumps(upcoming))
+            return generate_rant.build_schedule_from_fetcher(path, self.RUN_AT)
+
+    def _node(self, js: str, expr: str, args: list):
+        import subprocess
+        script = ("const escapeHtml = t => String(t == null ? '' : t)"
+                  ".replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');\n"
+                  + js + "\nconst args = JSON.parse(process.argv[1]);\n"
+                  + f"console.log(JSON.stringify({expr}));")
+        out = subprocess.run(["node", "-e", script, json.dumps(args)],
+                             capture_output=True, text=True, check=True, timeout=30)
+        return json.loads(out.stdout)
+
+    def test_fetcher_reads_neutral_site_city_and_cup_label(self):
+        final, nets, wizards = self._fetched()
+        self.assertEqual(final["opponent"], "San Antonio Spurs")
+        self.assertTrue(final["neutral_site"])
+        self.assertEqual(final["site"], "Indianapolis")
+        self.assertEqual(final["label"], "NBA Cup Final")
+        self.assertIs(final["counts_toward_record"], False)
+        for g in (nets, wizards):
+            self.assertNotIn("neutral_site", g)
+            self.assertNotIn("label", g)
+            self.assertNotIn("counts_toward_record", g)
+
+    def test_cup_labels_from_espn_notes(self):
+        from game_context import cup_label
+        self.assertEqual(cup_label(["Emirates NBA Cup - Championship"]), "NBA Cup Final")
+        self.assertEqual(cup_label(["NBA Cup Final"]), "NBA Cup Final")
+        self.assertEqual(cup_label(["Emirates NBA Cup - Semifinals"]), "NBA Cup Semifinal")
+        self.assertEqual(cup_label(["NBA Cup - West Quarterfinal"]), "NBA Cup Quarterfinal")
+        self.assertEqual(cup_label(["In-Season Tournament - Championship"]), "NBA Cup Final")
+        self.assertEqual(cup_label(["Emirates NBA Cup - East Group B"]), "")   # group stage
+        self.assertEqual(cup_label(["Conference Championship"]), "")         # not the Cup
+        self.assertEqual(cup_label([]), "")
+
+    def test_upcoming_list_shows_it_as_neutral_site_with_the_label(self):
+        upcoming = self._upcoming()
+        final = upcoming["games"][0]
+        self.assertEqual((final["date"], final["time_et"]), ("2026-12-11", "8:00 PM ET"))
+        self.assertTrue(final["neutral_site"])
+        self.assertEqual(final["label"], "NBA Cup Final")
+        site = self._site_list(upcoming)
+        self.assertEqual(site[0]["matchup"], "Celtics vs Spurs · Indianapolis")
+        self.assertEqual(site[0]["label"], "NBA Cup Final")
+        self.assertNotIn("San Antonio Spurs at Boston Celtics", [r["matchup"] for r in site])
+        self.assertEqual(site[1]["matchup"], "Boston Celtics at Brooklyn Nets")    # unchanged
+        self.assertNotIn("label", site[1])
+        # The page prints the label ahead of the matchup.
+        fn = self.HTML[self.HTML.index("function buildScheduleSection"):]
+        fn = fn[:fn.index("\n    function ")]
+        html = self._node("const shortDate = d => d;\n" + fn, "buildScheduleSection(args[0])", [site])
+        self.assertIn('<span class="schedule-label">NBA Cup Final</span>Celtics vs Spurs · Indianapolis',
+                      html)
+
+    def test_scoreboard_shows_it_as_neutral_site_with_the_label(self):
+        season = {"celtics": {"status": "regular_season", "wins": 16, "losses": 8, "summary": "16-8"}}
+        pulse = publish.build_team_pulse(None, self._upcoming(), season, date(2026, 12, 10))
+        row = next(t for t in pulse["teams"] if t["team"] == "celtics")
+        nx = row["next"]
+        self.assertEqual(nx["opponent"], "San Antonio Spurs")
+        self.assertIsNone(nx["home"])
+        self.assertTrue(nx["neutral_site"])
+        self.assertEqual(nx["site"], "Indianapolis")
+        self.assertEqual(nx["label"], "NBA Cup Final")
+        self.assertEqual(row["record"], "16-8")
+        board = TestScoreboardDayLabels._js()
+        html = self._node(board, "buildTeamPulseWidget(args[0], new Date(args[1]))",
+                          [pulse, "2026-12-10T13:00:00Z"])
+        self.assertIn('<span class="tp-tag">NBA Cup Final</span>Tomorrow 8:00 PM ET · vs Spurs · Indianapolis',
+                      html)
+        self.assertNotIn("Tomorrow 8:00 PM ET · vs Spurs<", html)
+
+    def test_rant_input_includes_it_in_special_games(self):
+        upcoming = self._upcoming()
+        special = generate_rant.compute_special_games(upcoming, "2026-12-10")
+        self.assertEqual(len(special), 1)
+        g = special[0]
+        self.assertEqual(g["why"], "NBA Cup Final")
+        self.assertEqual((g["date"], g["day_of_week"], g["time_et"]), ("2026-12-11", "Friday", "8:00 PM ET"))
+        self.assertEqual(g["matchup"], "Boston Celtics vs San Antonio Spurs")
+        self.assertEqual(g["home_or_away"], "neutral site")
+        self.assertEqual(g["site"], "Indianapolis")
+        self.assertIs(g["counts_toward_record"], False)
+        msg = generate_rant.build_user_message(
+            {"days": []}, upcoming, {}, {}, today_iso="2026-12-10", special_games=special)
+        self.assertIn("SPECIAL_GAMES", msg)
+        self.assertIn('"why": "NBA Cup Final"', msg)
+        self.assertIn("morning_brew MUST mention it", msg)
+        self.assertIn('"home_or_away": "neutral site"', msg)      # UPCOMING_SCHEDULE too
+        self.assertNotIn("SPECIAL_GAMES", generate_rant.build_user_message(
+            {"days": []}, upcoming, {}, {}, today_iso="2026-12-10"))
+        src = (REPO / "scripts" / "generate_rant.py").read_text()
+        self.assertIn("special_games=special_games,", src)
+        system = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("Big Games Coming Up (SPECIAL_GAMES)", system)
+
+    def test_special_games_window_is_today_plus_three_days(self):
+        upcoming = self._upcoming()
+        self.assertEqual(len(generate_rant.compute_special_games(upcoming, "2026-12-08")), 1)
+        self.assertEqual(generate_rant.compute_special_games(upcoming, "2026-12-07"), [])
+        playoff = {"games": [{"team": "celtics", "sport": "NBA", "date": "2026-12-11",
+                              "season_type": "playoff", "home_team": "Boston Celtics",
+                              "away_team": "Miami Heat"}]}
+        self.assertEqual(generate_rant.compute_special_games(playoff, "2026-12-10")[0]["why"],
+                         "Playoff game")
+
+    def test_the_final_never_moves_the_scoreboard_record(self):
+        # Hypothetical result: the Celtics win the final 118-110, and the next
+        # morning's season results include it.
+        espn = self._espn()
+        final = espn["events"][1]["competitions"][0]
+        final["status"]["type"].update(description="Final", completed=True, state="post")
+        final["competitors"][0].update(score={"value": 118.0}, winner=True)
+        final["competitors"][1].update(score={"value": 110.0}, winner=False)
+        results = fetch_team_status.parse_espn_results(espn, "2", date(2026, 12, 12))
+        self.assertEqual(results[0]["label"], "NBA Cup Final")
+        status = {"teams": {"celtics": fetch_team_status.build_team_status("celtics", [], results)}}
+        blk = status["teams"]["celtics"]
+        self.assertEqual(blk["uncounted_results"][0]["result"], "W")
+        self.assertEqual(blk["completed_games"], 2)
+        # The fixture's season holds two completed games: the semifinal win
+        # (counts) and the final (does not). Standings that leave the final out
+        # read 1-0 and are shown as they are; standings that counted it (2-0)
+        # are taken back to 1-0.
+        for standings, shown in (({"wins": 1, "losses": 0, "summary": "1-0"}, "1-0"),
+                                 ({"wins": 2, "losses": 0, "summary": "2-0"}, "1-0")):
+            with self.subTest(standings=standings["summary"]):
+                season = {"celtics": {"status": "regular_season", **standings}}
+                pulse = publish.build_team_pulse(None, None, season, date(2026, 12, 12), None, status)
+                row = next(t for t in pulse["teams"] if t["team"] == "celtics")
+                self.assertEqual(row["record"], shown)
+        # The "Last" line keeps the label and the neutral site.
+        box = {"played": True, "game_date": "2026-12-11", "season_type": "regular",
+               "celtics_score": 118, "opponent_score": 110, "opponent": "San Antonio Spurs",
+               "home": True, "neutral_site": True, "site": "Indianapolis",
+               "label": "NBA Cup Final", "counts_toward_record": False}
+        last = publish._pulse_last_result(box, "celtics")
+        self.assertIsNone(last["home"])
+        self.assertEqual((last["label"], last["site"]), ("NBA Cup Final", "Indianapolis"))
+        self.assertIs(last["counts_toward_record"], False)
+        html = self._node(TestScoreboardDayLabels._js(), "buildTeamPulseWidget(args[0], new Date(args[1]))",
+                          [{"teams": [{"team": "celtics", "label": "Celtics", "sport": "NBA",
+                                       "phase": "regular", "record": "16-8", "last": last}]},
+                           "2026-12-12T13:00:00Z"])
+        self.assertIn("W 118-110</span> vs Spurs · Indianapolis · NBA Cup Final · Yesterday", html)
+
+    def test_boxscore_reads_the_summary_game_note(self):
+        from game_context import espn_game_context
+        event = {"competitions": [{"neutralSite": True,
+                                   "venue": {"address": {"city": "Indianapolis"}}}]}
+        ctx = espn_game_context(event, None, {"gameNote": "Emirates NBA Cup - Championship"})
+        self.assertEqual(ctx, {"neutral_site": True, "site": "Indianapolis",
+                               "label": "NBA Cup Final", "counts_toward_record": False})
+        self.assertEqual(espn_game_context({}), {})
+        src = (REPO / "scripts" / "fetch_nba.py").read_text()
+        self.assertIn('result.update(espn_game_context(celtics_event, None, summary.get("header")))', src)
+
+
+    def test_the_recap_day_does_not_call_it_a_home_game(self):
+        """After the final, ESPN's boxscore still says "home": true."""
+        box = {"played": True, "game_date": "2026-12-11", "home": True,
+               "celtics_score": 118, "opponent_score": 110, "opponent": "San Antonio Spurs",
+               "neutral_site": True, "site": "Indianapolis", "label": "NBA Cup Final"}
+        rolling = {"days": [{"date": "2026-12-12", "celtics": {"boxscore": dict(box)}}]}
+        note = generate_rant.annotate_rolling_venues(rolling)["days"][0]["celtics"]["boxscore"]["venue_note"]
+        self.assertEqual(note, "NBA Cup Final, NEUTRAL-SITE game in Indianapolis vs the "
+                               "San Antonio Spurs — neither home nor away")
+        self.assertNotIn("TD Garden", note)
+        brew = {"morning_brew": ["The flight to Indianapolis paid off: the Celtics beat "
+                                 "the Spurs 118-110 for the NBA Cup."]}
+        self.assertEqual(safety_judge.detect_venue_contradiction(brew, rolling, "2026-12-12"), [])
+        plain = {"days": [{"date": "2026-12-12", "celtics": {"boxscore": {
+            k: v for k, v in box.items() if k not in ("neutral_site", "site", "label")}}}]}
+        self.assertEqual(len(safety_judge.detect_venue_contradiction(brew, plain, "2026-12-12")), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

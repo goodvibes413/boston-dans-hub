@@ -5,7 +5,25 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
-## 2026-12-09 — Fixes from the Dec 3–9 bug review
+## 2026-12-10 — The NBA Cup final is a neutral-site special game
+
+The Dec 10 brew listed Friday's NBA Cup final as "San Antonio Spurs at Boston Celtics"
+and the scoreboard said "vs Spurs", as if it were a regular home game. It was the Cup
+final at a neutral site in Indianapolis, reached by Tuesday's 111-97 semifinal win over
+the Hawks, and the rant never mentioned it.
+- The schedule and boxscore fetches read ESPN's `neutralSite`, the venue's city and the
+  Cup round from the event notes (`scripts/game_context.py`; NBA and NFL). Upcoming now
+  shows an "NBA Cup Final" label beside "Celtics vs Spurs · Indianapolis", and the
+  scoreboard shows "vs Spurs · Indianapolis" under an "NBA Cup Final" tag.
+- The writer gets a `SPECIAL_GAMES` block (Cup knockouts and final, playoff and
+  neutral-site games, today through three days out) and must mention any game in it.
+- The Cup final is marked `counts_toward_record: false`. The scoreboard record stays the
+  standings record, and if the standings ever count the final, publish takes it back out.
+- The day after, the venue note says NEUTRAL-SITE instead of "HOME game at TD Garden", and
+  judge rule 18 no longer calls the trip to Indianapolis wrong.
+- Test: `TestNbaCupFinalIsANeutralSiteSpecialGame`, on a Dec 11 fixture in ESPN's shape
+  (ESPN refused requests from the session that built it, so it is constructed, not saved).
+
 
 One commit per fix, each with its regression test. A fix already on `main` was
 skipped and is noted here.

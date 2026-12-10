@@ -27,6 +27,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
+from game_context import neutral_matchup, special_reason
 from pipeline_dates import as_of_iso, et_date_iso, is_upcoming_game
 from us_holidays import DEFAULT_TRADITIONS, compute_holiday_context, load_traditions
 from pathlib import Path
@@ -1471,6 +1472,13 @@ def annotate_rolling_venues(rolling):
         if "home" not in box:
             return None
         opponent = str(box.get("opponent") or "").strip()
+        if box.get("neutral_site"):
+            # ESPN still names a nominal home team for a neutral site: the
+            # 2026-12-11 NBA Cup final in Indianapolis came back "home": true.
+            site = str(box.get("site") or "").strip()
+            label = f"{box['label']}, " if box.get("label") else ""
+            return (f"{label}NEUTRAL-SITE game{f' in {site}' if site else ''}"
+                    f"{f' vs the {opponent}' if opponent else ''} — neither home nor away")
         if box.get("home"):
             venue = HOME_VENUES.get(team_key)
             where = f"HOME game at {venue}" if venue else "HOME game"
@@ -1601,6 +1609,7 @@ def compute_games_today(schedule, today_iso: str | None = None) -> list[dict]:
             "home_or_away": "home" if is_home else "away",
             "venue":        game.get("venue", "") or "not in the data",
         })
+        _add_game_context(today_games[-1], game)
     return today_games
 
 
@@ -1639,6 +1648,62 @@ def compute_game_flows(rolling, today_iso: str | None = None) -> list[dict]:
             flows.append(entry)
     flows.sort(key=lambda e: e["game_date"], reverse=True)
     return flows
+
+
+def _add_game_context(entry: dict, game: dict) -> dict:
+    """
+    Copy a schedule game's neutral site, city, Cup label and record flag onto a
+    prompt entry. A neutral-site game is neither home nor away, so its
+    `home_or_away` says so and its matchup drops the "at": on 2026-12-10 the
+    NBA Cup final in Indianapolis reached the writer as "San Antonio Spurs at
+    Boston Celtics", home.
+    """
+    if game.get("neutral_site"):
+        entry["home_or_away"] = "neutral site"
+        entry["neutral_site"] = True
+        boston = BOSTON_FULL_NAMES.get(game.get("team", ""), "")
+        opponent = _opponent_of(game)
+        if boston and opponent:
+            entry["matchup"] = f"{boston} vs {opponent}"
+        if game.get("site"):
+            entry["site"] = game["site"]
+    if game.get("label"):
+        entry["label"] = game["label"]
+    if game.get("counts_toward_record") is False:
+        entry["counts_toward_record"] = False
+    return entry
+
+
+SPECIAL_GAMES_DAYS = 3
+
+
+def compute_special_games(schedule, today_iso: str | None = None,
+                          days: int = SPECIAL_GAMES_DAYS) -> list[dict]:
+    """
+    Boston games from today through `days` days ahead that are bigger than a
+    regular-season game: an NBA Cup knockout round or final, a playoff game, a
+    neutral-site game. Each is the schedule_for_prompt() entry plus `why`.
+
+    2026-12-10: the brew previewed the Patriots and the Bruins and never said
+    the Celtics were playing for the NBA Cup the next night. The final sat in
+    UPCOMING_SCHEDULE as one more line, "San Antonio Spurs at Boston Celtics".
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    try:
+        first = date.fromisoformat(today_iso)
+    except ValueError:
+        return []
+    last = (first + timedelta(days=days)).isoformat()
+    raw = schedule.get("games", []) if isinstance(schedule, dict) else (schedule or [])
+    games = [g for g in raw if isinstance(g, dict)] if isinstance(raw, list) else []
+    special = []
+    for game, entry in zip(games, schedule_for_prompt(games)["games"]):
+        why = special_reason(game)
+        if not why or not (today_iso <= entry.get("date", "") <= last):
+            continue
+        special.append({**entry, "why": why})
+    return special
 
 
 def schedule_for_prompt(schedule) -> dict:
@@ -1693,6 +1758,7 @@ def schedule_for_prompt(schedule) -> dict:
             entry["home_or_away"] = "home" if str(home).strip() == boston else "away"
         if game.get("venue"):
             entry["venue"] = game["venue"]
+        _add_game_context(entry, game)
         if game.get("season_type"):
             entry["season_type"] = game["season_type"]
         notes = game.get("notes") if isinstance(game.get("notes"), dict) else {}
@@ -1859,7 +1925,7 @@ def _build_overrides_block(season_overrides: dict, today_iso: str | None = None)
     return "\n".join(lines).strip()
 
 
-def build_user_message(rolling, schedule, news, season_memory, draft_picks=None, historical_facts=None, recent_output=None, callers=None, grudges=None, roster=None, season_overrides=None, today_iso: str | None = None, emotional_context=None, coverage_allocation=None, slow_day=False, stories=None, story_seeds=None, games_today=None, holiday=None, team_status=None) -> str:
+def build_user_message(rolling, schedule, news, season_memory, draft_picks=None, historical_facts=None, recent_output=None, callers=None, grudges=None, roster=None, season_overrides=None, today_iso: str | None = None, emotional_context=None, coverage_allocation=None, slow_day=False, stories=None, story_seeds=None, games_today=None, holiday=None, team_status=None, special_games=None) -> str:
     if today_iso is None:
         today_iso = as_of_iso()
 
@@ -1976,6 +2042,20 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         message += (
             "GAMES_TODAY: none. No Boston team plays today — do not write "
             "\"tonight\", \"today\", or \"first pitch\" about any of them.\n\n"
+        )
+    if special_games:
+        message += (
+            "SPECIAL_GAMES (Boston games from today through the next three days that "
+            "are bigger than a regular-season game; `why` says what each one is):\n"
+            "- If one is coming up, morning_brew MUST mention it by what it is (\"the "
+            "NBA Cup final\", \"Game 3\"), with its day and its opponent, even when it "
+            "is not today. It is the biggest game on the board: do not bury it.\n"
+            "- `home_or_away: \"neutral site\"` means NEITHER team is home. Name the "
+            "`site` city; never say \"at the Garden\", \"at home\", \"on the road\" "
+            "or \"in San Antonio\" for it.\n"
+            "- `counts_toward_record: false` (the NBA Cup final) means the game is not "
+            "in the regular-season standings: never add it to the record.\n"
+            f"{json.dumps(special_games, indent=2)}\n\n"
         )
     message += (
         "LATEST_NEWS:\n"
@@ -2295,6 +2375,13 @@ def punch_up_draft(parsed: dict, system_prompt: str, model_name: str) -> dict:
     return merged
 
 
+def _opponent_of(game: dict) -> str:
+    """The non-Boston side of an upcoming_schedule.json game."""
+    boston = BOSTON_FULL_NAMES.get(game.get("team", ""))
+    home, away = game.get("home_team", ""), game.get("away_team", "")
+    return away if str(home).strip() == boston else home
+
+
 def build_schedule_from_fetcher(schedule_path: Path, run_at=None) -> list:
     """
     Build the schedule list directly from upcoming_schedule.json instead of
@@ -2323,14 +2410,23 @@ def build_schedule_from_fetcher(schedule_path: Path, run_at=None) -> list:
             if not home and not away:
                 continue
             matchup = f"{away} at {home}" if away and home else (home or away)
-            result.append({
+            if g.get("neutral_site"):
+                # Neither team is home: "Celtics vs Spurs · Indianapolis", not
+                # "San Antonio Spurs at Boston Celtics" (the 2026-12-11 Cup final).
+                matchup = neutral_matchup(g.get("team", ""), _opponent_of(g), g.get("site", ""))
+            row = {
                 "date":     g.get("date", ""),
                 "matchup":  matchup,
                 # Carried through from fetch_schedule so Dan names the day from
                 # the data instead of deriving it from the ISO date.
                 "day_of_week": g.get("day_of_week", ""),
                 "time_et":  g.get("time_et", "TBD"),
-            })
+            }
+            if g.get("neutral_site"):
+                row["neutral_site"] = True
+            if g.get("label"):
+                row["label"] = g["label"]
+            result.append(row)
 
         # Already sorted by upcoming_schedule.json; just return all games
         return result
@@ -2412,6 +2508,9 @@ def main():
     # Dan copies the day rather than deriving it. See annotate_rolling_weekdays().
     rolling = annotate_rolling_venues(annotate_rolling_weekdays(rolling))
     games_today = compute_games_today(schedule, today_iso)
+    special_games = compute_special_games(schedule, today_iso)
+    for g in special_games:
+        print(f"  special game: {g['date']} {g['matchup']} ({g['why']})")
     coverage_allocation = compute_coverage_allocation(
         season_overrides, season_current, rolling, games_today=games_today
     )
@@ -2447,6 +2546,7 @@ def main():
         stories=todays_stories,
         story_seeds=todays_seeds,
         games_today=games_today,
+        special_games=special_games,
         holiday=holiday,
         team_status=team_status,
     )

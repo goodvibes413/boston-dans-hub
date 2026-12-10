@@ -39,6 +39,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from game_flow import nfl_game_flow
+from game_context import espn_game_context
 from pipeline_dates import ET, as_of_date, target_game_date
 
 # ---------------------------------------------------------------------------
@@ -699,7 +700,7 @@ def fetch_schedule() -> None:
                 comp.get("venue", {}).get("fullName", "")
             )
 
-            games.append({
+            game = {
                 "game_id":    event.get("id", ""),
                 "date":       raw_date,
                 "opponent":   opp_name,
@@ -707,7 +708,11 @@ def fetch_schedule() -> None:
                 "status":     status,
                 "venue":      venue,
                 "season_type": espn_season_type(event) or classify_nfl_season(),
-            })
+            }
+            # A neutral site (an international game, the Super Bowl) is
+            # neither home nor away; see game_context.py.
+            game.update(espn_game_context(event, comp))
+            games.append(game)
 
         print(f"  Found {len(games)} game(s) in the next 7 days.")
 

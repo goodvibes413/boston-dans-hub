@@ -46,6 +46,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from game_context import espn_game_context  # noqa: E402
 from pipeline_dates import ET, as_of_date, parse_instant  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -250,7 +251,7 @@ def parse_espn_results(data, team_id: str, before: date) -> list[dict]:
             result = "W"
         elif them.get("winner") is True:
             result = "L"
-        results.append({
+        row = {
             "date": game_day.isoformat(),
             "opponent": (them.get("team") or {}).get("displayName", ""),
             "home": us.get("homeAway") == "home",
@@ -258,7 +259,14 @@ def parse_espn_results(data, team_id: str, before: date) -> list[dict]:
             "their_score": theirs,
             "result": result,
             "game_id": event.get("id"),
-        })
+        }
+        # The NBA Cup final is marked counts_toward_record: False; see
+        # build_team_status() and publish._without_uncounted().
+        ctx = espn_game_context(event, comp)
+        for key in ("label", "counts_toward_record"):
+            if key in ctx:
+                row[key] = ctx[key]
+        results.append(row)
     results.sort(key=lambda r: r["date"], reverse=True)
     return results
 
@@ -484,6 +492,14 @@ def build_team_status(team_key: str, injuries: list[dict] | None,
         entry["out"] = out_players(injuries)
     if results:
         entry["recent_results"] = results[:RECENT_RESULTS_KEPT]
+        # Over the whole season, not the kept slice: lets publish.py tell whether
+        # the standings' W-L counted a game that is not in them (the NBA Cup
+        # final, 2026-12-11). Only written when there is such a game.
+        uncounted = [{k: r.get(k) for k in ("date", "opponent", "result", "label")}
+                     for r in results if r.get("counts_toward_record") is False]
+        if uncounted:
+            entry["uncounted_results"] = uncounted
+            entry["completed_games"] = len(results)
         entry["last_5"] = last_n_summary(results, 5)
         streak = compute_streak(results)
         if streak:

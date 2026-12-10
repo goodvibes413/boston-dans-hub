@@ -581,6 +581,17 @@
       gap: 10px;
     }
 
+    /* An NBA Cup knockout or final ahead of the matchup in Upcoming. */
+    .schedule-label {
+      display: inline-block;
+      margin-right: 6px;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
     .schedule-date-label {
       font-family: var(--font-display);
       font-size: 0.6875rem;
@@ -1556,6 +1567,14 @@
       const lastTwo = words.slice(-2).join(' ');
       return TWO_WORD_NICKS.includes(lastTwo.toLowerCase()) ? lastTwo : words[words.length - 1];
     }
+    /* Where a game is: "vs Spurs", "@ Hawks", or for a neutral site neither:
+       "vs Spurs · Indianapolis". The 2026-12-11 NBA Cup final was listed as a
+       Celtics home game ("vs Spurs") because only home/away was read. */
+    function pulseWhere(g) {
+      const nick = escapeHtml(pulseNick(g.opponent));
+      if (g.neutral_site) return `vs ${nick} · ${escapeHtml(g.site || 'neutral site')}`;
+      return `${g.home ? 'vs' : '@'} ${nick}`;
+    }
     function buildTeamPulseWidget(pulse, now) {
       if (!pulse || !Array.isArray(pulse.teams) || !pulse.teams.length) return '';
       const todayISO = etDateISO(now || new Date());
@@ -1570,13 +1589,14 @@
         const nxWhen = nx ? pulseNextWhen(nx, todayISO) : null;
         const lines = [];
         if (nx) {
-          const where = `${nx.home ? 'vs' : '@'} ${escapeHtml(pulseNick(nx.opponent))}`;
-          const tag = nx.season_type === 'playoff' ? 'Playoffs' : (nxWhen.today || nxWhen.past ? '' : 'Next');
+          const where = pulseWhere(nx);
+          const tag = nx.label ? escapeHtml(nx.label)
+                    : nx.season_type === 'playoff' ? 'Playoffs' : (nxWhen.today || nxWhen.past ? '' : 'Next');
           lines.push(`<div class="tp-line next${nxWhen.today ? ' today' : ''}">${tag ? `<span class="tp-tag">${tag}</span>` : ''}${escapeHtml(nxWhen.label)} ${escapeHtml(nx.time_et || '')} · ${where}</div>`);
         }
         if (ls) {
           const cls = ls.result === 'W' ? 'win' : (ls.result === 'L' ? 'loss' : '');
-          const where = `${ls.home ? 'vs' : '@'} ${escapeHtml(pulseNick(ls.opponent))}`;
+          const where = pulseWhere(ls) + (ls.label ? ` · ${escapeHtml(ls.label)}` : '');
           const dh = Array.isArray(ls.doubleheader) && ls.doubleheader.length > 1 ? ` (DH: ${escapeHtml(ls.doubleheader.join(', '))})` : '';
           lines.push(`<div class="tp-line last"><span class="tp-tag">Last</span><span class="${cls}">${escapeHtml(ls.result)} ${escapeHtml(ls.boston_score)}-${escapeHtml(ls.opponent_score)}${ls.note ? ' ' + escapeHtml(ls.note) : ''}</span> ${where} · ${escapeHtml(pulseDayLabel(ls.date, todayISO))}${dh}</div>`);
         }
@@ -1666,7 +1686,7 @@
       const grouped = {}; schedule.forEach(item => { const d = item.date; if (!grouped[d]) grouped[d] = []; grouped[d].push(item); });
       const html = Object.keys(grouped).map(date => {
         const label = grouped[date][0] ? shortDate(date).toUpperCase() : '';
-        const rows = grouped[date].map(item => `<div class="schedule-row"><span class="schedule-matchup">${escapeHtml(item.matchup || '')}</span><span class="schedule-time">${escapeHtml(item.time_et || 'TBD')}</span></div>`).join('');
+        const rows = grouped[date].map(item => `<div class="schedule-row"><span class="schedule-matchup">${item.label ? `<span class="schedule-label">${escapeHtml(item.label)}</span>` : ''}${escapeHtml(item.matchup || '')}</span><span class="schedule-time">${escapeHtml(item.time_et || 'TBD')}</span></div>`).join('');
         return `<div class="schedule-date-label">${label}</div>${rows}`;
       }).join('');
       return `<section class="widget schedule-section" id="schedule"><header class="widget-header"><span class="ms">calendar_month</span><span>Upcoming</span></header><div class="nextup-rows">${html}</div></section>`;

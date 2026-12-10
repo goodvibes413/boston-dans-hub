@@ -17,6 +17,7 @@ import urllib.error
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+from game_context import espn_game_context
 from pipeline_dates import ET, as_of_date, target_game_date
 
 # ---------------------------------------------------------------------------
@@ -368,6 +369,9 @@ def fetch_boxscore() -> None:
             "opponent_score": opponent_score,
             "players":        players,
         }
+        # Neutral site, its city, and an NBA Cup round: the scoreboard's "Last"
+        # line shows them, and a Cup final is marked as not in the standings.
+        result.update(espn_game_context(celtics_event, None, summary.get("header")))
         BOXSCORE_PATH.write_text(json.dumps(result, indent=2))
         print(f"  Saved boxscore to {BOXSCORE_PATH}")
 
@@ -384,6 +388,76 @@ def fetch_boxscore() -> None:
 # ---------------------------------------------------------------------------
 # Schedule
 # ---------------------------------------------------------------------------
+
+def parse_schedule_events(data, seasontype: int, from_dt: datetime, to_dt: datetime,
+                          seen_ids: set | None = None) -> list[dict]:
+    """
+    Celtics games from one ESPN team-schedule payload that start between
+    from_dt (00:00 ET on the run day) and the end of to_dt's day. Pure, so the
+    tests can feed it a saved payload.
+
+    Each game also carries what espn_game_context() reads off the event: a
+    neutral site, its city, and an NBA Cup knockout label. On 2026-12-10 the
+    Cup final in Indianapolis went out as "San Antonio Spurs at Boston Celtics"
+    because only homeAway and venue.fullName were kept.
+    """
+    seen_ids = set() if seen_ids is None else seen_ids
+    games = []
+    for event in (data or {}).get("events", []) or []:
+        raw_date = event.get("date", "")
+        if not raw_date:
+            continue
+
+        # Python <= 3.10 fromisoformat() doesn't accept bare "Z" - replace it.
+        try:
+            game_dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
+        except ValueError:
+            print(f"  Warning: could not parse date '{raw_date}', skipping.")
+            continue
+
+        # Inclusive window: from today 00:00 ET through end of day today+7 (ET)
+        if not (from_dt <= game_dt < to_dt + timedelta(days=1)):
+            continue
+
+        game_id = str(event.get("id", ""))
+        if game_id in seen_ids:
+            continue
+        seen_ids.add(game_id)
+
+        competitions = event.get("competitions", [])
+        comp         = competitions[0] if competitions else {}
+        competitors  = comp.get("competitors", [])
+
+        opponent_name = "Unknown"
+        home          = True
+        for competitor in competitors:
+            team = competitor.get("team", {})
+            if team.get("id") == CELTICS_TEAM_ID:
+                home = (competitor.get("homeAway", "home") == "home")
+            else:
+                opponent_name = team.get("displayName", "Unknown")
+
+        status_desc = (
+            comp.get("status", {})
+                .get("type", {})
+                .get("description", "Scheduled")
+        )
+        venue = comp.get("venue", {}).get("fullName", "")
+
+        game_date_iso = game_dt.strftime("%Y-%m-%d")
+        game = {
+            "game_id":  game_id,
+            "date":     raw_date,
+            "opponent": opponent_name,
+            "home":     home,
+            "status":   status_desc,
+            "venue":    venue,
+            "season_type": classify_nba_game(game_date_iso, seasontype),
+        }
+        game.update(espn_game_context(event, comp))
+        games.append(game)
+    return games
+
 
 def fetch_schedule() -> None:
     """
@@ -429,59 +503,7 @@ def fetch_schedule() -> None:
             except Exception as e:
                 print(f"  Warning: could not fetch seasontype={seasontype}: {e}")
                 continue
-            events = data.get("events", [])
-
-            for event in events:
-                raw_date = event.get("date", "")
-                if not raw_date:
-                    continue
-
-                # Python ≤ 3.10 fromisoformat() doesn't accept bare "Z" — replace it.
-                try:
-                    game_dt = datetime.fromisoformat(raw_date.replace("Z", "+00:00"))
-                except ValueError:
-                    print(f"  Warning: could not parse date '{raw_date}', skipping.")
-                    continue
-
-                # Inclusive window: from today 00:00 ET through end of day today+7 (ET)
-                if not (from_dt <= game_dt < to_dt + timedelta(days=1)):
-                    continue
-
-                game_id = str(event.get("id", ""))
-                if game_id in seen_ids:
-                    continue
-                seen_ids.add(game_id)
-
-                competitions = event.get("competitions", [])
-                comp         = competitions[0] if competitions else {}
-                competitors  = comp.get("competitors", [])
-
-                opponent_name = "Unknown"
-                home          = True
-                for competitor in competitors:
-                    team = competitor.get("team", {})
-                    if team.get("id") == CELTICS_TEAM_ID:
-                        home = (competitor.get("homeAway", "home") == "home")
-                    else:
-                        opponent_name = team.get("displayName", "Unknown")
-
-                status_desc = (
-                    comp.get("status", {})
-                        .get("type", {})
-                        .get("description", "Scheduled")
-                )
-                venue = comp.get("venue", {}).get("fullName", "")
-
-                game_date_iso = game_dt.strftime("%Y-%m-%d")
-                games.append({
-                    "game_id":  game_id,
-                    "date":     raw_date,
-                    "opponent": opponent_name,
-                    "home":     home,
-                    "status":   status_desc,
-                    "venue":    venue,
-                    "season_type": classify_nba_game(game_date_iso, seasontype),
-                })
+            games += parse_schedule_events(data, seasontype, from_dt, to_dt, seen_ids)
 
         games.sort(key=lambda g: g["date"])
         print(f"  Found {len(games)} game(s) in the next 7 days.")

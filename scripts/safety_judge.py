@@ -1809,7 +1809,22 @@ def detect_venue_contradiction(today: dict, rolling, today_iso: str | None = Non
                 if any(rx.search(sentence) for rx in forward_rx):
                     continue
                 opponent = game.get("opponent") or opponents[0]
-                if game.get("home"):
+                if game.get("neutral_site"):
+                    # Neither home nor away (the 2026-12-11 NBA Cup final in
+                    # Indianapolis, which ESPN still marks "home"). Travel is
+                    # right; only a Boston park is wrong.
+                    named = next((team for rx, team in venue_rx
+                                  if team == team_key and rx.search(sentence)), None)
+                    if not named:
+                        continue
+                    flags.append(
+                        f"wrong game place: the {team_key} game against "
+                        f"{opponent} on {game.get('game_date')} was at a NEUTRAL "
+                        f"SITE{f' in ' + game['site'] if game.get('site') else ''}, "
+                        f"and the post puts it at a Boston park. Copy venue_note "
+                        f"from rolling_7day. Sentence: {sentence[:160]}"
+                    )
+                elif game.get("home"):
                     hit = next((rx.pattern for rx in road_rx if rx.search(sentence)), None)
                     if not hit:
                         continue

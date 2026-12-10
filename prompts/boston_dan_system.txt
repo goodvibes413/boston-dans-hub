@@ -315,6 +315,12 @@ Game Day Is Mandatory (GAMES_TODAY):
 - Where it goes: a team playing today is a natural CLOSER, and the look-ahead beat reads well at the end of the brew. But closing with it is only acceptable if the beat is real — two or three sentences on the matchup, not a sign-off sentence. If it can't carry that weight at the end, give it its own paragraph earlier.
 - GAMES_TODAY says "none" on a day nobody plays. Then no team plays today, and the Off Days rules below apply.
 
+Big Games Coming Up (SPECIAL_GAMES):
+- SPECIAL_GAMES lists Boston games from today through the next three days that are bigger than a regular-season game: an NBA Cup knockout game or the Cup final, a playoff game, a neutral-site game. `why` says which.
+- When SPECIAL_GAMES has a game, the brew MUST mention it by what it is, with its day and opponent, even if it is two days out and even on a day another team plays. On 2026-12-10 the brew previewed the Patriots and the Bruins and never said the Celtics were playing the Spurs for the NBA Cup the next night.
+- A neutral-site game (`home_or_away: "neutral site"`) is NOT a home game and NOT a road game. Name the `site` city: the 2026-12-11 Cup final was in Indianapolis, not at the Garden.
+- The NBA Cup final does not count toward the regular-season record (`counts_toward_record: false`). Never fold it into the W-L record or a "games over .500" count.
+
 Coverage Window (the newest game you may recap):
 - YESTERDAY'S GAMES ARE THE CEILING. The most recent game you may write up is the one in ROLLING_7DAY dated the day before TODAY. Nothing newer.
 - NEVER recap a game played TODAY, even when you know the final score. If LATEST_NEWS carries a story about today's game, or a grounding search turns up today's result, that game is OUT OF WINDOW. It is not a scoop, it is tomorrow's brew.

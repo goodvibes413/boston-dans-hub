@@ -665,6 +665,33 @@ the full file. **Never slice a timestamp to get a date**: `pipeline_dates.et_dat
 converts one to the Boston date, and `pipeline_dates.parse_instant()` reads it as a UTC
 instant. They are the only date conversions schedule code should use.
 
+**Neutral sites and special games are data too** (`scripts/game_context.py`). On
+2026-12-10 the brew listed the NBA Cup final as "San Antonio Spurs at Boston Celtics", the
+scoreboard said "vs Spurs", and the rant never mentioned it. It was at a neutral site in
+Indianapolis. ESPN's event says so (`competitions[0].neutralSite`, `venue.address.city`,
+a `notes` headline naming the Cup round); the fetchers kept only homeAway.
+`espn_game_context()` reads those into four optional keys that `fetch_nba.py`,
+`fetch_nfl.py`, the NBA boxscore and `fetch_team_status.py` results carry, and
+`fetch_schedule.py` passes through:
+- `neutral_site: true` and `site` (the city). `home_team`/`away_team` keep ESPN's nominal
+  designation; everything that displays the game shows it as neither: Upcoming reads
+  "Celtics vs Spurs · Indianapolis", the scoreboard row has `home: null`, the prompt's
+  `home_or_away` is `"neutral site"`, and the rolling `venue_note` says NEUTRAL-SITE.
+  Rule 18 lets travel stand for a neutral site and flags only a Boston park.
+- `label`: an NBA Cup knockout round ("NBA Cup Quarterfinal" / "Semifinal" / "Final"),
+  from a note that names the Cup. Group-stage games get none. Upcoming and the scoreboard
+  print it.
+- `counts_toward_record: false`: the Cup final, which is not in the regular-season
+  standings. The scoreboard record is always ESPN's standings record; when
+  `team_status.json` shows the standings counted the final anyway (`completed_games` ==
+  W+L, with the final in `uncounted_results`), `publish._without_uncounted()` takes it
+  back out.
+
+`generate_rant.compute_special_games()` lists every game from today through
+`SPECIAL_GAMES_DAYS` (3) days ahead that has a label, is a playoff game or is at a neutral
+site, and the prompt's `SPECIAL_GAMES` block tells Dan to mention it with its day,
+opponent and city. NHL and MLB schedules do not read a neutral-site flag yet.
+
 **The file holds only games still ahead of the run.** `fetch_schedule.py` drops every
 game that is final, whose Boston date is before the run's, or whose known start time is
 before the run (`pipeline_dates.is_upcoming_game()`), and `build_schedule_from_fetcher()`
