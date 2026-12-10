@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-12-05",
     "2026-12-06",
     "2026-12-07",
     "2026-12-08",
-    "2026-12-09"
+    "2026-12-09",
+    "2026-12-10"
   ],
   "rules": [
     {
@@ -131,23 +131,23 @@
     "most_flagged_rules": [
       {
         "rule": 10,
-        "count": 9,
+        "count": 6,
         "title": "Voice repetition"
       },
       {
-        "rule": 12,
+        "rule": 16,
         "count": 2,
-        "title": "Game coverage gap"
+        "title": "Game-day omission"
       },
       {
-        "rule": 23,
+        "rule": 15,
         "count": 2,
-        "title": "Streak claim contradicts the record"
+        "title": "Phantom scheduled game"
       }
     ],
     "rule15_agreement": {
       "deterministic": 0,
-      "llm": 0,
+      "llm": 1,
       "both": 0
     }
   }

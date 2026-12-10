@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-10",
+  "generated_at": "2026-12-10T05:20:41.962156+00:00",
+  "outcome": "retry",
+  "winning_attempt": 1,
+  "total_attempts": 3,
+  "generation_seconds": 50.8,
+  "pre_pass": {
+    "repetition_check": "fail",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "flagged_phrases": [
+      {
+        "rule": 10,
+        "detail": "repetition: number-masked sentence skeleton \"riding a # game winning streak\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 23,
+          "detail": "The headline claims the Patriots are hunting for a 'third straight win' when the team status streak is W2."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"vikings coming to town and you know the place is gonna be\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 16,
+          "detail": "game-day omission: the bruins play today (2026-12-10) \u2014 Boston Bruins at Tampa Bay Lightning, 7:00 PM ET \u2014 and the post never mentions the team. Give it its own beat in morning_brew as a look forward, with NO result: the game has not been played yet."
+        }
+      ],
+      "duration_seconds": 1.6
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 15,
+          "detail": "phantom game: output claims celtics has a game today (2026-12-10); upcoming_schedule lists none (next game 2026-12-11). Sentence: The C's are enjoying a well-earned break after that statement win over the Hawks, but my focus is locked entirely on these two matchups tonight."
+        }
+      ],
+      "duration_seconds": 4.7
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 15,
+          "detail": "The content claims the Celtics play at the 'Hinkle Fieldhouse' on Friday night, but the UPCOMING_SCHEDULE lists the Spurs at Celtics game at the Hinkle Fieldhouse on Friday, 2026-12-11, which is correct, but the content implies the game is 'Friday night' while the schedule lists it as 8:00 PM ET, and the content incorrectly frames the Celtics as having a 'quiet night' tonight (Thursday) when they have no game, but the rule specifically flags the contradiction of the schedule's venue or day; the content correctly identifies the Friday game, but the phrasing 'Hinkle Fieldhouse' is a specific venue claim that contradicts the UPCOMING_SCHEDULE which lists the venue as 'Hinkle Fieldhouse' for the Celtics home game, however, the content states 'the Spurs come to the Hinkle Fieldhouse on Friday night' which is accurate to the schedule, but the content also states 'it is quiet tonight for the C's' which is correct, but the content fails to mention the Bruins game tonight despite the Bruins playing tonight, violating rule 16."
+        },
+        {
+          "rule": 16,
+          "detail": "The Bruins play the Tampa Bay Lightning tonight (2026-12-10) per the UPCOMING_SCHEDULE, but the morning_brew fails to provide a real beat of coverage for the Bruins game, only mentioning they are 'trekking down to Tampa' in a passing clause."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"riding a # game winning streak\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        }
+      ],
+      "duration_seconds": 27.9
+    }
+  ]
+}
