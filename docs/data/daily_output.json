@@ -1,28 +1,45 @@
 {
-  "headline": "Patriots hunt for third straight win as Vikings come to Gillette",
+  "headline": "Patriots offense goes missing in heartbreaker as Bruins dominate Lightning",
   "morning_brew": [
-    "It is a massive Thursday night under the lights at Gillette Stadium. We are looking to keep this two-game winning streak alive with the Minnesota Vikings coming to town, and you know the place is gonna be absolutely rocking. Tommy DeVito is holding the keys to the offense, and after that gritty performance against Buffalo, the squad finally feels like it has found a rhythm. Every snap tonight is huge for our playoff hunt, and I need this offensive line to show up and give DeVito the time he needs to operate. I am not saying anything, I do not want to jinx it, but this team is cooking right now.",
-    "The defense has been the real story of this two-game run, and tonight they face a Minnesota team that is looking to spoil our party. It is a tall order to slow them down, but this unit has been playing with a chip on its shoulder that I haven't seen in a long time. If the pass rush can generate some pressure and keep the Vikings uncomfortable, I like our chances. It is a cold one in Foxborough, but for us, that is just football weather. I watched the last game through my fingers like a horror movie and I would do it all over again for another win.",
-    "Elsewhere, the news out of the Garden is a real kick in the teeth. David Pastrnak is back on the shelf, heading to injured reserve just two games after he made it back. It feels like this team just cannot get fully healthy, and with a road game against Tampa Bay tonight, we are gonna need some of the depth guys to step up and fill that massive hole. I am not gonna lie, I am watching the hockey slate with one eye closed until Pasta is back in the lineup. At this point, the injury report is getting to be as long as the line at the registry."
+    "Thursday night at Gillette Stadium was a pure, unadulterated disaster. We watched the offense sputter and cough all night in a 10-9 loss to the Vikings, and it is the kind of game that makes you want to put your head through a wall at the local Dunks. Tommy DeVito just could not find a rhythm to save his life, and despite Andy Borregales booming a 60-yarder early in the fourth, we just never had the juice to close it out. It is a tough pill to swallow because this defense played well enough to win, but you simply cannot expect to survive in this league when you cannot move the sticks on a final drive.",
+    "The Bruins, on the other hand, absolutely dismantled the Lightning in a 5-1 win that was never in doubt. Michael DiPietro was an absolute brick wall in net, turning away 34 shots and making it look like he was playing against kids. It was exactly the kind of response we needed after that disaster in Florida earlier this week, and seeing the depth guys like Fraser Minten and JJ Peterka get on the scoresheet proves this squad has plenty of fight left. The Bruins never trailed and kept the pressure on for sixty minutes, and that is the standard they need to keep hitting.",
+    "Looking ahead, the focus shifts to Indianapolis tonight for the NBA Cup Final. The Celtics are set for a massive neutral-site showdown against the San Antonio Spurs at Hinkle Fieldhouse, and you can bet the whole Hub will be locked in. It is a huge stage for Jayson Tatum and the crew, and I am expecting a battle against Wembanyama that will probably take five years off my life. After that, we have the Bruins back at the TD Garden on Saturday afternoon to face the New Jersey Devils. It is a busy weekend, and I am ready for a win."
   ],
   "trend_watch": [
     {
-      "category": "Streak",
+      "category": "Depth Watch",
+      "player": "Fraser Minten",
+      "trend": "Minten tallied a goal and an assist in the Bruins 5-1 victory over Tampa Bay.",
+      "dans_take": "Great to see the kid stepping up while the lineup is banged up and everyone is looking for answers."
+    },
+    {
+      "category": "Heater",
+      "player": "Michael DiPietro",
+      "trend": "DiPietro stopped 34 of 35 shots to anchor the Bruins defense on Thursday night.",
+      "dans_take": "He was locked in from the drop of the puck and gave the boys a chance to breathe all night long."
+    },
+    {
+      "category": "Cold Snap",
       "player": "Tommy DeVito",
-      "trend": "Helped guide the offense to a much-needed victory over Buffalo last time out.",
-      "dans_take": "He is managing the game well and playing mistake-free, which is about all we can ask for while the defense is carrying the load."
+      "trend": "DeVito struggled to move the ball, finishing 16-of-33 for 163 yards and two interceptions.",
+      "dans_take": "That was a painful night at the office, and the offense just could not get anything going when it actually mattered."
     }
   ],
   "news_digest": [
     {
-      "headline": "Bruins' David Pastrnak back on IR two games after return",
-      "url": "https://www.espn.com/nhl/story/_/id/50735491/bruins-david-pastrnak-back-ir-two-games-return",
-      "dans_take": "This is a total gut punch, like getting to the front of the Dunks line only to find out they are fresh out of glazed."
+      "headline": "Bruins roll past the Lightning 5-1 as DiPietro shines with 33 saves",
+      "url": "http://www.espn.com/nhl/recap?gameId=401892897",
+      "dans_take": "That was the bounce-back performance we were all desperate for after a few days of existential dread."
     },
     {
-      "headline": "Updated NBA championship and MVP odds: Spurs, Wemby in front with Celtics next",
-      "url": "https://www.espn.com/espn/betting/story/_/id/44679680/2026-nba-finals-championship-mvp-odds",
-      "dans_take": "We are right in the mix, and frankly, I would not bet against the C's in a seven-game series."
+      "headline": "Patriots' offense sputters in 10-9 loss to Vikings",
+      "url": "http://www.espn.com/nfl/recap?gameId=401873109",
+      "dans_take": "A miserable loss in a game that was sitting right there for the taking."
+    },
+    {
+      "headline": "Celtics' Brad Stevens happy to return to Butler for NBA Cup Final",
+      "url": "https://www.espn.com/nba/story/_/id/50744588/celtics-brad-stevens-happy-return-butler-nba-cup",
+      "dans_take": "It is a cool homecoming for Brad, but let us just make sure we bring that trophy back to the Hub."
     }
   ],
   "box_scores": {
@@ -32,19 +49,19 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-09",
+      "game_date": "2026-12-10",
       "played": false,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-09",
-      "played": false,
-      "season_type": "unknown"
+      "home_team": "Lightning",
+      "away_team": "Boston Bruins",
+      "home_score": 1,
+      "away_score": 5,
+      "game_date": "2026-12-10",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -52,39 +69,29 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-09",
+      "game_date": "2026-12-10",
       "played": false,
       "season_type": "offseason"
     },
     "patriots": {
       "sport": "NFL",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-09",
-      "played": false,
+      "home_team": "New England Patriots",
+      "away_team": "Minnesota Vikings",
+      "home_score": 9,
+      "away_score": 10,
+      "game_date": "2026-12-10",
+      "played": true,
       "season_type": "regular"
     }
   },
   "schedule": [
     {
-      "date": "2026-12-10",
-      "matchup": "Boston Bruins at Tampa Bay Lightning",
-      "day_of_week": "Thursday",
-      "time_et": "7:00 PM ET"
-    },
-    {
-      "date": "2026-12-10",
-      "matchup": "Minnesota Vikings at New England Patriots",
-      "day_of_week": "Thursday",
-      "time_et": "8:15 PM ET"
-    },
-    {
       "date": "2026-12-11",
-      "matchup": "San Antonio Spurs at Boston Celtics",
+      "matchup": "Celtics vs Spurs \u00b7 Indianapolis",
       "day_of_week": "Friday",
-      "time_et": "8:00 PM ET"
+      "time_et": "8:00 PM ET",
+      "neutral_site": true,
+      "label": "NBA Cup Final"
     },
     {
       "date": "2026-12-12",
@@ -127,6 +134,12 @@
       "matchup": "St. Louis Blues at Boston Bruins",
       "day_of_week": "Thursday",
       "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-18",
+      "matchup": "Utah Jazz at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "7:30 PM ET"
     }
   ],
   "_timings": [
@@ -134,95 +147,33 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 5.28,
-      "prompt_tokens": 43215,
-      "output_tokens": 1204,
+      "seconds": 4.31,
+      "prompt_tokens": 47872,
+      "output_tokens": 1513,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 5.21,
-      "prompt_tokens": 19775,
-      "output_tokens": 1289,
+      "seconds": 3.43,
+      "prompt_tokens": 20519,
+      "output_tokens": 1546,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-10T05:21:32.723552+00:00",
+  "generated_at": "2026-12-11T08:08:01.193949+00:00",
   "_quality_warning": true,
   "_quality_flags": [
     {
-      "rule": 23,
-      "detail": "The headline claims the Patriots are hunting for a 'third straight win' when the team status streak is W2."
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"vikings coming to town and you know the place is gonna be\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 16,
-      "detail": "game-day omission: the bruins play today (2026-12-10) \u2014 Boston Bruins at Tampa Bay Lightning, 7:00 PM ET \u2014 and the post never mentions the team. Give it its own beat in morning_brew as a look forward, with NO result: the game has not been played yet."
+      "rule": 15,
+      "detail": "The content claims the Celtics play the NBA Cup Final 'tonight' (2026-12-11), but the UPCOMING_SCHEDULE lists the game for Friday, 2026-12-11, and the content incorrectly frames it as 'tonight' when today is 2026-12-11."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-10",
+    "as_of": "2026-12-11",
     "teams": [
-      {
-        "team": "bruins",
-        "label": "Bruins",
-        "sport": "NHL",
-        "phase": "regular",
-        "opener": false,
-        "record": "17-11-1",
-        "last": {
-          "date": "2026-12-08",
-          "day_of_week": "Tuesday",
-          "opponent": "Panthers",
-          "home": false,
-          "boston_score": 3,
-          "opponent_score": 7,
-          "result": "L",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-10",
-          "day_of_week": "Thursday",
-          "time_et": "7:00 PM ET",
-          "opponent": "Tampa Bay Lightning",
-          "home": false,
-          "season_type": "regular",
-          "is_today": true
-        }
-      },
-      {
-        "team": "patriots",
-        "label": "Patriots",
-        "sport": "NFL",
-        "phase": "regular",
-        "opener": false,
-        "record": "7-5",
-        "last": {
-          "date": "2026-12-06",
-          "day_of_week": "Sunday",
-          "opponent": "Buffalo Bills",
-          "home": true,
-          "boston_score": 26,
-          "opponent_score": 24,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-10",
-          "day_of_week": "Thursday",
-          "time_et": "8:15 PM ET",
-          "opponent": "Minnesota Vikings",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true
-        }
-      },
       {
         "team": "celtics",
         "label": "Celtics",
@@ -245,10 +196,62 @@
           "day_of_week": "Friday",
           "time_et": "8:00 PM ET",
           "opponent": "San Antonio Spurs",
+          "home": null,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-12T01:00:00Z",
+          "neutral_site": true,
+          "site": "Indianapolis",
+          "label": "NBA Cup Final",
+          "counts_toward_record": false
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "18-11-1",
+        "last": {
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "opponent": "Lightning",
+          "home": false,
+          "boston_score": 5,
+          "opponent_score": 1,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-12",
+          "day_of_week": "Saturday",
+          "time_et": "1:00 PM ET",
+          "opponent": "New Jersey Devils",
           "home": true,
           "season_type": "regular",
-          "is_today": false
+          "is_today": false,
+          "datetime_utc": "2026-12-12T18:00:00Z"
         }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "7-6",
+        "last": {
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "opponent": "Minnesota Vikings",
+          "home": true,
+          "boston_score": 9,
+          "opponent_score": 10,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": null
       },
       {
         "team": "redsox",
@@ -262,5 +265,5 @@
       }
     ]
   },
-  "date": "2026-12-10"
+  "date": "2026-12-11"
 }

@@ -1,0 +1,244 @@
+{
+  "date": "2026-12-11",
+  "generated_at": "2026-12-11T08:08:01.193949+00:00",
+  "headline": "Patriots offense goes missing in heartbreaker as Bruins dominate Lightning",
+  "morning_brew": [
+    "Thursday night at Gillette Stadium was a pure, unadulterated disaster. We watched the offense sputter and cough all night in a 10-9 loss to the Vikings, and it is the kind of game that makes you want to put your head through a wall at the local Dunks. Tommy DeVito just could not find a rhythm to save his life, and despite Andy Borregales booming a 60-yarder early in the fourth, we just never had the juice to close it out. It is a tough pill to swallow because this defense played well enough to win, but you simply cannot expect to survive in this league when you cannot move the sticks on a final drive.",
+    "The Bruins, on the other hand, absolutely dismantled the Lightning in a 5-1 win that was never in doubt. Michael DiPietro was an absolute brick wall in net, turning away 34 shots and making it look like he was playing against kids. It was exactly the kind of response we needed after that disaster in Florida earlier this week, and seeing the depth guys like Fraser Minten and JJ Peterka get on the scoresheet proves this squad has plenty of fight left. The Bruins never trailed and kept the pressure on for sixty minutes, and that is the standard they need to keep hitting.",
+    "Looking ahead, the focus shifts to Indianapolis tonight for the NBA Cup Final. The Celtics are set for a massive neutral-site showdown against the San Antonio Spurs at Hinkle Fieldhouse, and you can bet the whole Hub will be locked in. It is a huge stage for Jayson Tatum and the crew, and I am expecting a battle against Wembanyama that will probably take five years off my life. After that, we have the Bruins back at the TD Garden on Saturday afternoon to face the New Jersey Devils. It is a busy weekend, and I am ready for a win."
+  ],
+  "news_digest": [
+    {
+      "headline": "Bruins roll past the Lightning 5-1 as DiPietro shines with 33 saves",
+      "url": "http://www.espn.com/nhl/recap?gameId=401892897",
+      "dans_take": "That was the bounce-back performance we were all desperate for after a few days of existential dread."
+    },
+    {
+      "headline": "Patriots' offense sputters in 10-9 loss to Vikings",
+      "url": "http://www.espn.com/nfl/recap?gameId=401873109",
+      "dans_take": "A miserable loss in a game that was sitting right there for the taking."
+    },
+    {
+      "headline": "Celtics' Brad Stevens happy to return to Butler for NBA Cup Final",
+      "url": "https://www.espn.com/nba/story/_/id/50744588/celtics-brad-stevens-happy-return-butler-nba-cup",
+      "dans_take": "It is a cool homecoming for Brad, but let us just make sure we bring that trophy back to the Hub."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Depth Watch",
+      "player": "Fraser Minten",
+      "trend": "Minten tallied a goal and an assist in the Bruins 5-1 victory over Tampa Bay.",
+      "dans_take": "Great to see the kid stepping up while the lineup is banged up and everyone is looking for answers."
+    },
+    {
+      "category": "Heater",
+      "player": "Michael DiPietro",
+      "trend": "DiPietro stopped 34 of 35 shots to anchor the Bruins defense on Thursday night.",
+      "dans_take": "He was locked in from the drop of the puck and gave the boys a chance to breathe all night long."
+    },
+    {
+      "category": "Cold Snap",
+      "player": "Tommy DeVito",
+      "trend": "DeVito struggled to move the ball, finishing 16-of-33 for 163 yards and two interceptions.",
+      "dans_take": "That was a painful night at the office, and the offense just could not get anything going when it actually mattered."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-10",
+      "played": false,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Lightning",
+      "away_team": "Boston Bruins",
+      "home_score": 1,
+      "away_score": 5,
+      "game_date": "2026-12-10",
+      "played": true,
+      "season_type": "regular"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-10",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": "New England Patriots",
+      "away_team": "Minnesota Vikings",
+      "home_score": 9,
+      "away_score": 10,
+      "game_date": "2026-12-10",
+      "played": true,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-11",
+      "matchup": "Celtics vs Spurs \u00b7 Indianapolis",
+      "day_of_week": "Friday",
+      "time_et": "8:00 PM ET",
+      "neutral_site": true,
+      "label": "NBA Cup Final"
+    },
+    {
+      "date": "2026-12-12",
+      "matchup": "New Jersey Devils at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-13",
+      "matchup": "Boston Bruins at Carolina Hurricanes",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-13",
+      "matchup": "Boston Celtics at Brooklyn Nets",
+      "day_of_week": "Sunday",
+      "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2026-12-14",
+      "matchup": "Washington Wizards at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-15",
+      "matchup": "Florida Panthers at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-16",
+      "matchup": "Washington Wizards at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-17",
+      "matchup": "St. Louis Blues at Boston Bruins",
+      "day_of_week": "Thursday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-18",
+      "matchup": "Utah Jazz at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "7:30 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-11",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "16-8",
+        "last": {
+          "date": "2026-12-08",
+          "day_of_week": "Tuesday",
+          "opponent": "Atlanta Hawks",
+          "home": false,
+          "boston_score": 111,
+          "opponent_score": 97,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-11",
+          "day_of_week": "Friday",
+          "time_et": "8:00 PM ET",
+          "opponent": "San Antonio Spurs",
+          "home": null,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-12T01:00:00Z",
+          "neutral_site": true,
+          "site": "Indianapolis",
+          "label": "NBA Cup Final",
+          "counts_toward_record": false
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "18-11-1",
+        "last": {
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "opponent": "Lightning",
+          "home": false,
+          "boston_score": 5,
+          "opponent_score": 1,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-12",
+          "day_of_week": "Saturday",
+          "time_et": "1:00 PM ET",
+          "opponent": "New Jersey Devils",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-12T18:00:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "7-6",
+        "last": {
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "opponent": "Minnesota Vikings",
+          "home": true,
+          "boston_score": 9,
+          "opponent_score": 10,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": null
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}

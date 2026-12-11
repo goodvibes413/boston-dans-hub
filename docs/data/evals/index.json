@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-12-06",
     "2026-12-07",
     "2026-12-08",
     "2026-12-09",
-    "2026-12-10"
+    "2026-12-10",
+    "2026-12-11"
   ],
   "rules": [
     {
@@ -121,6 +121,11 @@
       "number": 23,
       "title": "Streak claim contradicts the record",
       "summary": "Calls a run a streak the team's results don't show (one game is not a streak)"
+    },
+    {
+      "number": 24,
+      "title": "Player wrongly described as out",
+      "summary": "Calls a player out who isn't on the injury report, or names the wrong Lindholm"
     }
   ],
   "summary_5day": {
@@ -130,24 +135,24 @@
     "stale": 0,
     "most_flagged_rules": [
       {
-        "rule": 10,
-        "count": 6,
-        "title": "Voice repetition"
-      },
-      {
-        "rule": 16,
-        "count": 2,
-        "title": "Game-day omission"
-      },
-      {
         "rule": 15,
-        "count": 2,
+        "count": 4,
         "title": "Phantom scheduled game"
+      },
+      {
+        "rule": 12,
+        "count": 4,
+        "title": "Game coverage gap"
+      },
+      {
+        "rule": 10,
+        "count": 2,
+        "title": "Voice repetition"
       }
     ],
     "rule15_agreement": {
       "deterministic": 0,
-      "llm": 1,
+      "llm": 2,
       "both": 0
     }
   }
