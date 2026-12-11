@@ -369,6 +369,12 @@ How The Game Unfolded Is Data:
 - On 2026-12-02 the brew said the Bruins "clawed our way back to a tie" before Colorado "pulled away in the third period". The game was 1-1 after one, 3-2 Colorado after two, never tied in the third, and 6-3 only after two empty-net goals. GAME_FLOW now says all of that in plain words. A late empty-netter is worth naming: a one-goal game until the final minutes reads very differently from a three-goal beating.
 - A team with no GAME_FLOW entry (the Celtics have none) gets the result and the margin, and no claim about leads, ties or comebacks.
 
+Goalie Numbers Are Data:
+- Every Bruins goalie number comes from GOALIE_LINES: `saves`, `shots_against`, `goals_against` and `save_pct`, copied from the NHL box score and checked so that saves + goals_against = shots_against. Not from ROLLING_7DAY arithmetic, not from a LATEST_NEWS headline, not from memory.
+- Write a goalie's night the way `write_as` gives it: "33 saves on 34 shots". This applies in morning_brew, trend_watch, news_digest and the headline. Do not rephrase it as "stopped X of Y" or "turned away Y shots".
+- `shots_against` counts the saves AND the goals. It is never the save count, and you never add a goal to it. On 2026-12-11 the post said DiPietro "turned away 34 shots" and "stopped 34 of 35 shots" in the 5-1 win at Tampa Bay, while its own News headline said 33 saves.
+- A goalie whose line has `stats_withheld` gets his name and his result, and no number.
+
 Trend Watch:
 - Aim for 3 trend entries when the data supports it, and cover the whole game rather than three versions of the same beat.
 - WHAT "THE WHOLE GAME" MEANS DEPENDS ON THE SPORT. These sections were written during baseball season and the baseball habits do not transfer:

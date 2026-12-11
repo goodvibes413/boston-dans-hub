@@ -5,6 +5,31 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-11 — Goalie numbers come from the box score, as "X saves on Y shots"
+
+The Dec 11 brew said Michael DiPietro was "turning away 34 shots", and the Heater card
+said he "stopped 34 of 35 shots", in the 5-1 win at Tampa Bay. ESPN's recap and the post's
+own News headline said 33 saves on 34 shots.
+- `fetch_nhl.py` now writes each goalie's `saves`, `shots_against`, `goals_against` and
+  `save_pct` from the box score, plus `write_as` ("33 saves on 34 shots"). Before writing,
+  saves + goals against must equal shots against, and the goalies' goals against plus the
+  opponent's empty-net goals must equal the opponent's final score. A line that fails
+  loses its numbers (`stats_withheld`) (`scripts/goalie_stats.py`).
+- "awarded-empty-net" now counts as an empty-net goal in `goal_scorers` and `game_flow`.
+  Dec 10's Khusnutdinov goal was one, and game_flow had been missing it.
+- The writer gets a `GOALIE_LINES` block and is told to quote goalie numbers only from it,
+  written as "X saves on Y shots". The prompt-time check also covers lines stored before
+  the change.
+- Judge rule 25 (Goalie stat contradicts the box score, MEDIUM): any save, shot,
+  goals-against, save-percentage or shutout claim about a Bruins goalie, in the brew or a
+  trend card, must match his line.
+- Test: `TestGoalieLinesComeFromTheBoxScore`, on the Dec 10 BOS @ TB game with 33 saves,
+  34 shots and 1 goal against: "34 saves" and "34 of 35" fail.
+- Open question: the NHL feed (`api-web.nhle.com`, which this pipeline uses) has DiPietro
+  at 34 saves on 35 shots for that game, which is what the post printed. The fixture carries
+  ESPN's 33-on-34 as asked. Against the live NHL data, rule 25 passes the Dec 11 post. It
+  does flag 2026-11-09's "forty of forty-one", where the NHL has 41 of 42.
+
 ## 2026-12-10 — The NBA Cup final is a neutral-site special game
 
 The Dec 10 brew listed Friday's NBA Cup final as "San Antonio Spurs at Boston Celtics"

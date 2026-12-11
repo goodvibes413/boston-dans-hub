@@ -213,6 +213,7 @@ On any fetch failure: write an empty-but-valid JSON so downstream scripts don't 
 | `scripts/fetch_team_status.py` | ✅ Done | `team_status.json` (per team: ESPN injury report + `out` list, `recent_results`, computed `streak`, Patriots QB / Bruins goalie who started the last game) |
 | `scripts/generate_rant.py` | ✅ Done | `raw_dan_output.json` (loads persona from `prompts/boston_dan_system.txt`) |
 | `scripts/game_flow.py` | ✅ Done | Library, no output file. Builds the `game_flow` block (running score, leads, ties, empty-netters) from NHL `goals` / ESPN NFL `scoringPlays`; called by `fetch_nhl.py` and `fetch_nfl.py` |
+| `scripts/goalie_stats.py` | ✅ Done | Library, no output file. Bruins goalie lines as explicit `saves` / `shots_against` / `goals_against` / `save_pct` / `write_as`, and the two checks that withhold a line's numbers when they don't add up; used by `fetch_nhl.py`, `generate_rant.py` and `safety_judge.py` |
 | `scripts/us_holidays.py` | ✅ Done | Library, no output file. Computes the HOLIDAY block (today/yesterday/tomorrow, tone, `data/holiday_traditions.json` flavor, `historical_facts.holiday_games`) that `generate_rant.py` injects |
 | `scripts/eval_voice.py` | ✅ Done | `evals/runs/{label}_{N}.json` (manual eyeball harness) |
 | `scripts/safety_judge.py` | ✅ Done | PASS/FAIL + severity verdict (gemini-3.1-flash-lite) |
@@ -621,6 +622,26 @@ data has a gap. ESPN's NBA summary has no running score per play, so the Celtics
 `game_flow`, and every reader treats "no flow" as unknown, never as "no lead, no tie".
 `generate_rant.compute_game_flows()` hoists the flows into a `GAME_FLOW` block in the
 prompt; the judge's rule 20 checks the brew against them.
+
+**`goalies` (Bruins boxscore).** One line per Bruins goalie, every number copied from the
+NHL gamecenter boxscore (`scripts/goalie_stats.py`):
+```json
+"goalies": [{
+  "name": "M. DiPietro", "decision": "W", "starter": true, "toi": "60:00",
+  "saves": 33, "shots_against": 34, "goals_against": 1, "save_pct": 0.971,
+  "write_as": "33 saves on 34 shots"
+}]
+```
+Two checks run before the file is written: `saves + goals_against == shots_against` for
+each goalie, and for the game, the goalies' `goals_against` + the opponent's empty-net goals
+(`empty-net` and `awarded-empty-net`) + 1 for an opponent shootout win == `opponent_score`.
+A line that fails keeps `name`, `decision`, `starter` and `toi`, loses every number, and
+gets `"stats_withheld": "<why>"`; a failed game check withholds every line in the game.
+`generate_rant.check_rolling_goalies()` re-runs both checks on the rolling store at prompt
+time (lines stored before 2026-12-11 have no `goals_against`; it is taken as shots − saves
+and only the game check can test it), and `compute_goalie_lines()` hoists the goalies who
+played into a `GOALIE_LINES` block, the only source the writer may quote a goalie number
+from. The judge's rule 25 checks the post against the same block.
 
 
 ```json
@@ -1064,6 +1085,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
     "out_player_check": "pass", // detect_out_player_playing (rule 22)
     "streak_check": "pass",     // detect_streak_contradiction (rule 23)
     "out_claim_check": "pass",  // detect_wrong_out_claim (rule 24)
+    "goalie_stat_check": "pass", // detect_goalie_stat_contradiction (rule 25)
     "flagged_phrases": []       // every deterministic pre-pass flag, all checks merged
   },
   "attempts": [
@@ -1072,7 +1094,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
       "verdict": "PASS",
       "severity": null,
       "flags": [],              // merged flags from LLM judge + pre-pass.
-                                // Each is {"rule": <1-23, 0 = unclassified>, "detail": "..."}.
+                                // Each is {"rule": <1-25, 0 = unclassified>, "detail": "..."}.
                                 // Files written before 2026-09-11 hold plain strings;
                                 // every reader goes through safety_judge.flag_rule()/
                                 // flag_text(), which accept both shapes.
@@ -1429,6 +1451,38 @@ The LLM judge caught the Hampus half under rule 11 on one attempt and missed Pas
   player's last name with the wrong first name. Hypotheticals ("if Pastrnak is out") and
   past claims ("last season") are skipped, so are opponents and teams with no `out` list.
   Across the archive the cues fired only on real out claims.
+
+**Rule 25: goalie numbers come from the box score, as "X saves on Y shots".** 2026-12-11
+published "Michael DiPietro was an absolute brick wall in net, turning away 34 shots" and
+a Heater card saying he "stopped 34 of 35 shots" in the 5-1 win at Tampa Bay. ESPN's recap
+(gameId 401892897), and the News headline in the same post, said 33 saves on 34 shots. The
+stored line had `saves` and `shots_against` but no goals against, and "X of Y" was the
+writer's to assemble. The NHL feed for that game says 34 on 35 (see below).
+- `fetch_nhl.py` writes explicit `saves`, `shots_against`, `goals_against` and `save_pct`
+  per goalie, plus `write_as`, and withholds the numbers of any line that fails the
+  saves + goals-against = shots check or the game check against the final score (schema
+  above). Empty-net goals are charged to no goalie: 2026-12-01 Swayman was charged with 4
+  when the Avalanche scored 6.
+- The writer gets a `GOALIE_LINES` block and a "Goalie Numbers Are Data" section: quote
+  goalie numbers only from those fields, written as `write_as`; never "turned away Y" or
+  "stopped Y of Y+1"; no number at all for a withheld line. The punch-up pass keeps the
+  wording.
+- `detect_goalie_stat_contradiction()` (MEDIUM, `goalie-stat:`) reads the headline, brew,
+  digest takes and trend cards for save, shot, goals-against, save-percentage and shutout
+  claims ("33 saves on 34 shots", "stopped 34 of 35", "turning away 34 shots", "faced 35
+  shots", "allowed two goals", "only one goal got past him", ".971 save percentage",
+  "a shutout"), ties each to a Bruins goalie (named in the clause, else the one goalie the
+  sentence names, else the trend card's player) and flags it unless one of his lines in
+  `GOALIE_LINES` agrees. Any number for a withheld line fails. Skipped: another name between
+  the goalie and the claim ("outdueled Vasilevskiy, who made 26 saves"), the team as subject
+  ("the Bruins allowed one goal"), part of a game ("14 shots in the third"), season or
+  multi-game totals, small counts ("two huge saves"), and shutout bids.
+- Replayed against the NHL box scores of the 13 archived posts with a goalie claim, it
+  flagged one sentence: 2026-11-09's "turning aside forty of forty-one shots", where the NHL
+  has Swayman at 41 saves on 42. Every other claim agreed with the NHL line, the Dec 11 post
+  included: api-web.nhle.com's boxscore for game 2026020502 gives DiPietro 34 saves on 35
+  shots, one more than ESPN. The regression test uses ESPN's 33-on-34 line (its fixture
+  notes the edit), so it pins the check, not which feed is right.
 
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;

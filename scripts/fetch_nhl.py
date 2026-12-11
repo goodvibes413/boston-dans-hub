@@ -20,6 +20,7 @@ from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 
 from game_flow import nhl_game_flow
+from goalie_stats import check_game_goalies, goalie_line, is_empty_net
 from pipeline_dates import as_of_date, target_game_iso
 
 # ---------------------------------------------------------------------------
@@ -365,7 +366,7 @@ def fetch_boxscore() -> None:
                 "period_label": PERIOD_LABELS.get(goal.get("period", 0), ""),
                 "time":      goal.get("timeInPeriod", ""),
                 "strength":  goal.get("strength", "ev"),   # ev / pp / sh
-                "empty_net": goal.get("goalModifier", "none") == "empty-net",
+                "empty_net": is_empty_net(goal.get("goalModifier")),
             })
 
         # --- 4. Period-by-period scoring ---
@@ -387,17 +388,22 @@ def fetch_boxscore() -> None:
         side         = "homeTeam" if bruins_home else "awayTeam"
         raw_goalies  = player_stats.get(side, {}).get("goalies", [])
 
-        goalies = []
-        for g in raw_goalies:
-            save_pct = g.get("savePctg", 0.0)
-            goalies.append({
-                "name":         player_display_name(g),
-                "decision":     g.get("decision", ""),       # "W", "L", "OTL", ""
-                "saves":        g.get("saves", 0),
-                "shots_against": g.get("shotsAgainst", 0),
-                "save_pct":     round(float(save_pct), 3),
-                "toi":          g.get("toi", ""),
-            })
+        # Explicit saves / shots_against / goals_against / save_pct per goalie,
+        # checked before they are written: saves + goals_against must equal
+        # shots_against, and the goalies' goals against plus the opponent's
+        # empty-net goals (and a shootout win) must equal the opponent's score.
+        # A line that fails keeps its name and loses its numbers, so the writer
+        # has nothing wrong to quote. See goalie_stats.py for 2026-12-11.
+        goalies = [goalie_line(g, player_display_name(g))
+                   for g in raw_goalies if isinstance(g, dict)]
+        empty_net_against = sum(
+            1 for goal in raw_goals
+            if goal.get("teamAbbrev") != BRUINS_ABBREV and is_empty_net(goal.get("goalModifier")))
+        goalies, goalie_problems = check_game_goalies(
+            goalies, opp_score, empty_net_against,
+            opponent_won_shootout=(period_type == "SO" and (opp_score or 0) > (bruins_score or 0)))
+        for problem in goalie_problems:
+            print(f"  [WARN] goalie numbers withheld: {problem}")
 
         # --- 6. Summarise + write ---
         loc = "home" if bruins_home else "away"

@@ -28,6 +28,11 @@ stay qualitative there.
 Stdlib only, per the project's dependency rule.
 """
 
+# One definition of an empty-net goal for the whole boxscore: "awarded-empty-net"
+# counts too (2026-12-10, Khusnutdinov), and goal_scorers, game_flow and the
+# goalie check in goalie_stats.py must agree on it.
+from goalie_stats import is_empty_net
+
 NHL_PERIOD_LABELS = {1: "1st", 2: "2nd", 3: "3rd", 4: "OT", 5: "SO"}
 NFL_PERIOD_LABELS = {1: "Q1", 2: "Q2", 3: "Q3", 4: "Q4"}
 
@@ -256,7 +261,7 @@ def nhl_game_flow(game: dict, boston_abbrev: str = "BOS") -> dict | None:
         else:
             o += 1
         events.append({"period": period, "boston": b, "opponent": o,
-                       "empty_net": g.get("goalModifier") == "empty-net"})
+                       "empty_net": is_empty_net(g.get("goalModifier"))})
 
     desc = game.get("periodDescriptor", {}) or {}
     period_type = desc.get("periodType", "REG")

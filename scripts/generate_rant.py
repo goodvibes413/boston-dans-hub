@@ -28,6 +28,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from game_context import neutral_matchup, special_reason
+from goalie_stats import checked_game_goalies, did_not_play
 from pipeline_dates import as_of_iso, et_date_iso, is_upcoming_game
 from us_holidays import DEFAULT_TRADITIONS, compute_holiday_context, load_traditions
 from pathlib import Path
@@ -1650,6 +1651,70 @@ def compute_game_flows(rolling, today_iso: str | None = None) -> list[dict]:
     return flows
 
 
+def check_rolling_goalies(rolling):
+    """
+    A copy of the rolling store whose Bruins goalie lines are the checked ones
+    (goalie_stats.checked_game_goalies): explicit saves, shots_against,
+    goals_against, save_pct and write_as, or `stats_withheld` and no numbers.
+
+    fetch_nhl.py checks a line before writing it. This runs the same checks
+    again at prompt time, because the store keeps up to seven days of lines,
+    some written before 2026-12-11. A wrong number that is still in ROLLING_7DAY
+    would reach the writer even if GOALIE_LINES left it out.
+    """
+    if not isinstance(rolling, dict):
+        return rolling
+    out = json.loads(json.dumps(rolling))
+    for day in out.get("days") or []:
+        team = day.get("bruins") if isinstance(day, dict) else None
+        box = team.get("boxscore") if isinstance(team, dict) else None
+        if isinstance(box, dict) and box.get("played") and isinstance(box.get("goalies"), list):
+            box["goalies"], _ = checked_game_goalies(box)
+    return out
+
+
+GOALIE_PROMPT_FIELDS = ("name", "decision", "saves", "shots_against", "goals_against",
+                        "save_pct", "write_as", "stats_withheld")
+
+
+def compute_goalie_lines(rolling, today_iso: str | None = None) -> list[dict]:
+    """
+    Every Bruins goalie who played in the rolling window, newest game first,
+    with the game's date, opponent and final score: the GOALIE_LINES block.
+
+    2026-12-11: the brew said DiPietro "turned away 34 shots" and the Heater
+    card said he "stopped 34 of 35 shots", while the News headline in the same
+    post (ESPN's recap) said 33 saves. The line sat deep in ROLLING_7DAY as
+    {saves, shots_against, save_pct}, with no goals against and nothing saying
+    which count was the saves. It now comes out under its own heading, already
+    checked, with the one phrasing to copy, the same move as GAME_FLOW.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    games = []
+    for game in _extract_team_games(rolling, "bruins"):
+        gdate = str(game.get("game_date", ""))[:10]
+        if not game.get("played") or not gdate or gdate >= today_iso:
+            continue
+        lines, _ = checked_game_goalies(game)
+        lines = [{k: line[k] for k in GOALIE_PROMPT_FIELDS if k in line}
+                 for line in lines if not did_not_play(line)]
+        if not lines:
+            continue
+        entry = {"team": "bruins", "game_date": gdate,
+                 "opponent": game.get("opponent", "")}
+        try:
+            entry["game_day_of_week"] = date.fromisoformat(gdate).strftime("%A")
+        except ValueError:
+            pass
+        entry["final_score"] = {"bruins": game.get("bruins_score"),
+                                "opponent": game.get("opponent_score")}
+        entry["goalies"] = lines
+        games.append(entry)
+    games.sort(key=lambda e: e["game_date"], reverse=True)
+    return games
+
+
 def _add_game_context(entry: dict, game: dict) -> dict:
     """
     Copy a schedule game's neutral site, city, Cup label and record flag onto a
@@ -1977,7 +2042,7 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         "Every game carries `game_date` AND `game_day_of_week`. If you name the "
         "day a result happened, copy that field. Never count back from a date.\n\n"
         "ROLLING_7DAY:\n"
-        f"{json.dumps(rolling, indent=2)}\n\n"
+        f"{json.dumps(check_rolling_goalies(rolling), indent=2)}\n\n"
     )
     game_flows = compute_game_flows(rolling, today_iso)
     if game_flows:
@@ -1990,6 +2055,27 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "with no entry here (the Celtics always) has no flow data: say who won "
             "and by how much, and make no tie, lead or comeback claim):\n"
             f"{json.dumps(game_flows, indent=2)}\n\n"
+        )
+    goalie_lines = compute_goalie_lines(rolling, today_iso)
+    if goalie_lines:
+        message += (
+            "GOALIE_LINES (every Bruins goalie who played in the window, from the NHL "
+            "box score, checked: saves + goals_against == shots_against, and the "
+            "goals against reconcile with the opponent's final score; empty-net "
+            "goals are charged to no goalie). The ONLY source for a goalie number "
+            "anywhere in the post, trend_watch included:\n"
+            "- Quote saves, shots and goals against ONLY from these fields, and write "
+            "them as `write_as` says: \"X saves on Y shots\". Never \"stopped Y\", "
+            "\"turned away Y shots\" or \"Y of Y+1\": `shots_against` is every shot "
+            "he faced, saves INCLUDED, so it is never the saves and you never add a "
+            "goal on top of it.\n"
+            "- `goals_against` is how many got past him. A save percentage, if you "
+            "use one, is `save_pct` as written (.971), never worked out yourself.\n"
+            "- A goalie with `stats_withheld` has numbers that did not add up: name "
+            "him and his result, and quote NO save, shot or goals-against number "
+            "for him.\n"
+            "- LATEST_NEWS headlines are not a source for these numbers.\n"
+            f"{json.dumps(goalie_lines, indent=2)}\n\n"
         )
     if emotional_context:
         message += (
@@ -2320,7 +2406,8 @@ exasperated, superstitious, whatever last night earned. Big swings. Make the rea
 
 HARD CONSTRAINTS:
 - Do NOT change, add, or remove any stat, score, record, player name, team name, or event.
-  Every number and every name stays exactly as written in the draft.
+  Every number and every name stays exactly as written in the draft. A goalie's
+  "X saves on Y shots" keeps exactly that wording (never "stopped X of Y", never "turned away Y").
 - Keep the SAME number of morning_brew paragraphs, covering the same stories in the same order.
 - Keep the same trend_watch and news_digest entries (same players, same headlines, same URLs);
   you may rewrite only their dans_take text — and those SHOULD get funnier too. A trend card's

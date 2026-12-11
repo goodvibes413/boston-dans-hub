@@ -866,6 +866,7 @@ def publish_evals_to_docs(archive_dir: Path = ARCHIVE_DIR,
             22: "Describes a player on the injury report's out list as playing",
             23: "Calls a run a streak the team's results don't show (one game is not a streak)",
             24: "Calls a player out who isn't on the injury report, or names the wrong Lindholm",
+            25: "Gives a goalie saves, shots or goals against his box-score line doesn't show",
         }
         rules = [
             {"number": n, "title": RULE_TITLES[n], "summary": rule_summaries.get(n, "")}
@@ -1201,7 +1202,8 @@ def main():
                      "venue_check": "unknown", "season_phase_check": "unknown",
                      "game_flow_check": "unknown", "time_split_check": "unknown",
                      "out_player_check": "unknown", "streak_check": "unknown",
-                     "out_claim_check": "unknown", "flagged_phrases": []},
+                     "out_claim_check": "unknown", "goalie_stat_check": "unknown",
+                     "flagged_phrases": []},
         "attempts": [],
     }
 
@@ -1280,6 +1282,7 @@ def main():
                 out_player_flags = enriched.get("out_player_flags", [])
                 streak_flags = enriched.get("streak_flags", [])
                 out_claim_flags = enriched.get("out_claim_flags", [])
+                goalie_stat_flags = enriched.get("goalie_stat_flags", [])
                 # Reported separately: the dashboard maps repetition_check to rule
                 # 10, so a schedule flag folded in there would blame voice repetition
                 # for a phantom game. Fall back to the whole pre-pass list for an
@@ -1291,7 +1294,8 @@ def main():
                      and f not in weekday_flags and f not in venue_flags
                      and f not in season_phase_flags and f not in game_flow_flags
                      and f not in time_split_flags and f not in out_player_flags
-                     and f not in streak_flags and f not in out_claim_flags],
+                     and f not in streak_flags and f not in out_claim_flags
+                     and f not in goalie_stat_flags],
                 )
                 evals_doc["pre_pass"] = {
                     "repetition_check": "fail" if repetition_flags else "pass",
@@ -1305,6 +1309,7 @@ def main():
                     "out_player_check": "fail" if out_player_flags else "pass",
                     "streak_check": "fail" if streak_flags else "pass",
                     "out_claim_check": "fail" if out_claim_flags else "pass",
+                    "goalie_stat_check": "fail" if goalie_stat_flags else "pass",
                     "flagged_phrases": pre_pass_flags,
                 }
 

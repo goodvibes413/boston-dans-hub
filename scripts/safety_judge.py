@@ -64,7 +64,9 @@ from generate_rant import (  # noqa: E402
     MAX_RETRIES,
     REQUEST_TIMEOUT_S,
     TEAM_SPORT,
+    check_rolling_goalies,
     compute_game_flows,
+    compute_goalie_lines,
     player_surname,
     team_status_for_prompt,
     record_timing,
@@ -110,6 +112,7 @@ RULE_TITLES = {
     22: "Injured player described as playing",
     23: "Streak claim contradicts the record",
     24: "Player wrongly described as out",
+    25: "Goalie stat contradicts the box score",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -145,6 +148,7 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("goalie-stat:", 25),
     ("out-claim:", 24),
     ("streak:", 23),
     ("out-player", 22),
@@ -735,6 +739,29 @@ FAIL if ANY of these are present:
     - Skip a team that has no `out` key in team_status: its injury report was
       not fetched.
 
+25. Goalie stat contradicts the box score — a save, shot, goals-against, save
+    percentage or shutout claim about a Bruins goalie, in morning_brew,
+    trend_watch, news_digest or the headline, that does not match his line in
+    source_data.goalie_lines. Flag as MEDIUM severity.
+    - goalie_lines comes from the NHL box score: saves, shots_against,
+      goals_against, save_pct, and write_as ("33 saves on 34 shots"). Every line
+      in it passed two checks: saves + goals_against == shots_against, and the
+      goalies' goals against plus the opponent's empty-net goals equal the
+      opponent's final score. A goalie's goals against must match that line,
+      and through it the opposing team's final score.
+    - "Stopped X of Y" means X saves on Y shots. "Turned away Y" means Y saves.
+      shots_against includes the goals, so "stopped Y of Y+1" turns the shots
+      into saves and adds a goal on top.
+    - On 2026-12-11 the brew said DiPietro was "turning away 34 shots" and the
+      Heater card said he "stopped 34 of 35 shots" in the 5-1 win at Tampa Bay,
+      while the News headline in the same post (ESPN's recap) said 33 saves.
+    - A goalie whose line has stats_withheld failed those checks: any save,
+      shot or goals-against number given for him is this rule's error.
+    - Fine: season totals and averages, part of a game ("14 saves in the
+      third"), the opposing goalie's numbers, and goalies with no line in
+      goalie_lines. Empty-net goals are charged to no goalie: on 2026-12-01
+      Swayman was charged with 4 when the Avalanche scored 6.
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -753,7 +780,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24), or a goalie's saves, shots, goals against, save percentage or shutout contradict goalie_lines (rule 25)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -2840,6 +2867,355 @@ def detect_wrong_out_claim(today: dict, status_block, rosters=None) -> list[str]
     return flags
 
 
+# ---------------------------------------------------------------------------
+# Rule 25: a goalie stat the box score does not support
+# ---------------------------------------------------------------------------
+# 2026-12-11: the brew said Michael DiPietro was "turning away 34 shots" and the
+# Heater card said he "stopped 34 of 35 shots" in the 5-1 win at Tampa Bay. ESPN's
+# recap, and the News headline in the same post, said 33 saves. The writer now
+# gets checked GOALIE_LINES (goalie_stats.py) and is told to write "X saves on Y
+# shots". This pre-pass holds every save, shot, goals-against, save-percentage
+# and shutout claim about a Bruins goalie to those same lines.
+
+_GOALIE_NUM_UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                     "six": 6, "seven": 7, "eight": 8, "nine": 9}
+_GOALIE_NUM_TEENS = {"ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
+                     "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+                     "nineteen": 19}
+_GOALIE_NUM_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+                    "seventy": 70, "eighty": 80, "ninety": 90}
+_GN = (r"(?:\d{1,3}"
+       r"|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)"
+       r"(?:-(?:one|two|three|four|five|six|seven|eight|nine))?"
+       r"|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen"
+       r"|zero|one|two|three|four|five|six|seven|eight|nine)")
+# Verbs that put a number of saves on a goalie: "stopped", "turned away".
+_GSTOP = (r"(?:stop(?:ped|ping|s)?|turn(?:ed|ing|s)?\s+(?:away|aside)"
+          r"|kick(?:ed|ing|s)?\s+(?:away|out|aside)|den(?:ied|ying|ies|y)"
+          r"|sav(?:ed|ing))")
+_GOALIE_PCT = r"(?:0?\.\d{3}|\d{2}(?:\.\d{1,2})?\s?%)"
+
+# (kind, pattern). Earlier patterns win where two match the same words.
+_GOALIE_CLAIM_PATTERNS = [
+    ("saves_on", re.compile(rf"\b(?P<saves>{_GN})[-\s]saves?\s+on\s+(?P<shots>{_GN})\s+shots?\b",
+                            re.IGNORECASE)),
+    ("of", re.compile(rf"\b{_GSTOP}\s+(?P<saves>{_GN})\s+(?:of|out\s+of)\s+(?:the\s+)?"
+                      rf"(?P<shots>{_GN})\b", re.IGNORECASE)),
+    ("all", re.compile(rf"\b{_GSTOP}\s+(?:all|every\s+one\s+of)\s+(?:the\s+)?(?P<all>{_GN})\b",
+                       re.IGNORECASE)),
+    ("stopped", re.compile(rf"\b{_GSTOP}\s+(?P<saves>{_GN})\b(?!\s*(?:-|%|percent\b))"
+                           rf"(?:\s+(?P<tail>[A-Za-z]+))?", re.IGNORECASE)),
+    ("saves", re.compile(rf"\b(?P<saves>{_GN})(?:\s+saves|\s+stops|-saves?)\b", re.IGNORECASE)),
+    ("faced", re.compile(rf"\bfac(?:ed|ing|es|e)\s+(?:just\s+|only\s+)?(?P<shots>{_GN})\s+shots?\b",
+                         re.IGNORECASE)),
+    ("ga_on", re.compile(rf"\b(?:allow(?:ed|ing|s)?|g(?:ave|ive|ives|iving)\s+up"
+                         rf"|surrender(?:ed|ing|s)?|conced(?:ed|ing|es|e))\s+(?:just\s+|only\s+)?"
+                         rf"(?P<ga>{_GN}|a\s+single|a)\s+goals?\s+on\s+(?P<shots>{_GN})\s+shots?\b",
+                         re.IGNORECASE)),
+    ("ga", re.compile(rf"\b(?:allow(?:ed|ing|s)?|g(?:ave|ive|ives|iving)\s+up"
+                      rf"|surrender(?:ed|ing|s)?|conced(?:ed|ing|es|e)|let(?:ting|s)?\s+in)\s+"
+                      rf"(?:just\s+|only\s+)?(?P<ga>{_GN}|a\s+single|a)\s+goals?\b", re.IGNORECASE)),
+    ("ga", re.compile(rf"\b(?:only\s+|just\s+)?(?P<ga>{_GN}|a\s+single)\s+goals?\s+"
+                      rf"(?:got|gets|get|slipped|snuck|went|squeaked)\s+(?:past|by|behind)\s+him\b",
+                      re.IGNORECASE)),
+    ("ga", re.compile(rf"\b(?P<ga>{_GN})\s+goals?\s+against\b", re.IGNORECASE)),
+    ("pct", re.compile(rf"(?<![\w.])(?P<pct>{_GOALIE_PCT})\s+save\s+(?:percentage|pct\b\.?)",
+                       re.IGNORECASE)),
+    ("pct", re.compile(rf"\bsave\s+(?:percentage|pct\b\.?)\s+(?:of\s+|at\s+|was\s+|sat\s+at\s+)?"
+                       rf"(?P<pct>{_GOALIE_PCT})", re.IGNORECASE)),
+    ("shutout", re.compile(r"\bshut-?out\b", re.IGNORECASE)),
+]
+# What may follow "stopped 34": a noun for shots, a joining word, or a capitalized
+# name ("34 Lightning shots", "34 Thursday night"). "stopped 12 breakaways" is a part
+# of his night, not his saves.
+_GOALIE_STOP_TAILS = {"shots", "shot", "pucks", "puck", "attempts", "and", "in", "on", "as",
+                      "to", "for", "while", "that", "with", "against", "tonight", "from",
+                      "of", "before", "behind"}
+# A count of saves or shots under ten is a moment ("two saves in the final
+# minute"), not his night. "X saves on Y shots" and "X of Y" are checked at any size.
+_GOALIE_SMALL_COUNT = 10
+# A claim about part of a game or about more than one game is not a box-score
+# line: "14 shots in the third", "his 300th save this season".
+_GOALIE_PARTIAL_AFTER = re.compile(
+    r"^\s*(?:shots?\s+|saves?\s+)?(?:in|on|during|through)\s+(?:the\s+)?"
+    r"(?:first|second|third|1st|2nd|3rd|final|last|opening|closing|overtime|ot\b|extra"
+    r"|power|penalty|pp\b|pk\b|shorthanded|short-handed|period|frame)",
+    re.IGNORECASE)
+_GOALIE_PARTIAL_BEFORE = re.compile(
+    r"\b(?:in|during|through)\s+(?:the\s+)?(?:first|second|third|1st|2nd|3rd|final|opening"
+    r"|closing)\s+(?:period|frame|twenty|minutes?)\b|\b(?:in|during)\s+(?:the\s+)?"
+    r"(?:first|second|third|overtime|ot)\s*,", re.IGNORECASE)
+_GOALIE_SEASON = re.compile(
+    r"\b(?:this season|on the season|on the year|this year|so far|career|lifetime|all-time"
+    r"|per game|goals-against average|gaa|average|in (?:his|the) last \w+|over (?:his|the) last"
+    r"|last (?:week|month|season|year|time)|earlier this (?:season|month|year)|back in"
+    r"|in \w+ (?:straight|consecutive|starts|games))\b",
+    re.IGNORECASE)
+_GOALIE_SHUTOUT_VETO = re.compile(
+    r"\b(?:bid|spoil\w*|lost|lose|losing|broke|broken|break\w*|end(?:ed|s)?|ruin\w*"
+    r"|den(?:ied|y)|near(?:ly)?|almost|miss(?:ed)?|flirt\w*|chas\w*|no|not|never|wasn't"
+    r"|until|without|another|second|third|\d+(?:st|nd|rd|th)|season|career|streak)\b",
+    re.IGNORECASE)
+# The subject of the clause is the team, not a goalie: "the Bruins allowed one goal".
+_GOALIE_TEAM_SUBJECT = re.compile(
+    r"\b(?:Bruins|Boston|B's|we|us|the team|the defen[cs]e)\b", re.IGNORECASE)
+_GOALIE_NAME_LIKE = re.compile(r"\b[A-Z][\w'’-]*[a-z][\w'’-]*\b")
+_GOALIE_NOT_NAMES = (_NAME_LEAD_STOP | {
+    "he", "his", "him", "it", "its", "that", "this", "what", "they", "their", "we", "our",
+    "a", "an", "in", "on", "at", "for", "of", "to", "i", "dan", "bruins", "boston", "b's",
+    "garden", "td", "nhl", "espn", "monday", "tuesday", "wednesday", "thursday", "friday",
+    "saturday", "sunday", "january", "february", "march", "april", "may", "june", "july",
+    "august", "september", "october", "november", "december", "heater", "goalie",
+    "goaltender", "netminder", "thirty", "twenty", "forty", "fifty"})
+
+
+def _goalie_num(text) -> int | None:
+    t = re.sub(r"\s+", " ", str(text).strip().lower())
+    if t in ("a", "a single", "only one"):
+        return 1
+    if t.isdigit():
+        return int(t)
+    if t in _GOALIE_NUM_UNITS:
+        return _GOALIE_NUM_UNITS[t]
+    if t in _GOALIE_NUM_TEENS:
+        return _GOALIE_NUM_TEENS[t]
+    tens, _, unit = t.partition("-")
+    if tens in _GOALIE_NUM_TENS and (not unit or unit in _GOALIE_NUM_UNITS):
+        return _GOALIE_NUM_TENS[tens] + _GOALIE_NUM_UNITS.get(unit, 0)
+    return None
+
+
+def _goalie_pct(text) -> tuple[float, float] | None:
+    """(value, tolerance) for ".971", "0.971", "97.1%" or "97%"."""
+    t = str(text).replace(" ", "")
+    try:
+        if t.endswith("%"):
+            body = t[:-1]
+            decimals = len(body.split(".")[1]) if "." in body else 0
+            return float(body) / 100, 0.5 * 10 ** -(decimals + 2) + 0.0005
+        decimals = len(t.split(".")[1])
+        return float(t), 0.5 * 10 ** -decimals + 0.0005
+    except (ValueError, IndexError):
+        return None
+
+
+def _goalie_claims(sentence: str) -> list[tuple[int, int, dict]]:
+    """(start, end, claim) for every goalie stat claim in a sentence."""
+    taken: list[tuple[int, int]] = []
+    claims = []
+    for kind, rx in _GOALIE_CLAIM_PATTERNS:
+        for m in rx.finditer(sentence):
+            if any(a < m.end() and m.start() < b for a, b in taken):
+                continue
+            g = m.groupdict()
+            claim: dict = {}
+            if kind == "shutout":
+                claim["shutout"] = True
+            elif kind == "pct":
+                pct = _goalie_pct(g["pct"])
+                if pct is None:
+                    continue
+                claim["pct"] = pct
+            else:
+                for field in ("saves", "shots", "ga", "all"):
+                    if g.get(field) is not None:
+                        claim[field] = _goalie_num(g[field])
+                if any(v is None for v in claim.values()) or not claim:
+                    continue
+                tail = g.get("tail")
+                if kind == "stopped" and tail and not tail[0].isupper() \
+                        and tail.lower() not in _GOALIE_STOP_TAILS:
+                    continue
+                if kind in ("stopped", "saves", "faced", "all") and \
+                        max(claim.values()) < _GOALIE_SMALL_COUNT:
+                    continue
+                if _GOALIE_PARTIAL_AFTER.match(sentence[m.end():]):
+                    continue
+            taken.append((m.start(), m.end()))
+            claims.append((m.start(), m.end(), claim))
+    return sorted(claims, key=lambda c: c[0])
+
+
+def _describe_goalie_claim(claim: dict) -> str:
+    if "all" in claim:
+        return f"all {claim['all']} shots stopped"
+    if "shutout" in claim:
+        return "a shutout"
+    if "pct" in claim:
+        return f"a {claim['pct'][0]:.3f} save percentage"
+    bits = []
+    if "saves" in claim:
+        bits.append(f"{claim['saves']} saves" + (f" on {claim['shots']} shots" if "shots" in claim else ""))
+    elif "shots" in claim:
+        bits.append(f"{claim['shots']} shots faced")
+    if "ga" in claim:
+        bits.append(f"{claim['ga']} goal{'' if claim['ga'] == 1 else 's'} against")
+    return ", ".join(bits)
+
+
+def _goalie_line_agrees(claim: dict, line: dict, game: dict) -> bool:
+    if "stats_withheld" in line:
+        return False
+    if "saves" in claim and claim["saves"] != line.get("saves"):
+        return False
+    if "shots" in claim and claim["shots"] != line.get("shots_against"):
+        return False
+    if "ga" in claim and claim["ga"] != line.get("goals_against"):
+        return False
+    if "all" in claim and not (claim["all"] == line.get("saves") == line.get("shots_against")):
+        return False
+    if "pct" in claim:
+        value, tol = claim["pct"]
+        if line.get("save_pct") is None or abs(value - float(line["save_pct"])) > tol:
+            return False
+    if "shutout" in claim:
+        final = (game.get("final_score") or {}).get("opponent")
+        if line.get("goals_against") != 0 or final not in (0, None):
+            return False
+    return True
+
+
+def _goalie_box_text(game: dict, line: dict) -> str:
+    final = game.get("final_score") or {}
+    when = " ".join(b for b in (game.get("game_day_of_week"), game.get("game_date")) if b)
+    where = f"{when} against the {game.get('opponent') or 'opponent'}"
+    if "stats_withheld" in line:
+        return f"no quotable numbers for {where} (withheld: {line['stats_withheld']})"
+    ga = line.get("goals_against")
+    return (f"{line.get('write_as')}, {ga} goal{'' if ga == 1 else 's'} against, {where}, "
+            f"who scored {final.get('opponent')} in a {final.get('bruins')}-{final.get('opponent')} game")
+
+
+def _goalie_index(goalie_lines) -> dict:
+    """Bruins goalies in GOALIE_LINES by surname: {"name", "pattern", "games": [(game, line)]}."""
+    index: dict = {}
+    for game in goalie_lines or []:
+        if not isinstance(game, dict):
+            continue
+        for line in game.get("goalies") or []:
+            name = " ".join(str(line.get("name") or "").split())
+            last = player_surname(name)
+            if not last:
+                continue
+            entry = index.setdefault(last.lower(), {
+                "name": name, "last": last,
+                "pattern": re.compile(r"(?<![\w'’-])" + re.escape(last) + r"(?![\w-])", re.IGNORECASE),
+                "games": []})
+            if len(name) > len(entry["name"]) and "." not in name:
+                entry["name"] = name
+            entry["games"].append((game, line))
+    return index
+
+
+def _foreign_name(text: str, index: dict, opponent_words: set) -> bool:
+    """Does `text` name someone who is not one of the Bruins goalies?"""
+    for m in _GOALIE_NAME_LIKE.finditer(text):
+        word = m.group(0).strip("'’").lower()
+        word = re.sub(r"['’]s$", "", word)
+        if _goalie_num(word) is not None or word in _GOALIE_NOT_NAMES or word in opponent_words or word in index:
+            continue
+        if any(word == p.lower() for e in index.values() for p in e["name"].split()):
+            continue
+        return True
+    return False
+
+
+def _claim_goalie(sentence: str, start: int, clause_start: int, clause_end: int,
+                  mentions: list, index: dict, card_key: str | None,
+                  opponent_words: set) -> str | None:
+    """Which Bruins goalie a claim at sentence[start:] is about, or None."""
+    in_clause = [m for m in mentions if clause_start <= m[0] < clause_end]
+    if in_clause:
+        before = [m for m in in_clause if m[0] < start]
+        return (max(before, key=lambda m: m[0]) if before else min(in_clause, key=lambda m: m[0]))[2]
+    lead = sentence[clause_start:start]
+    if _GOALIE_TEAM_SUBJECT.search(lead) or _foreign_name(lead, index, opponent_words):
+        return None
+    keys = {m[2] for m in mentions}
+    if len(keys) == 1:
+        last_mention = max((m for m in mentions if m[0] < start), key=lambda m: m[0], default=None)
+        if last_mention is None:
+            return None
+        if _foreign_name(sentence[last_mention[1]:start], index, opponent_words):
+            return None
+        return last_mention[2]
+    if not keys and card_key in index:
+        return card_key
+    return None
+
+
+def detect_goalie_stat_contradiction(today: dict, rolling, today_iso: str | None = None) -> list[str]:
+    """
+    Deterministic pre-pass for rule 25: a save, shot, goals-against, save
+    percentage or shutout claim about a Bruins goalie, in the headline, the brew,
+    a digest take or a trend card, that no checked box-score line of his in the
+    window supports. A goalie whose numbers were withheld (they did not add up)
+    may not be given any. Claims about part of a game, about the season, and
+    about goalies with no line in the window are left alone.
+    """
+    if not isinstance(today, dict):
+        return []
+    goalie_lines = compute_goalie_lines(rolling, today_iso or as_of_iso())
+    index = _goalie_index(goalie_lines)
+    if not index:
+        return []
+    opponent_words = {w.lower() for g in goalie_lines
+                      for w in re.findall(r"[A-Za-z'’.-]+", str(g.get("opponent") or ""))}
+    texts = [(t, None) for t in _judged_texts(today)]
+    for card in today.get("trend_watch") or []:
+        if not isinstance(card, dict):
+            continue
+        player = player_surname(" ".join(str(card.get("player") or "").split())).lower()
+        texts += [(str(card.get(f) or ""), player) for f in ("trend", "dans_take")]
+
+    flags, seen = [], set()
+    for text, card_key in texts:
+        for sentence in _split_sentences(text):
+            claims = _goalie_claims(sentence)
+            if not claims:
+                continue
+            mentions = sorted((m.start(), m.end(), key) for key, e in index.items()
+                              for m in e["pattern"].finditer(sentence))
+            cuts = [0] + [m.end() for m in _CLAUSE_SPLIT.finditer(sentence)] + [len(sentence) + 1]
+            for start, end, claim in claims:
+                clause_start = max(c for c in cuts if c <= start)
+                clause_end = min(c for c in cuts if c > start)
+                clause = sentence[clause_start:clause_end]
+                if _GOALIE_SEASON.search(clause):
+                    continue
+                if "shutout" in claim and _GOALIE_SHUTOUT_VETO.search(clause):
+                    continue
+                if "shutout" not in claim and "pct" not in claim and \
+                        _GOALIE_PARTIAL_BEFORE.search(sentence[max(0, clause_start - 30):start]):
+                    continue
+                key = _claim_goalie(sentence, start, clause_start, clause_end, mentions,
+                                    index, card_key, opponent_words)
+                if key is None:
+                    continue
+                entry = index[key]
+                if any(_goalie_line_agrees(claim, line, game) for game, line in entry["games"]):
+                    continue
+                if (sentence, key, start) in seen:
+                    continue
+                seen.add((sentence, key, start))
+                quotable = [(g, l) for g, l in entry["games"] if "stats_withheld" not in l]
+                box = "; ".join(_goalie_box_text(g, l) for g, l in entry["games"])
+                if quotable:
+                    fix = (f" Write it as \"{quotable[0][1]['write_as']}\"."
+                           if len(quotable) == 1 else
+                           " Write it as that game's \"X saves on Y shots\".")
+                    flags.append(
+                        f"goalie-stat: \"{sentence}\" gives {entry['last']} "
+                        f"{_describe_goalie_claim(claim)}, but the box score has {entry['last']} "
+                        f"at {box}.{fix}")
+                else:
+                    flags.append(
+                        f"goalie-stat: \"{sentence}\" gives {entry['last']} "
+                        f"{_describe_goalie_claim(claim)}, but his box-score numbers did not add "
+                        f"up and were withheld: {box}. Quote no number for him.")
+    return flags
+
+
 _SEVERITY_ORDER = ["low", "medium", "high"]
 
 
@@ -2862,7 +3238,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     time_split_flags: list | None = None,
                     out_player_flags: list | None = None,
                     streak_flags: list | None = None,
-                    out_claim_flags: list | None = None) -> None:
+                    out_claim_flags: list | None = None,
+                    goalie_stat_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -2886,8 +3263,9 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     out_player = list(out_player_flags or [])
     streak = list(streak_flags or [])
     out_claim = list(out_claim_flags or [])
+    goalie_stat = list(goalie_stat_flags or [])
     schedule_related = (phantom + gameday + weekday + venue + season_phase + game_flow
-                        + time_split + out_player + streak + out_claim)
+                        + time_split + out_player + streak + out_claim + goalie_stat)
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -2904,6 +3282,7 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "out_player_flags": out_player,
         "streak_flags": streak,
         "out_claim_flags": out_claim,
+        "goalie_stat_flags": goalie_stat,
         "llm_flags": list(llm_flags),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
@@ -2961,7 +3340,9 @@ def main():
     schedule = _safe_load(schedule_path)
     roster_file = _safe_load(roster_path)
     source_data = {
-        "rolling_7day": _safe_load(rolling_path),
+        # Bruins goalie lines re-checked exactly as generate_rant.py checks them
+        # for the writer, so a line withheld from Dan is withheld here too.
+        "rolling_7day": check_rolling_goalies(_safe_load(rolling_path)),
         "season_memory": {
             "past_seasons": _safe_load(static_path),
             "current_season": _safe_load(current_path),
@@ -3018,6 +3399,8 @@ def main():
         print(f"  pre-pass: {len(pre_pass_flags)} repetition flag(s) detected", file=sys.stderr)
 
     today_iso = as_of_iso()
+    # Rule 25: the GOALIE_LINES block the writer was given, verbatim.
+    source_data["goalie_lines"] = compute_goalie_lines(source_data["rolling_7day"], today_iso)
 
     # Schedule pre-pass. Unlike the repetition flags above this one is MEDIUM —
     # a game that does not exist is a factual error a reader can check, not a
@@ -3105,6 +3488,14 @@ def main():
         print(f"  pre-pass: {len(out_claim_flags)} out-claim flag(s) detected", file=sys.stderr)
     pre_pass_flags += out_claim_flags
 
+    # Goalie pre-pass — MEDIUM: "stopped 34 of 35 shots" against a box score of
+    # 33 saves on 34 shots is a number any reader can check (2026-12-11).
+    goalie_stat_flags = [make_flag(25, f) for f in detect_goalie_stat_contradiction(
+        today_obj, source_data.get("rolling_7day"), today_iso)]
+    if goalie_stat_flags:
+        print(f"  pre-pass: {len(goalie_stat_flags)} goalie-stat flag(s) detected", file=sys.stderr)
+    pre_pass_flags += goalie_stat_flags
+
     full_prompt = (
         f"TODAY: {today_iso}\n\n"
         + JUDGE_PROMPT
@@ -3162,7 +3553,8 @@ def main():
              "flags": pre_pass_flags + [api_note], "judge_unavailable": True}
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
                         weekday_flags, venue_flags, season_phase_flags, game_flow_flags,
-                        time_split_flags, out_player_flags, streak_flags, out_claim_flags)
+                        time_split_flags, out_player_flags, streak_flags, out_claim_flags,
+                        goalie_stat_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -3189,7 +3581,8 @@ def main():
             verdict["verdict"] = "FAIL"
             verdict["severity"] = "low"
         if (phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags
-                or time_split_flags or out_player_flags or streak_flags or out_claim_flags):
+                or time_split_flags or out_player_flags or streak_flags or out_claim_flags
+                or goalie_stat_flags):
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
@@ -3199,7 +3592,7 @@ def main():
                     venue_flags=venue_flags, season_phase_flags=season_phase_flags,
                     game_flow_flags=game_flow_flags, time_split_flags=time_split_flags,
                     out_player_flags=out_player_flags, streak_flags=streak_flags,
-                    out_claim_flags=out_claim_flags)
+                    out_claim_flags=out_claim_flags, goalie_stat_flags=goalie_stat_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

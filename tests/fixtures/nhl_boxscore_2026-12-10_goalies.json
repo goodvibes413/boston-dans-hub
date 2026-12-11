@@ -1,0 +1,94 @@
+{
+  "_fixture_notes": "Trimmed https://api-web.nhle.com/v1/gamecenter/2026020502/boxscore (BOS 5 at TBL 1, 2026-12-10): team totals and both goalie lists. The boxscore names the goalie \"M. DiPietro\". One deliberate edit. The NHL feed, fetched 2026-12-11, credited DiPietro with 34 saves on 35 shots (saveShotsAgainst \"34/35\", savePctg 0.971429) and gave Tampa Bay 35 shots on goal. ESPN's recap (gameId 401892897) has 33 saves on 34 shots, and that is the line this fixture carries: saves 33, shotsAgainst 34, goalsAgainst 1, savePctg 0.970588, Tampa Bay sog 34. His even-strength / power-play splits are dropped, not guessed.",
+  "id": 2026020502,
+  "gameDate": "2026-12-10",
+  "awayTeam": {
+    "abbrev": "BOS",
+    "score": 5,
+    "sog": 30
+  },
+  "homeTeam": {
+    "abbrev": "TBL",
+    "score": 1,
+    "sog": 34
+  },
+  "playerByGameStats": {
+    "awayTeam": {
+      "goalies": [
+        {
+          "playerId": 8480280,
+          "sweaterNumber": 1,
+          "name": {
+            "default": "J. Swayman"
+          },
+          "position": "G",
+          "saveShotsAgainst": "0/0",
+          "goalsAgainst": 0,
+          "toi": "00:00",
+          "starter": false,
+          "shotsAgainst": 0,
+          "saves": 0,
+          "evenStrengthShotsAgainst": "0/0",
+          "powerPlayShotsAgainst": "0/0",
+          "shorthandedShotsAgainst": "0/0"
+        },
+        {
+          "playerId": 8480022,
+          "sweaterNumber": 30,
+          "name": {
+            "default": "M. DiPietro"
+          },
+          "position": "G",
+          "saveShotsAgainst": "33/34",
+          "savePctg": 0.970588,
+          "goalsAgainst": 1,
+          "toi": "60:00",
+          "starter": true,
+          "decision": "W",
+          "shotsAgainst": 34,
+          "saves": 33
+        }
+      ]
+    },
+    "homeTeam": {
+      "goalies": [
+        {
+          "playerId": 8483710,
+          "sweaterNumber": 35,
+          "name": {
+            "default": "D. Hildeby"
+          },
+          "position": "G",
+          "saveShotsAgainst": "0/0",
+          "goalsAgainst": 0,
+          "toi": "00:00",
+          "starter": false,
+          "shotsAgainst": 0,
+          "saves": 0,
+          "evenStrengthShotsAgainst": "0/0",
+          "powerPlayShotsAgainst": "0/0",
+          "shorthandedShotsAgainst": "0/0"
+        },
+        {
+          "playerId": 8476883,
+          "sweaterNumber": 88,
+          "name": {
+            "default": "A. Vasilevskiy"
+          },
+          "position": "G",
+          "saveShotsAgainst": "26/30",
+          "savePctg": 0.866667,
+          "goalsAgainst": 4,
+          "toi": "58:46",
+          "starter": true,
+          "decision": "L",
+          "shotsAgainst": 30,
+          "saves": 26,
+          "evenStrengthShotsAgainst": "23/26",
+          "powerPlayShotsAgainst": "3/4",
+          "shorthandedShotsAgainst": "0/0"
+        }
+      ]
+    }
+  }
+}

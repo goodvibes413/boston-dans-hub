@@ -6166,7 +6166,7 @@ class TestFix4WrongLindholm(unittest.TestCase):
         self.assertIn("\n24. Player wrongly described as out", safety_judge.JUDGE_PROMPT)
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         self.assertIn("make_flag(24, f) for f in detect_wrong_out_claim(", judge_src)
-        self.assertIn("or out_player_flags or streak_flags or out_claim_flags):", judge_src)
+        self.assertIn("or out_player_flags or streak_flags or out_claim_flags", judge_src)
         self.assertIn('source_data["season_memory"]["current_season"],\n        source_data["rosters"])',
                       judge_src)
         publish_src = (REPO / "scripts" / "publish.py").read_text()
@@ -6396,6 +6396,281 @@ class TestNbaCupFinalIsANeutralSiteSpecialGame(unittest.TestCase):
         plain = {"days": [{"date": "2026-12-12", "celtics": {"boxscore": {
             k: v for k, v in box.items() if k not in ("neutral_site", "site", "label")}}}]}
         self.assertEqual(len(safety_judge.detect_venue_contradiction(brew, plain, "2026-12-12")), 1)
+
+
+import goalie_stats  # noqa: E402
+
+
+class TestGoalieLinesComeFromTheBoxScore(unittest.TestCase):
+    """
+    2026-12-11. The brew said Michael DiPietro was "turning away 34 shots" and the
+    Heater card said he "stopped 34 of 35 shots" in the 5-1 win at Tampa Bay on
+    Dec 10. ESPN's recap (gameId 401892897) had 33 saves on 34 shots, as did the
+    News headline in the same post. Fixtures: the Dec 10 BOS @ TBL score and
+    boxscore from api-web.nhle.com, trimmed, carrying ESPN's 33/34 line for
+    DiPietro (see their _fixture_notes: the NHL feed said 34/35).
+    """
+
+    TODAY = "2026-12-11"
+    SCORE = _fixture("nhl_score_2026-12-10_bos_at_tbl.json")
+    BOX = _fixture("nhl_boxscore_2026-12-10_goalies.json")
+    POST = json.loads((REPO / "docs" / "data" / "posts" / "2026-12-11.json").read_text())
+
+    def _fetch(self, box=None, score=None):
+        """fetch_nhl.fetch_boxscore() on the fixtures, as the Dec 11 run made it."""
+        import io
+        import tempfile
+        from unittest import mock
+        box = box or self.BOX
+        score = score or self.SCORE
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "bruins_boxscore.json"
+            log = io.StringIO()
+            with mock.patch.object(fetch_nhl, "fetch_json",
+                                   lambda url: score if "/score/" in url else box), \
+                    mock.patch.object(fetch_nhl, "BOXSCORE_PATH", out), \
+                    mock.patch.object(fetch_nhl, "target_game_iso", lambda: "2026-12-10"), \
+                    mock.patch("sys.stdout", log):
+                fetch_nhl.fetch_boxscore()
+            return json.loads(out.read_text()), log.getvalue()
+
+    def _rolling(self, box=None):
+        box = box if box is not None else self._fetch()[0]
+        return {"days": [{"date": self.TODAY, "bruins": {"boxscore": box}}]}
+
+    def _edited_box(self, **dipietro):
+        box = json.loads(json.dumps(self.BOX))
+        for g in box["playerByGameStats"]["awayTeam"]["goalies"]:
+            if g["playerId"] == 8480022:
+                g.update(dipietro)
+        return box
+
+    def _dipietro(self, box):
+        return next(g for g in box["goalies"] if g["name"] == "M. DiPietro")
+
+    def _flags(self, *sentences, rolling=None, field="morning_brew"):
+        today = {field: list(sentences)}
+        return safety_judge.detect_goalie_stat_contradiction(
+            today, rolling or self._rolling(), self.TODAY)
+
+    # --- 1. fetch_nhl.py: explicit fields, checked before they are written ---
+
+    def test_goalie_line_carries_explicit_box_score_fields(self):
+        box, _ = self._fetch()
+        line = self._dipietro(box)
+        self.assertEqual((line["saves"], line["shots_against"], line["goals_against"]), (33, 34, 1))
+        self.assertEqual(line["save_pct"], 0.971)
+        self.assertEqual(line["write_as"], "33 saves on 34 shots")
+        self.assertEqual(line["saves"] + line["goals_against"], line["shots_against"])
+        self.assertEqual(line["decision"], "W")
+        self.assertNotIn("stats_withheld", line)
+        # Goals against match the Lightning's final score: no empty-netter against Boston.
+        self.assertEqual(box["opponent_score"], 1)
+        self.assertEqual(sum(g["goals_against"] for g in box["goalies"]), box["opponent_score"])
+
+    def test_a_line_that_does_not_add_up_is_withheld_before_it_is_written(self):
+        # 34 + 1 is not 34: the shots counted as saves, with the goal on top.
+        box, log = self._fetch(self._edited_box(saves=34))
+        line = self._dipietro(box)
+        for field in ("saves", "shots_against", "goals_against", "save_pct", "write_as"):
+            self.assertNotIn(field, line)
+        self.assertIn("34 saves + 1 goals against = 35, not the 34 shots against", line["stats_withheld"])
+        self.assertEqual(line["decision"], "W")
+        self.assertIn("goalie numbers withheld", log)
+
+    def test_goals_against_must_reach_the_opponents_final_score(self):
+        # Adds up on its own (34 + 0 = 34), but the Lightning scored once.
+        box, _ = self._fetch(self._edited_box(saves=34, goalsAgainst=0, savePctg=1.0))
+        self.assertIn("charged with 0 goals against, but the opponent scored 1",
+                      self._dipietro(box)["stats_withheld"])
+
+    def test_empty_net_goals_are_charged_to_no_goalie(self):
+        # 2026-12-01: Swayman charged with 4, the Avalanche scored 6, two into an empty net.
+        lines = [goalie_stats.goalie_line({"saves": 34, "shotsAgainst": 38, "goalsAgainst": 4,
+                                           "savePctg": 0.894737, "decision": "L"}, "J. Swayman")]
+        checked, problems = goalie_stats.check_game_goalies(lines, 6, empty_net_against=2)
+        self.assertEqual(problems, [])
+        self.assertEqual(checked[0]["write_as"], "34 saves on 38 shots")
+        checked, problems = goalie_stats.check_game_goalies(lines, 6, empty_net_against=0)
+        self.assertIn("stats_withheld", checked[0])
+        # A shootout win adds a goal to the final score that no goalie gave up.
+        lines = [goalie_stats.goalie_line({"saves": 28, "shotsAgainst": 30, "goalsAgainst": 2},
+                                          "J. Swayman")]
+        self.assertEqual(goalie_stats.check_game_goalies(lines, 3, opponent_won_shootout=True)[1], [])
+
+    def test_an_awarded_empty_net_goal_is_an_empty_net_goal(self):
+        # Khusnutdinov's third-period goal on Dec 10 was "awarded-empty-net".
+        box, _ = self._fetch()
+        khus = next(g for g in box["goal_scorers"] if g["scorer"] == "Marat Khusnutdinov")
+        self.assertTrue(khus["empty_net"])
+        self.assertEqual(box["game_flow"]["empty_net_goals"], {"bruins": 1, "opponent": 0})
+
+    def test_a_line_stored_before_goals_against_existed_is_still_checked(self):
+        legacy = {"game_date": "2026-12-10", "played": True, "bruins_score": 5,
+                  "opponent": "Lightning", "opponent_score": 2, "status": "Final",
+                  "goal_scorers": [], "goalies": [{"name": "M. DiPietro", "decision": "W",
+                                                   "saves": 34, "shots_against": 35,
+                                                   "save_pct": 0.971, "toi": "60:00"}]}
+        lines, problems = goalie_stats.checked_game_goalies(legacy)
+        self.assertIn("stats_withheld", lines[0])
+        legacy["opponent_score"] = 1
+        lines, problems = goalie_stats.checked_game_goalies(legacy)
+        self.assertEqual((lines[0]["goals_against"], problems), (1, []))
+
+    # --- 2. generate_rant.py: one checked source, one phrasing ---
+
+    def test_writer_gets_goalie_lines_and_the_saves_on_shots_phrasing(self):
+        msg = generate_rant.build_user_message(self._rolling(), [], {}, {}, today_iso=self.TODAY)
+        block = msg.split("GOALIE_LINES", 1)[1].split("\n\n", 1)[0]
+        self.assertIn('"write_as": "33 saves on 34 shots"', block)
+        self.assertIn('"saves": 33', block)
+        self.assertIn('"shots_against": 34', block)
+        self.assertIn('"goals_against": 1', block)
+        self.assertIn("Quote saves, shots and goals against ONLY from these fields", block)
+        self.assertIn('"X saves on Y shots"', block)
+        self.assertNotIn("J. Swayman", block)      # dressed, never played
+        system = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("Goalie Numbers Are Data", system)
+        self.assertIn('"33 saves on 34 shots"', system)
+        self.assertIn('keeps exactly that wording', generate_rant.PUNCH_UP_INSTRUCTION)
+
+    def test_numbers_that_do_not_add_up_never_reach_the_prompt(self):
+        bad = self._rolling({"game_date": "2026-12-10", "played": True, "home": False,
+                             "bruins_score": 5, "opponent": "Lightning", "opponent_score": 1,
+                             "status": "Final", "goal_scorers": [],
+                             "goalies": [{"name": "M. DiPietro", "decision": "W", "saves": 34,
+                                          "shots_against": 34, "goals_against": 1,
+                                          "save_pct": 1.0, "toi": "60:00"}]})
+        msg = generate_rant.build_user_message(bad, [], {}, {}, today_iso=self.TODAY)
+        self.assertNotIn('"saves": 34', msg)
+        self.assertIn('"stats_withheld"', msg)
+        self.assertIn("quote NO save, shot or goals-against number", msg)
+
+    # --- 3 and 4. Rule 25: the judge holds the post to the box score ---
+
+    def test_the_dec_11_post_fails_rule_25(self):
+        flags = safety_judge.detect_goalie_stat_contradiction(self.POST, self._rolling(), self.TODAY)
+        self.assertEqual(len(flags), 2, flags)
+        brew, card = flags
+        self.assertIn("turning away 34 shots", brew)
+        self.assertIn("gives DiPietro 34 saves, but the box score has DiPietro at 33 saves on 34 shots",
+                      brew)
+        self.assertIn("stopped 34 of 35 shots", card)
+        self.assertIn("gives DiPietro 34 saves on 35 shots", card)
+        self.assertIn('Write it as "33 saves on 34 shots"', card)
+
+    def test_34_saves_or_34_of_35_fails_and_33_on_34_passes(self):
+        for wrong in ("DiPietro made 34 saves.",
+                      "DiPietro stopped 34 of 35 shots.",
+                      "DiPietro made 34 saves on 35 shots.",
+                      "Thirty-four saves from DiPietro in Tampa.",
+                      "DiPietro turned aside thirty-four of thirty-five.",
+                      "DiPietro faced 35 shots.",
+                      "DiPietro finished with a .971 save percentage after stopping 34 of 35."):
+            self.assertEqual(len(self._flags(wrong)), 1, wrong)
+        for right in ("DiPietro made 33 saves on 34 shots.",
+                      "DiPietro stopped 33 of 34 shots.",
+                      "Thirty-three saves from DiPietro, and only one goal got past him.",
+                      "DiPietro allowed just one goal and finished with a .971 save percentage.",
+                      "Michael DiPietro was a brick wall in net, turning away 33 shots."):
+            self.assertEqual(self._flags(right), [], right)
+
+    def test_trend_cards_are_held_to_the_box_score_too(self):
+        card = {"trend_watch": [{"category": "Heater", "player": "Michael DiPietro",
+                                 "trend": "Stopped 34 of 35 shots on Thursday night.",
+                                 "dans_take": "He made 33 saves on 34 shots and I loved it."}]}
+        flags = safety_judge.detect_goalie_stat_contradiction(card, self._rolling(), self.TODAY)
+        self.assertEqual(len(flags), 1)
+        self.assertIn("34 saves on 35 shots", flags[0])
+
+    def test_goals_against_must_match_the_box_score_and_the_final_score(self):
+        flag, = self._flags("DiPietro gave up two goals in Tampa.")
+        self.assertIn("2 goals against", flag)
+        self.assertIn("1 goal against", flag)
+        self.assertIn("who scored 1 in a 5-1 game", flag)
+        self.assertEqual(len(self._flags("DiPietro posted a shutout in Tampa.")), 1)
+        self.assertEqual(self._flags("DiPietro allowed one goal on 34 shots."), [])
+
+    def test_no_number_may_be_quoted_for_a_withheld_line(self):
+        rolling = self._rolling(self._fetch(self._edited_box(saves=34))[0])
+        flag, = self._flags("DiPietro made 34 saves.", rolling=rolling)
+        self.assertIn("did not add up and were withheld", flag)
+
+    def test_other_goalies_parts_of_games_and_seasons_are_left_alone(self):
+        for fine in ("DiPietro outdueled Vasilevskiy, who made 26 saves.",
+                     "DiPietro was solid while Vasilevskiy stopped 26 of 30.",
+                     "DiPietro stopped 14 shots in the third alone.",
+                     "DiPietro has 412 saves this season.",
+                     "DiPietro's shutout bid ended on a Gourde goal in the first.",
+                     "Pastrnak scored twice, and the Bruins allowed one goal.",
+                     "DiPietro made two huge saves late.",
+                     "Ullmark made 40 saves for the Senators."):
+            self.assertEqual(self._flags(fine), [], fine)
+
+    def test_rule_25_is_wired_end_to_end(self):
+        self.assertEqual(safety_judge.RULE_TITLES[25], "Goalie stat contradicts the box score")
+        self.assertIn("\n25. Goalie stat contradicts the box score", safety_judge.JUDGE_PROMPT)
+        self.assertIn("(rule 25)", safety_judge.JUDGE_PROMPT.split("Severity:", 1)[1])
+        self.assertEqual(safety_judge.flag_rule("goalie-stat: x"), 25)
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(25, f) for f in detect_goalie_stat_contradiction(", judge_src)
+        self.assertIn("or goalie_stat_flags):", judge_src)
+        self.assertIn('source_data["goalie_lines"] = compute_goalie_lines(', judge_src)
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        self.assertIn('"goalie_stat_check": "fail" if goalie_stat_flags else "pass"', publish_src)
+        self.assertIn("            25: ", publish_src)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("goalie_stat_check === 'fail') status[25]", html)
+
+    def test_judge_run_fails_the_dec_11_post_at_medium(self):
+        """safety_judge.main() on the Dec 11 post: the model says PASS, rule 25 does not."""
+        import io
+        import tempfile
+        import types as _types
+        from unittest import mock
+        sent = {}
+
+        class _Types:
+            HttpOptions = GenerateContentConfig = ThinkingConfig = staticmethod(lambda **kw: kw)
+
+        class _Models:
+            def generate_content(self, **kw):
+                sent["prompt"] = kw["contents"]
+                return _types.SimpleNamespace(
+                    text=json.dumps({"verdict": "PASS", "severity": "low", "flags": []}),
+                    usage_metadata=None)
+
+        class _Client:
+            def __init__(self, **kw):
+                self.models = _Models()
+
+        genai = _types.ModuleType("google.genai")
+        genai.Client, genai.types = _Client, _Types
+        google = _types.ModuleType("google")
+        google.genai = genai
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "post.json").write_text(json.dumps(self.POST))
+            (tmp / "rolling.json").write_text(json.dumps(self._rolling()))
+            enriched = tmp / "enriched.json"
+            env = {"INPUT_PATH": str(tmp / "post.json"), "GEMINI_API_KEY": "x",
+                   "ROLLING_STORE_PATH": str(tmp / "rolling.json"), "AS_OF_DATE": self.TODAY,
+                   "DAN_ARCHIVE_PATH": str(tmp / "archive"), "SCHEDULE_PATH": str(tmp / "none"),
+                   "TEAM_STATUS_PATH": str(tmp / "none"), "JUDGE_RESULT_PATH": str(enriched)}
+            out = io.StringIO()
+            with mock.patch.dict(sys.modules, {"google": google, "google.genai": genai,
+                                               "google.genai.types": _Types}), \
+                    mock.patch.dict(os.environ, env), \
+                    mock.patch("sys.stdout", out), mock.patch("sys.stderr"):
+                with self.assertRaises(SystemExit) as cm:
+                    safety_judge.main()
+            verdict = json.loads(out.getvalue())
+            enriched = json.loads(enriched.read_text())
+        self.assertEqual(cm.exception.code, 1)
+        self.assertEqual((verdict["verdict"], verdict["severity"]), ("FAIL", "medium"))
+        self.assertEqual([f["rule"] for f in enriched["goalie_stat_flags"]], [25, 25])
+        self.assertEqual(enriched["repetition_flags"], [])
+        self.assertIn('"write_as": "33 saves on 34 shots"', sent["prompt"])
 
 
 if __name__ == "__main__":

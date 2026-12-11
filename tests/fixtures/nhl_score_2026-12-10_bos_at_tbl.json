@@ -1,0 +1,237 @@
+{
+  "_fixture_notes": "Trimmed https://api-web.nhle.com/v1/score/2026-12-10 to the Bruins game (BOS 5 at TBL 1, id 2026020502). Khusnutdinov's third-period goal is goalModifier \"awarded-empty-net\": no goalie is charged with it. One deliberate edit. The NHL feed, fetched 2026-12-11, credited DiPietro with 34 saves on 35 shots (saveShotsAgainst \"34/35\", savePctg 0.971429) and gave Tampa Bay 35 shots on goal. ESPN's recap (gameId 401892897) has 33 saves on 34 shots, and that is the line this fixture carries: saves 33, shotsAgainst 34, goalsAgainst 1, savePctg 0.970588, Tampa Bay sog 34. His even-strength / power-play splits are dropped, not guessed.",
+  "games": [
+    {
+      "id": 2026020502,
+      "gameType": 2,
+      "gameState": "OFF",
+      "gameDate": "2026-12-10",
+      "periodDescriptor": {
+        "number": 3,
+        "periodType": "REG",
+        "maxRegulationPeriods": 3
+      },
+      "neutralSite": false,
+      "awayTeam": {
+        "id": 6,
+        "name": {
+          "default": "Bruins"
+        },
+        "abbrev": "BOS",
+        "score": 5,
+        "sog": 30
+      },
+      "homeTeam": {
+        "id": 14,
+        "name": {
+          "default": "Lightning"
+        },
+        "abbrev": "TBL",
+        "score": 1,
+        "sog": 34
+      },
+      "goals": [
+        {
+          "period": 1,
+          "periodDescriptor": {
+            "number": 1,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "04:44",
+          "firstName": {
+            "default": "Fraser"
+          },
+          "lastName": {
+            "default": "Minten"
+          },
+          "name": {
+            "default": "F. Minten"
+          },
+          "goalModifier": "none",
+          "teamAbbrev": "BOS",
+          "awayScore": 1,
+          "homeScore": 0,
+          "strength": "ev",
+          "assists": [
+            {
+              "name": {
+                "default": "C. Clifton"
+              }
+            },
+            {
+              "name": {
+                "default": "J. Peterka"
+              }
+            }
+          ]
+        },
+        {
+          "period": 1,
+          "periodDescriptor": {
+            "number": 1,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "13:31",
+          "firstName": {
+            "default": "Matthew"
+          },
+          "lastName": {
+            "default": "Poitras"
+          },
+          "name": {
+            "default": "M. Poitras"
+          },
+          "goalModifier": "none",
+          "teamAbbrev": "BOS",
+          "awayScore": 2,
+          "homeScore": 0,
+          "strength": "ev",
+          "assists": [
+            {
+              "name": {
+                "default": "F. Brunet"
+              }
+            },
+            {
+              "name": {
+                "default": "F. Minten"
+              }
+            }
+          ]
+        },
+        {
+          "period": 1,
+          "periodDescriptor": {
+            "number": 1,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "16:28",
+          "firstName": {
+            "default": "Yanni"
+          },
+          "lastName": {
+            "default": "Gourde"
+          },
+          "name": {
+            "default": "Y. Gourde"
+          },
+          "goalModifier": "none",
+          "teamAbbrev": "TBL",
+          "awayScore": 2,
+          "homeScore": 1,
+          "strength": "ev",
+          "assists": [
+            {
+              "name": {
+                "default": "I. Mikheyev"
+              }
+            },
+            {
+              "name": {
+                "default": "Z. Girgensons"
+              }
+            }
+          ]
+        },
+        {
+          "period": 2,
+          "periodDescriptor": {
+            "number": 2,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "09:43",
+          "firstName": {
+            "default": "JJ"
+          },
+          "lastName": {
+            "default": "Peterka"
+          },
+          "name": {
+            "default": "J. Peterka"
+          },
+          "goalModifier": "none",
+          "teamAbbrev": "BOS",
+          "awayScore": 3,
+          "homeScore": 1,
+          "strength": "pp",
+          "assists": [
+            {
+              "name": {
+                "default": "M. Geekie"
+              }
+            },
+            {
+              "name": {
+                "default": "C. McAvoy"
+              }
+            }
+          ]
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "13:12",
+          "firstName": {
+            "default": "Marat"
+          },
+          "lastName": {
+            "default": "Khusnutdinov"
+          },
+          "name": {
+            "default": "M. Khusnutdinov"
+          },
+          "goalModifier": "awarded-empty-net",
+          "teamAbbrev": "BOS",
+          "awayScore": 4,
+          "homeScore": 1,
+          "strength": "ev",
+          "assists": [
+            {
+              "name": {
+                "default": "P. Zacha"
+              }
+            }
+          ]
+        },
+        {
+          "period": 3,
+          "periodDescriptor": {
+            "number": 3,
+            "periodType": "REG",
+            "maxRegulationPeriods": 3
+          },
+          "timeInPeriod": "14:35",
+          "firstName": {
+            "default": "Morgan"
+          },
+          "lastName": {
+            "default": "Geekie"
+          },
+          "name": {
+            "default": "M. Geekie"
+          },
+          "goalModifier": "none",
+          "teamAbbrev": "BOS",
+          "awayScore": 5,
+          "homeScore": 1,
+          "strength": "ev",
+          "assists": [
+            {
+              "name": {
+                "default": "F. Brunet"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
