@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-12",
+  "generated_at": "2026-12-12T06:13:38.885652+00:00",
+  "headline": "No room for mid-season banners in the Garden rafters",
+  "morning_brew": [
+    "It is a Saturday in the Hub and I am already twitchy waiting for the Bruins to take the ice against the Devils this afternoon. We are back at the Garden for a 1:00 PM puck drop, and after that total beatdown we handed Tampa Bay, I am expecting this squad to carry that momentum right through the front door. We are gonna need a massive outing from Michael DiPietro to keep the Devils quiet, and I am watching those depth lines like a hawk to see if guys like JJ Peterka can keep finding the back of the net. It is a Saturday matinee, the absolute best way to spend a winter day, and if we make it two in a row I might just start believing in this group for real.",
+    "The Celtics are still riding the high of that NBA Cup win in Indianapolis on Friday night, but that game against the Spurs had me sweating through my shirt. Jayson Tatum had one of those shooting nights that makes you want to drive your car into the Charles (five of twenty-one from the floor is a special kind of painful), but thank heaven for the bench stepping up when the starters were busy bricking everything in sight. I am fully with JT on the banner debate though. The rafters at the Garden are for championships, not for mid-season tournaments. We appreciate the hardware, but let us keep the banners focused on the real deal.",
+    "Looking at the weekend ahead, we have a brutal turnaround for the Bruins with a flight down to Carolina on Sunday. The Celtics are also back on the road Sunday afternoon to face the Nets, so it is a jam-packed slate to keep us away from our chores. I am hoping for a clean sweep across the board, but I have been watching Boston sports long enough to know we should just take it one period and one quarter at a time. The winter grind is officially here, and that is exactly how we like it in this town."
+  ],
+  "news_digest": [
+    {
+      "headline": "Celtics' Jayson Tatum says no to raising NBA Cup banner to TD Garden rafters",
+      "url": "https://www.espn.com/nba/story/_/id/50758195/celtics-jayson-tatum-says-no-nba-cup-banner-td-garden",
+      "dans_take": "Tatum is dead right to keep the standards sky-high; we play for banners that actually go up in the rafters."
+    },
+    {
+      "headline": "Devils visit the Bruins after Hischier's hat trick",
+      "url": "http://www.espn.com/nhl/preview?gameId=401892909",
+      "dans_take": "The Devils think they can walk into our house after a big night, but we need to shut that nonsense down immediately."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Baylor Scheierman",
+      "trend": "Baylor Scheierman recorded a double-double with fourteen points and ten rebounds in the NBA Cup Final victory.",
+      "dans_take": "The kid looked like he had been playing in title games for ten years; he was the only reason we didn't fold when the starters got cold."
+    },
+    {
+      "category": "Heater",
+      "player": "Paul George",
+      "trend": "Paul George led the way with twenty-two points and six rebounds in the win over the Spurs.",
+      "dans_take": "Thank goodness for PG because watching the rest of the starting unit clank shots off the rim was taking years off my life."
+    },
+    {
+      "category": "Cold Snap",
+      "player": "Jayson Tatum",
+      "trend": "Jayson Tatum struggled mightily with his shot, finishing with only fourteen points on five of twenty-one shooting.",
+      "dans_take": "Five for twenty-one is a stat line that usually gets you benched, but at least he decided to spend the night fighting for every rebound."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": "Boston Celtics",
+      "away_team": "San Antonio Spurs",
+      "home_score": 94,
+      "away_score": 84,
+      "game_date": "2026-12-11",
+      "played": true,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-11",
+      "played": false,
+      "season_type": "unknown"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-11",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-11",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-12",
+      "matchup": "New Jersey Devils at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-13",
+      "matchup": "Boston Bruins at Carolina Hurricanes",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-13",
+      "matchup": "Boston Celtics at Brooklyn Nets",
+      "day_of_week": "Sunday",
+      "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2026-12-14",
+      "matchup": "Washington Wizards at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-15",
+      "matchup": "Florida Panthers at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-16",
+      "matchup": "Washington Wizards at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-17",
+      "matchup": "St. Louis Blues at Boston Bruins",
+      "day_of_week": "Thursday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-18",
+      "matchup": "Utah Jazz at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-19",
+      "matchup": "Boston Bruins at New Jersey Devils",
+      "day_of_week": "Saturday",
+      "time_et": "12:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-12",
+    "teams": [
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "18-11-1",
+        "last": {
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "opponent": "Lightning",
+          "home": false,
+          "boston_score": 5,
+          "opponent_score": 1,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-12",
+          "day_of_week": "Saturday",
+          "time_et": "1:00 PM ET",
+          "opponent": "New Jersey Devils",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-12T18:00:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "16-8",
+        "last": {
+          "date": "2026-12-11",
+          "day_of_week": "Friday",
+          "opponent": "San Antonio Spurs",
+          "home": null,
+          "boston_score": 94,
+          "opponent_score": 84,
+          "result": "W",
+          "season_type": "regular",
+          "neutral_site": true,
+          "site": "Indianapolis",
+          "label": "NBA Cup Final",
+          "counts_toward_record": false
+        },
+        "next": {
+          "date": "2026-12-13",
+          "day_of_week": "Sunday",
+          "time_et": "3:00 PM ET",
+          "opponent": "Brooklyn Nets",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-13T20:00:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "7-6",
+        "last": {
+          "date": "2026-12-10",
+          "day_of_week": "Thursday",
+          "opponent": "Minnesota Vikings",
+          "home": true,
+          "boston_score": 9,
+          "opponent_score": 10,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}

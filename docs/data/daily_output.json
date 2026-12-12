@@ -1,67 +1,62 @@
 {
-  "headline": "Patriots offense goes missing in heartbreaker as Bruins dominate Lightning",
+  "headline": "No room for mid-season banners in the Garden rafters",
   "morning_brew": [
-    "Thursday night at Gillette Stadium was a pure, unadulterated disaster. We watched the offense sputter and cough all night in a 10-9 loss to the Vikings, and it is the kind of game that makes you want to put your head through a wall at the local Dunks. Tommy DeVito just could not find a rhythm to save his life, and despite Andy Borregales booming a 60-yarder early in the fourth, we just never had the juice to close it out. It is a tough pill to swallow because this defense played well enough to win, but you simply cannot expect to survive in this league when you cannot move the sticks on a final drive.",
-    "The Bruins, on the other hand, absolutely dismantled the Lightning in a 5-1 win that was never in doubt. Michael DiPietro was an absolute brick wall in net, turning away 34 shots and making it look like he was playing against kids. It was exactly the kind of response we needed after that disaster in Florida earlier this week, and seeing the depth guys like Fraser Minten and JJ Peterka get on the scoresheet proves this squad has plenty of fight left. The Bruins never trailed and kept the pressure on for sixty minutes, and that is the standard they need to keep hitting.",
-    "Looking ahead, the focus shifts to Indianapolis tonight for the NBA Cup Final. The Celtics are set for a massive neutral-site showdown against the San Antonio Spurs at Hinkle Fieldhouse, and you can bet the whole Hub will be locked in. It is a huge stage for Jayson Tatum and the crew, and I am expecting a battle against Wembanyama that will probably take five years off my life. After that, we have the Bruins back at the TD Garden on Saturday afternoon to face the New Jersey Devils. It is a busy weekend, and I am ready for a win."
+    "It is a Saturday in the Hub and I am already twitchy waiting for the Bruins to take the ice against the Devils this afternoon. We are back at the Garden for a 1:00 PM puck drop, and after that total beatdown we handed Tampa Bay, I am expecting this squad to carry that momentum right through the front door. We are gonna need a massive outing from Michael DiPietro to keep the Devils quiet, and I am watching those depth lines like a hawk to see if guys like JJ Peterka can keep finding the back of the net. It is a Saturday matinee, the absolute best way to spend a winter day, and if we make it two in a row I might just start believing in this group for real.",
+    "The Celtics are still riding the high of that NBA Cup win in Indianapolis on Friday night, but that game against the Spurs had me sweating through my shirt. Jayson Tatum had one of those shooting nights that makes you want to drive your car into the Charles (five of twenty-one from the floor is a special kind of painful), but thank heaven for the bench stepping up when the starters were busy bricking everything in sight. I am fully with JT on the banner debate though. The rafters at the Garden are for championships, not for mid-season tournaments. We appreciate the hardware, but let us keep the banners focused on the real deal.",
+    "Looking at the weekend ahead, we have a brutal turnaround for the Bruins with a flight down to Carolina on Sunday. The Celtics are also back on the road Sunday afternoon to face the Nets, so it is a jam-packed slate to keep us away from our chores. I am hoping for a clean sweep across the board, but I have been watching Boston sports long enough to know we should just take it one period and one quarter at a time. The winter grind is officially here, and that is exactly how we like it in this town."
   ],
   "trend_watch": [
     {
-      "category": "Depth Watch",
-      "player": "Fraser Minten",
-      "trend": "Minten tallied a goal and an assist in the Bruins 5-1 victory over Tampa Bay.",
-      "dans_take": "Great to see the kid stepping up while the lineup is banged up and everyone is looking for answers."
+      "category": "Heater",
+      "player": "Baylor Scheierman",
+      "trend": "Baylor Scheierman recorded a double-double with fourteen points and ten rebounds in the NBA Cup Final victory.",
+      "dans_take": "The kid looked like he had been playing in title games for ten years; he was the only reason we didn't fold when the starters got cold."
     },
     {
       "category": "Heater",
-      "player": "Michael DiPietro",
-      "trend": "DiPietro stopped 34 of 35 shots to anchor the Bruins defense on Thursday night.",
-      "dans_take": "He was locked in from the drop of the puck and gave the boys a chance to breathe all night long."
+      "player": "Paul George",
+      "trend": "Paul George led the way with twenty-two points and six rebounds in the win over the Spurs.",
+      "dans_take": "Thank goodness for PG because watching the rest of the starting unit clank shots off the rim was taking years off my life."
     },
     {
       "category": "Cold Snap",
-      "player": "Tommy DeVito",
-      "trend": "DeVito struggled to move the ball, finishing 16-of-33 for 163 yards and two interceptions.",
-      "dans_take": "That was a painful night at the office, and the offense just could not get anything going when it actually mattered."
+      "player": "Jayson Tatum",
+      "trend": "Jayson Tatum struggled mightily with his shot, finishing with only fourteen points on five of twenty-one shooting.",
+      "dans_take": "Five for twenty-one is a stat line that usually gets you benched, but at least he decided to spend the night fighting for every rebound."
     }
   ],
   "news_digest": [
     {
-      "headline": "Bruins roll past the Lightning 5-1 as DiPietro shines with 33 saves",
-      "url": "http://www.espn.com/nhl/recap?gameId=401892897",
-      "dans_take": "That was the bounce-back performance we were all desperate for after a few days of existential dread."
+      "headline": "Celtics' Jayson Tatum says no to raising NBA Cup banner to TD Garden rafters",
+      "url": "https://www.espn.com/nba/story/_/id/50758195/celtics-jayson-tatum-says-no-nba-cup-banner-td-garden",
+      "dans_take": "Tatum is dead right to keep the standards sky-high; we play for banners that actually go up in the rafters."
     },
     {
-      "headline": "Patriots' offense sputters in 10-9 loss to Vikings",
-      "url": "http://www.espn.com/nfl/recap?gameId=401873109",
-      "dans_take": "A miserable loss in a game that was sitting right there for the taking."
-    },
-    {
-      "headline": "Celtics' Brad Stevens happy to return to Butler for NBA Cup Final",
-      "url": "https://www.espn.com/nba/story/_/id/50744588/celtics-brad-stevens-happy-return-butler-nba-cup",
-      "dans_take": "It is a cool homecoming for Brad, but let us just make sure we bring that trophy back to the Hub."
+      "headline": "Devils visit the Bruins after Hischier's hat trick",
+      "url": "http://www.espn.com/nhl/preview?gameId=401892909",
+      "dans_take": "The Devils think they can walk into our house after a big night, but we need to shut that nonsense down immediately."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-10",
-      "played": false,
+      "home_team": "Boston Celtics",
+      "away_team": "San Antonio Spurs",
+      "home_score": 94,
+      "away_score": 84,
+      "game_date": "2026-12-11",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Lightning",
-      "away_team": "Boston Bruins",
-      "home_score": 1,
-      "away_score": 5,
-      "game_date": "2026-12-10",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-11",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -69,30 +64,22 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-10",
+      "game_date": "2026-12-11",
       "played": false,
       "season_type": "offseason"
     },
     "patriots": {
       "sport": "NFL",
-      "home_team": "New England Patriots",
-      "away_team": "Minnesota Vikings",
-      "home_score": 9,
-      "away_score": 10,
-      "game_date": "2026-12-10",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-11",
+      "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-11",
-      "matchup": "Celtics vs Spurs \u00b7 Indianapolis",
-      "day_of_week": "Friday",
-      "time_et": "8:00 PM ET",
-      "neutral_site": true,
-      "label": "NBA Cup Final"
-    },
     {
       "date": "2026-12-12",
       "matchup": "New Jersey Devils at Boston Bruins",
@@ -140,6 +127,12 @@
       "matchup": "Utah Jazz at Boston Celtics",
       "day_of_week": "Friday",
       "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-19",
+      "matchup": "Boston Bruins at New Jersey Devils",
+      "day_of_week": "Saturday",
+      "time_et": "12:00 PM ET"
     }
   ],
   "_timings": [
@@ -147,65 +140,33 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.31,
-      "prompt_tokens": 47872,
-      "output_tokens": 1513,
+      "seconds": 7.05,
+      "prompt_tokens": 45623,
+      "output_tokens": 1382,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.43,
-      "prompt_tokens": 20519,
-      "output_tokens": 1546,
+      "seconds": 3.84,
+      "prompt_tokens": 20388,
+      "output_tokens": 1452,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-11T08:08:01.193949+00:00",
+  "generated_at": "2026-12-12T06:13:38.885652+00:00",
   "_quality_warning": true,
   "_quality_flags": [
     {
-      "rule": 15,
-      "detail": "The content claims the Celtics play the NBA Cup Final 'tonight' (2026-12-11), but the UPCOMING_SCHEDULE lists the game for Friday, 2026-12-11, and the content incorrectly frames it as 'tonight' when today is 2026-12-11."
+      "rule": 17,
+      "detail": "The content incorrectly states the NBA Cup Final was played on 'Friday night' (2026-12-11), but the game date in the source data is 2026-12-11, which was a Thursday."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-11",
+    "as_of": "2026-12-12",
     "teams": [
-      {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "16-8",
-        "last": {
-          "date": "2026-12-08",
-          "day_of_week": "Tuesday",
-          "opponent": "Atlanta Hawks",
-          "home": false,
-          "boston_score": 111,
-          "opponent_score": 97,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-11",
-          "day_of_week": "Friday",
-          "time_et": "8:00 PM ET",
-          "opponent": "San Antonio Spurs",
-          "home": null,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-12T01:00:00Z",
-          "neutral_site": true,
-          "site": "Indianapolis",
-          "label": "NBA Cup Final",
-          "counts_toward_record": false
-        }
-      },
       {
         "team": "bruins",
         "label": "Bruins",
@@ -230,9 +191,51 @@
           "opponent": "New Jersey Devils",
           "home": true,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-12T18:00:00Z"
         }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "16-8",
+        "last": {
+          "date": "2026-12-11",
+          "day_of_week": "Friday",
+          "opponent": "San Antonio Spurs",
+          "home": null,
+          "boston_score": 94,
+          "opponent_score": 84,
+          "result": "W",
+          "season_type": "regular",
+          "neutral_site": true,
+          "site": "Indianapolis",
+          "label": "NBA Cup Final",
+          "counts_toward_record": false
+        },
+        "next": {
+          "date": "2026-12-13",
+          "day_of_week": "Sunday",
+          "time_et": "3:00 PM ET",
+          "opponent": "Brooklyn Nets",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-13T20:00:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
       },
       {
         "team": "patriots",
@@ -252,18 +255,8 @@
           "season_type": "regular"
         },
         "next": null
-      },
-      {
-        "team": "redsox",
-        "label": "Red Sox",
-        "sport": "MLB",
-        "phase": "offseason",
-        "opener": false,
-        "record": null,
-        "last": null,
-        "next": null
       }
     ]
   },
-  "date": "2026-12-11"
+  "date": "2026-12-12"
 }

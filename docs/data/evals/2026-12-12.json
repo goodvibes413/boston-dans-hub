@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-12",
+  "generated_at": "2026-12-12T06:12:40.449082+00:00",
+  "outcome": "retry",
+  "winning_attempt": 1,
+  "total_attempts": 3,
+  "generation_seconds": 58.4,
+  "pre_pass": {
+    "repetition_check": "pass",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "fail",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "out_claim_check": "pass",
+    "flagged_phrases": [
+      {
+        "rule": 21,
+        "detail": "time split: Baylor Scheierman's card says \"second half\", but nothing in the input splits those stats by half, quarter or period; they are full-game totals (only NHL goals carry a period). Drop the qualifier. Text: The kid was all over the floor, and his energy off the bench changed the entire complexion of the second half."
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 17,
+          "detail": "The content incorrectly states the NBA Cup Final was played on 'Friday night' (2026-12-11), but the game date in the source data is 2026-12-11, which was a Thursday."
+        }
+      ],
+      "duration_seconds": 1.5
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 17,
+          "detail": "The content incorrectly identifies the Celtics' NBA Cup Final game as occurring on 'Friday night' (2026-12-11), when the game was played on Thursday, 2026-12-11."
+        },
+        {
+          "rule": 21,
+          "detail": "The trend_watch card for Paul George claims his stats were achieved 'in the second half', but the source data only provides full-game totals."
+        },
+        {
+          "rule": 21,
+          "detail": "time split: Paul George's card says \"second half\", but nothing in the input splits those stats by half, quarter or period; they are full-game totals (only NHL goals carry a period). Drop the qualifier. Text: He was the cool head we desperately needed when the game turned into a street fight in the second half."
+        }
+      ],
+      "duration_seconds": 1.4
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 21,
+          "detail": "The trend_watch card for Baylor Scheierman claims his double-double performance occurred 'in the second half', but the source data only provides full-game totals."
+        },
+        {
+          "rule": 21,
+          "detail": "time split: Baylor Scheierman's card says \"second half\", but nothing in the input splits those stats by half, quarter or period; they are full-game totals (only NHL goals carry a period). Drop the qualifier. Text: The kid was all over the floor, and his energy off the bench changed the entire complexion of the second half."
+        }
+      ],
+      "duration_seconds": 21.8
+    }
+  ]
+}
