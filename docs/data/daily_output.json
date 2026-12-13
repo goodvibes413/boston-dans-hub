@@ -1,62 +1,62 @@
 {
-  "headline": "No room for mid-season banners in the Garden rafters",
+  "headline": "Bruins lay an egg against the Devils in home ice disaster",
   "morning_brew": [
-    "It is a Saturday in the Hub and I am already twitchy waiting for the Bruins to take the ice against the Devils this afternoon. We are back at the Garden for a 1:00 PM puck drop, and after that total beatdown we handed Tampa Bay, I am expecting this squad to carry that momentum right through the front door. We are gonna need a massive outing from Michael DiPietro to keep the Devils quiet, and I am watching those depth lines like a hawk to see if guys like JJ Peterka can keep finding the back of the net. It is a Saturday matinee, the absolute best way to spend a winter day, and if we make it two in a row I might just start believing in this group for real.",
-    "The Celtics are still riding the high of that NBA Cup win in Indianapolis on Friday night, but that game against the Spurs had me sweating through my shirt. Jayson Tatum had one of those shooting nights that makes you want to drive your car into the Charles (five of twenty-one from the floor is a special kind of painful), but thank heaven for the bench stepping up when the starters were busy bricking everything in sight. I am fully with JT on the banner debate though. The rafters at the Garden are for championships, not for mid-season tournaments. We appreciate the hardware, but let us keep the banners focused on the real deal.",
-    "Looking at the weekend ahead, we have a brutal turnaround for the Bruins with a flight down to Carolina on Sunday. The Celtics are also back on the road Sunday afternoon to face the Nets, so it is a jam-packed slate to keep us away from our chores. I am hoping for a clean sweep across the board, but I have been watching Boston sports long enough to know we should just take it one period and one quarter at a time. The winter grind is officially here, and that is exactly how we like it in this town."
+    "Saturday was a total kick in the teeth at the Garden as the Bruins dropped a 5-3 decision to the Devils. We never found the lead once, and despite some flashes in the third, that three-goal deficit in the second period was just too much of a hole to climb out of. Watching Timo Meier find the back of the net twice was enough to make me want to walk out of the arena, and losing to New Jersey in our own building is never how you want to spend a Saturday. It is a damn frustrating result on a day where the squad was looking to build some momentum.",
+    "The injury news regarding Nikita Zadorov is a real gut punch for the blue line. Hearing he is out at least two months with a forearm fracture is about the last thing this team needed while trying to find its footing. We are already dealing with a banged-up roster, and seeing another key piece go down is going to test our depth in a serious way. I hope the surgery goes well and he recovers, but right now the focus has to be on the guys who are suiting up in Carolina on Sunday.",
+    "Looking ahead, the Bruins are right back at it on the road against the Hurricanes this afternoon. It is a quick turnaround with no time to dwell on yesterday, and we need a much sharper performance if we want to come home with two points. The Celtics are also in action today against the Nets in Brooklyn, so it is a busy Sunday for the Hub. Grab your Dunks and get ready, because we need a bounce-back effort across the board to get things back on track."
   ],
   "trend_watch": [
     {
-      "category": "Heater",
-      "player": "Baylor Scheierman",
-      "trend": "Baylor Scheierman recorded a double-double with fourteen points and ten rebounds in the NBA Cup Final victory.",
-      "dans_take": "The kid looked like he had been playing in title games for ten years; he was the only reason we didn't fold when the starters got cold."
-    },
-    {
-      "category": "Heater",
-      "player": "Paul George",
-      "trend": "Paul George led the way with twenty-two points and six rebounds in the win over the Spurs.",
-      "dans_take": "Thank goodness for PG because watching the rest of the starting unit clank shots off the rim was taking years off my life."
+      "category": "Depth Watch",
+      "player": "Morgan Geekie",
+      "trend": "Morgan Geekie found the back of the net in the third period to bring the Bruins within two goals.",
+      "dans_take": "He showed some grit to keep us in the fight late, but I have been sayin' it all year, we need more of that from the bottom six before the barn is burning down."
     },
     {
       "category": "Cold Snap",
-      "player": "Jayson Tatum",
-      "trend": "Jayson Tatum struggled mightily with his shot, finishing with only fourteen points on five of twenty-one shooting.",
-      "dans_take": "Five for twenty-one is a stat line that usually gets you benched, but at least he decided to spend the night fighting for every rebound."
+      "player": "Jeremy Swayman",
+      "trend": "Jeremy Swayman turned away nineteen of twenty-four shots in a tough outing against the Devils.",
+      "dans_take": "He just didn't have his usual stuff, and when you are giving up five goals, it is damn near impossible to win in this league."
+    },
+    {
+      "category": "Heater",
+      "player": "Charlie McAvoy",
+      "trend": "Charlie McAvoy recorded a power-play goal and an assist in the losing effort.",
+      "dans_take": "He was one of the only guys showing real urgency on the ice, but one man can't carry the whole defense by his lonesome."
     }
   ],
   "news_digest": [
     {
-      "headline": "Celtics' Jayson Tatum says no to raising NBA Cup banner to TD Garden rafters",
-      "url": "https://www.espn.com/nba/story/_/id/50758195/celtics-jayson-tatum-says-no-nba-cup-banner-td-garden",
-      "dans_take": "Tatum is dead right to keep the standards sky-high; we play for banners that actually go up in the rafters."
+      "headline": "Bruins' Nikita Zadorov out at least two months with forearm fracture",
+      "url": "https://www.espn.com/nhl/story/_/id/50760753/bruins-nikita-zadorov-least-two-months-fracture",
+      "dans_take": "A massive blow to the rotation that's got me watchin' the games through my fingers already."
     },
     {
-      "headline": "Devils visit the Bruins after Hischier's hat trick",
-      "url": "http://www.espn.com/nhl/preview?gameId=401892909",
-      "dans_take": "The Devils think they can walk into our house after a big night, but we need to shut that nonsense down immediately."
+      "headline": "Celtics' Jayson Tatum says no to raising NBA Cup banner to TD Garden rafters",
+      "url": "https://www.espn.com/nba/story/_/id/50758195/celtics-jayson-tatum-says-no-nba-cup-banner-td-garden",
+      "dans_take": "Tatum is dead right to keep the standards sky-high because we play for banners that actually go up in the rafters."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Boston Celtics",
-      "away_team": "San Antonio Spurs",
-      "home_score": 94,
-      "away_score": 84,
-      "game_date": "2026-12-11",
-      "played": true,
-      "season_type": "regular"
-    },
-    "bruins": {
-      "sport": "NHL",
       "home_team": null,
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-11",
+      "game_date": "2026-12-12",
       "played": false,
-      "season_type": "unknown"
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Boston Bruins",
+      "away_team": "Devils",
+      "home_score": 3,
+      "away_score": 5,
+      "game_date": "2026-12-12",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -64,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-11",
+      "game_date": "2026-12-12",
       "played": false,
       "season_type": "offseason"
     },
@@ -74,18 +74,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-11",
+      "game_date": "2026-12-12",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-12",
-      "matchup": "New Jersey Devils at Boston Bruins",
-      "day_of_week": "Saturday",
-      "time_et": "1:00 PM ET"
-    },
     {
       "date": "2026-12-13",
       "matchup": "Boston Bruins at Carolina Hurricanes",
@@ -133,6 +127,18 @@
       "matchup": "Boston Bruins at New Jersey Devils",
       "day_of_week": "Saturday",
       "time_et": "12:00 PM ET"
+    },
+    {
+      "date": "2026-12-20",
+      "matchup": "Philadelphia Flyers at Boston Bruins",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-20",
+      "matchup": "Detroit Pistons at Boston Celtics",
+      "day_of_week": "Sunday",
+      "time_et": "8:00 PM ET"
     }
   ],
   "_timings": [
@@ -140,61 +146,41 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 7.05,
-      "prompt_tokens": 45623,
-      "output_tokens": 1382,
+      "seconds": 3.91,
+      "prompt_tokens": 46669,
+      "output_tokens": 1419,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.84,
-      "prompt_tokens": 20388,
-      "output_tokens": 1452,
+      "seconds": 3.15,
+      "prompt_tokens": 20425,
+      "output_tokens": 1435,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-12T06:13:38.885652+00:00",
+  "generated_at": "2026-12-13T05:46:15.472892+00:00",
   "_quality_warning": true,
   "_quality_flags": [
     {
       "rule": 17,
-      "detail": "The content incorrectly states the NBA Cup Final was played on 'Friday night' (2026-12-11), but the game date in the source data is 2026-12-11, which was a Thursday."
+      "detail": "The content incorrectly identifies the Bruins' game against the Devils as occurring on 'Saturday' (2026-12-12), but the game date in the source data is 2026-12-12, which was a Friday."
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"we play for banners that actually go up in the rafters\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"tatum is dead right to keep the standards sky high\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-12",
+    "as_of": "2026-12-13",
     "teams": [
-      {
-        "team": "bruins",
-        "label": "Bruins",
-        "sport": "NHL",
-        "phase": "regular",
-        "opener": false,
-        "record": "18-11-1",
-        "last": {
-          "date": "2026-12-10",
-          "day_of_week": "Thursday",
-          "opponent": "Lightning",
-          "home": false,
-          "boston_score": 5,
-          "opponent_score": 1,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-12",
-          "day_of_week": "Saturday",
-          "time_et": "1:00 PM ET",
-          "opponent": "New Jersey Devils",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-12T18:00:00Z"
-        }
-      },
       {
         "team": "celtics",
         "label": "Celtics",
@@ -223,8 +209,36 @@
           "opponent": "Brooklyn Nets",
           "home": false,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-13T20:00:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "18-12-1",
+        "last": {
+          "date": "2026-12-12",
+          "day_of_week": "Saturday",
+          "opponent": "Devils",
+          "home": true,
+          "boston_score": 3,
+          "opponent_score": 5,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-13",
+          "day_of_week": "Sunday",
+          "time_et": "1:00 PM ET",
+          "opponent": "Carolina Hurricanes",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-13T18:00:00Z"
         }
       },
       {
@@ -258,5 +272,5 @@
       }
     ]
   },
-  "date": "2026-12-12"
+  "date": "2026-12-13"
 }

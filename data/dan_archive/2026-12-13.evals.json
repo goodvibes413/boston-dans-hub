@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-13",
+  "generated_at": "2026-12-13T05:45:13.442843+00:00",
+  "outcome": "retry",
+  "winning_attempt": 1,
+  "total_attempts": 3,
+  "generation_seconds": 62.0,
+  "pre_pass": {
+    "repetition_check": "fail",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "out_claim_check": "pass",
+    "flagged_phrases": [
+      {
+        "rule": 10,
+        "detail": "repetition: formulaic paragraph opener \"looking at the ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 17,
+          "detail": "The content incorrectly identifies the Bruins' game against the Devils as occurring on 'Saturday' (2026-12-12), but the game date in the source data is 2026-12-12, which was a Friday."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"we play for banners that actually go up in the rafters\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"tatum is dead right to keep the standards sky high\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        }
+      ],
+      "duration_seconds": 1.8
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 17,
+          "detail": "The content incorrectly refers to the game played on Friday, 2026-12-12, as 'Saturday' in the opening sentence."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"with a flight down to carolina\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        }
+      ],
+      "duration_seconds": 1.5
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 17,
+          "detail": "The content incorrectly identifies the Bruins game against the Devils as occurring on 'Saturday' (2026-12-12), but the game date in the source data is 2026-12-12, which was a Friday."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: formulaic paragraph opener \"looking at the ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        }
+      ],
+      "duration_seconds": 25.7
+    }
+  ]
+}
