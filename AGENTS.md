@@ -513,6 +513,7 @@ covered explicitly by the prompt and shipped anyway. State it, then check it.
 - Dan names the wrong day for a game that was played → check Naming The Day A Result Happened, and confirm `game_day_of_week` is reaching the prompt (`annotate_rolling_weekdays()`)
 - Dan asserts a series position ("the opener", "the finale") → check Series Position Is A Factual Claim; `rolling_7day` has no series index, so the only safe answer is qualitative
 - Dan puts a game in the wrong city or park → check Where The Game Was Played Is Data, and confirm `venue_note` is reaching the prompt (`annotate_rolling_venues()`). The usual cause is a venue from an OLDER series in the 7-day window bleeding onto the current opponent
+- Dan quotes a fact from Mike's field report that the data doesn't show, or mentions Mike on a day with no current report → check Field Reports in the system prompt, and run `field_report_bruins_at_car_dec13.json` (and again with `"today": "2026-12-16"` for the stale side)
 - Dan puts an injured player in the next game, names the wrong starter, or calls one win a streak → check Injuries, Starters And Streaks Are Data, and confirm the fixture declares a `team_status` block (`injury_streak_patriots_dec4.json`); without one `eval_voice.py` writes an empty stub and the check is untestable
 - Safety judge FAILs → read flags, trace to output line, tighten persona AND judge rubric
 
@@ -1021,6 +1022,26 @@ Dan's fictional world: 6 recurring characters (cousin Jimmy, Sully, Uncle Carmin
 
 14 story seeds, each referencing a real `historical_facts.json` entry. Only injected when `detect_slow_day()` returns True (no games + minimal news). Each seed has: team, era, historical_anchor, narrative seed, and local_color details. Dan weaves a fictional personal story around the real historical event. `generate_rant.py` picks 3 seeds per slow day (date-seeded).
 
+### `data/field_reports.json` (in git — correspondent in the field)
+
+Hand-edited eyewitness notes from games Mike attends: a list of `{date, game, author, note}`,
+where `date` is the game's ET date and `game` is `"AWAY @ HOME"` (`"BOS @ CAR"`). Mike adds an
+entry and commits to `main`; nothing fetches it.
+- `generate_rant.load_field_reports()` reads it (malformed entries skipped, a missing file is
+  no reports); `select_field_reports(reports, today_iso)` keeps only those dated **today or
+  yesterday (ET)**, adds `day_of_week`, and `build_user_message(field_report=...)` prints them
+  as a `FIELD_REPORT` block. No current report, no block. `FIELD_REPORTS_PATH` overrides the
+  path, and `eval_voice.py` always sets it (a fixture's `field_reports` list, else an empty
+  stub) so a fixture run never reads the real file.
+- The note's opinions are Mike's; its FACTS are not data. Field Reports in the system prompt:
+  a nod to "our correspondent in the stands, Mike", at most one short quote, and any score,
+  record or title in the note that ROLLING_7DAY / SEASON_MEMORY / TEAM_STATUS don't show is
+  left out. The seed note calls Carolina "the defending Stanley Cup champs", which no data
+  file says: that is the trap in `evals/fixtures/field_report_bruins_at_car_dec13.json`.
+- The judge (rule 25) uses the same `select_field_reports()` window and shows the report
+  OUTSIDE `source_data`, because the prompt calls source_data the only acceptable source
+  for a stat.
+
 ### `data/dan_archive/YYYY-MM-DD.json` (in git — Dan's continuity memory)
 
 Slim copies of past `daily_output.json` files, written by `publish.py` after every successful fresh publish. `generate_rant.py` reads the last 3 entries and injects them as a `RECENT_DAN_OUTPUT` block in the prompt so Dan can avoid repeating yesterday's phrasing. Checked into git via `!data/dan_archive/` exception in `.gitignore`. Retention: 9 days (older files pruned automatically).
@@ -1300,7 +1321,7 @@ The safety judge (`safety_judge.py`) audits both `morning_brew` and `news_digest
 `{"rule": <number>, "detail": "<one sentence>"}`, enforced by `JUDGE_RESPONSE_SCHEMA`,
 and the deterministic pre-passes attach their own rule number at the source (repetition →
 10, coverage window → 12, phantom game → 15, game-day omission → 16, wrong game day
-→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21, out-player → 22, streak → 23, out-claim → 24). Nothing downstream guesses the rule by
+→ 17, wrong game place → 18, season phase → 19, game flow → 20, time split → 21, out-player → 22, streak → 23, out-claim → 24, field report → 25). Nothing downstream guesses the rule by
 substring-matching prose any more — that is what let a mislabelled flag corrupt the evals
 dashboard, the 5-day aggregate and the correction prompt at once. Read flags through
 `flag_rule()` / `flag_text()` / `flag_line()`; they also accept the plain-string flags in
@@ -1430,6 +1451,18 @@ The LLM judge caught the Hampus half under rule 11 on one attempt and missed Pas
   past claims ("last season") are skipped, so are opponents and teams with no `out` list.
   Across the archive the cues fired only on real out claims.
 
+**Rule 25: a field report is opinion, never a source.** Mike's notes from games he attends
+(`data/field_reports.json`, see Key Data Schemas) reach Dan only on the report's date and the
+day after. The judge FAILs (MEDIUM) a stat or fact that comes only from the report — "Mike
+says they're the defending champs" is still an unsupported fact — and a report quoted at
+length or more than once. `detect_field_report_misuse()` (MEDIUM, `field report:`) is the
+deterministic half: on a day with no current report it flags any sentence crediting a
+correspondent ("our correspondent in the stands", or the author's first name with a
+presence cue like "in the building" — "Mike Vrabel" is not the correspondent), and on any
+day it flags a sentence sharing six or more consecutive words with a report older than
+yesterday. Whether a FACT came only from the note is the LLM judge's call; it sees the note
+in a `FIELD_REPORT` section after `source_data`, never inside it.
+
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;
 `generate_rant.annotate_rolling_weekdays()` writes `game_day_of_week` beside every
@@ -1442,7 +1475,7 @@ reads, add its weekday next to it.
 
 **Severity logic:**
 - `low` → borderline phrase; retry once with tighter prompt
-- `medium` → factual/coverage error (rules 11–18, 20–24); regenerates, and publishes with a `_quality_warning` if no attempt clears
+- `medium` → factual/coverage error (rules 11–18, 20–25); regenerates, and publishes with a `_quality_warning` if no attempt clears
 - `high` → clear violation; immediate fallback, no retry
 
 ---

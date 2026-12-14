@@ -16,3 +16,4 @@ data/*
 !data/dan_stories.json
 !data/story_seeds.json
 !data/holiday_traditions.json
+!data/field_reports.json

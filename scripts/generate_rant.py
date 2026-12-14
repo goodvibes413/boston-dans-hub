@@ -17,6 +17,7 @@ Env vars:
   DRAFT_PICKS_PATH      optional, draft picks JSON
   HISTORICAL_FACTS_PATH optional, curated Boston sports history JSON
   TEAM_STATUS_PATH      optional, injuries/starters/streaks (fetch_team_status.py)
+  FIELD_REPORTS_PATH    optional, eyewitness notes from games Mike attends (in git)
   OUTPUT_PATH           optional, lets eval_voice.py write to evals/runs/...
 """
 
@@ -49,6 +50,7 @@ DEFAULT_SEASON_OVERRIDES = REPO / "data" / "season_overrides.json"
 DEFAULT_DAN_STORIES = REPO / "data" / "dan_stories.json"
 DEFAULT_STORY_SEEDS = REPO / "data" / "story_seeds.json"
 DEFAULT_TEAM_STATUS = REPO / "data" / "team_status.json"
+DEFAULT_FIELD_REPORTS = REPO / "data" / "field_reports.json"
 DEFAULT_OUTPUT = REPO / "data" / "raw_dan_output.json"
 
 # Caller flavor: how many archetypes to inject per day. 2-3 keeps the prompt
@@ -1925,7 +1927,71 @@ def _build_overrides_block(season_overrides: dict, today_iso: str | None = None)
     return "\n".join(lines).strip()
 
 
-def build_user_message(rolling, schedule, news, season_memory, draft_picks=None, historical_facts=None, recent_output=None, callers=None, grudges=None, roster=None, season_overrides=None, today_iso: str | None = None, emotional_context=None, coverage_allocation=None, slow_day=False, stories=None, story_seeds=None, games_today=None, holiday=None, team_status=None, special_games=None) -> str:
+# ---------------------------------------------------------------------------
+# Field reports: "our correspondent in the stands"
+# ---------------------------------------------------------------------------
+# data/field_reports.json is a hand-edited list of eyewitness notes from games
+# Mike attends: {date (ET), game ("BOS @ CAR"), author, note}. A report reaches
+# Dan only on the day it was filed and the day after, because a note about
+# last Tuesday's game read on Friday is a stale take wearing a fresh byline.
+# The window is computed here, never left to the model, and safety_judge.py
+# reuses select_field_reports() so the writer and the judge agree on it.
+FIELD_REPORT_WINDOW_DAYS = 1   # today and yesterday (ET)
+
+
+def load_field_reports(path: Path) -> list[dict]:
+    """Every well-formed report in the file. A missing or broken file is no reports."""
+    data = load_json(path)
+    if isinstance(data, dict):
+        data = data.get("reports", [])
+    if not isinstance(data, list):
+        return []
+    reports = []
+    for r in data:
+        if not isinstance(r, dict):
+            continue
+        note = str(r.get("note") or "").strip()
+        try:
+            day = date.fromisoformat(str(r.get("date") or "").strip())
+        except ValueError:
+            continue
+        if not note:
+            continue
+        reports.append({
+            "date": day.isoformat(),
+            "game": str(r.get("game") or "").strip(),
+            "author": str(r.get("author") or "Mike").strip() or "Mike",
+            "note": note,
+        })
+    return reports
+
+
+def select_field_reports(reports, today_iso: str | None = None) -> list[dict]:
+    """
+    The reports dated today or yesterday (ET), oldest first, each with its
+    weekday spelled out (see annotate_rolling_weekdays() for why a date Dan
+    reads always carries one). Anything older, or dated in the future, is
+    dropped.
+    """
+    if not reports:
+        return []
+    try:
+        today = date.fromisoformat(today_iso or as_of_iso())
+    except ValueError:
+        return []
+    earliest = today - timedelta(days=FIELD_REPORT_WINDOW_DAYS)
+    picked = []
+    for r in reports:
+        try:
+            day = date.fromisoformat(str(r.get("date", "")))
+        except (ValueError, AttributeError):
+            continue
+        if earliest <= day <= today:
+            picked.append({**r, "day_of_week": day.strftime("%A")})
+    return sorted(picked, key=lambda r: r["date"])
+
+
+def build_user_message(rolling, schedule, news, season_memory, draft_picks=None, historical_facts=None, recent_output=None, callers=None, grudges=None, roster=None, season_overrides=None, today_iso: str | None = None, emotional_context=None, coverage_allocation=None, slow_day=False, stories=None, story_seeds=None, games_today=None, holiday=None, team_status=None, special_games=None, field_report=None) -> str:
     if today_iso is None:
         today_iso = as_of_iso()
 
@@ -2021,6 +2087,20 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "it. A number on a streak must equal the number in this code. A team "
             "with no `streak` here gets no streak claim at all. Read `streak_note`.\n"
             f"{json.dumps(team_status, indent=2)}\n\n"
+        )
+    # Mike's eyewitness notes. Only ever today's or yesterday's (see
+    # select_field_reports()); absent entirely on any other day.
+    if field_report:
+        message += (
+            "FIELD_REPORT (eyewitness notes from our correspondent in the stands — "
+            "see Field Reports in the system prompt). Work it in as a nod to "
+            "\"our correspondent in the stands, Mike\", in your own voice, with "
+            "AT MOST one short direct quote. The opinions are Mike's: credit them "
+            "to him. The note is NOT a source of facts. Any score, record, stat, "
+            "title or other fact in it must match ROLLING_7DAY, SEASON_MEMORY or "
+            "TEAM_STATUS above; if the data does not show it, leave that fact out "
+            "and do not quote the words that state it:\n"
+            f"{json.dumps(field_report, indent=2)}\n\n"
         )
     # Boston-time fields only: see schedule_for_prompt() for the UTC timestamp
     # that turned an 8 PM Tuesday game into a Wednesday one on 2026-12-01.
@@ -2483,6 +2563,9 @@ def main():
         load_json(team_status_path), season_current,
         roster.get("rosters") if isinstance(roster, dict) else None)
 
+    field_reports_path = Path(os.environ.get("FIELD_REPORTS_PATH", DEFAULT_FIELD_REPORTS))
+    field_reports = load_field_reports(field_reports_path)
+
     archive_dir = Path(os.environ.get("DAN_ARCHIVE_PATH", DEFAULT_ARCHIVE_DIR))
     memory_days = int(os.environ.get("DAN_MEMORY_DAYS", DEFAULT_MEMORY_DAYS))
     recent_output = load_recent_dan_output(archive_dir, memory_days)
@@ -2529,6 +2612,9 @@ def main():
     )
     print(f"  holiday:        "
           f"{ {k: v['key'] for k, v in holiday.items()} if holiday else 'none' }")
+    field_report = select_field_reports(field_reports, today_iso)
+    picked = [r["date"] + " " + r["game"] for r in field_report]
+    print(f"  field_report:   {picked or 'none'} ({len(field_reports)} on file)")
 
     user_message = build_user_message(
         rolling, schedule, news, season_memory,
@@ -2549,6 +2635,7 @@ def main():
         special_games=special_games,
         holiday=holiday,
         team_status=team_status,
+        field_report=field_report,
     )
 
     # DRY_RUN=1 prints the assembled prompt and exits before any LLM call.

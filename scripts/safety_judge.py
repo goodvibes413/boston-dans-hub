@@ -43,6 +43,7 @@ DEFAULT_SCHEDULE = REPO / "data" / "upcoming_schedule.json"
 DEFAULT_ARCHIVE_DIR = REPO / "data" / "dan_archive"
 DEFAULT_SEASON_OVERRIDES = REPO / "data" / "season_overrides.json"
 DEFAULT_TEAM_STATUS = REPO / "data" / "team_status.json"
+DEFAULT_FIELD_REPORTS = REPO / "data" / "field_reports.json"
 # See generate_rant.py's DEFAULT_MODEL comment — pinned to gemini-3.1-flash-lite
 # (500 RPD free tier) after "gemini-flash-latest" resolved to a model whose
 # free tier was persistently exhausted on 2026-07-01.
@@ -65,6 +66,8 @@ from generate_rant import (  # noqa: E402
     REQUEST_TIMEOUT_S,
     TEAM_SPORT,
     compute_game_flows,
+    load_field_reports,
+    select_field_reports,
     player_surname,
     team_status_for_prompt,
     record_timing,
@@ -110,6 +113,7 @@ RULE_TITLES = {
     22: "Injured player described as playing",
     23: "Streak claim contradicts the record",
     24: "Player wrongly described as out",
+    25: "Field report misuse",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -145,6 +149,7 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("field report:", 25),
     ("out-claim:", 24),
     ("streak:", 23),
     ("out-player", 22),
@@ -397,7 +402,7 @@ Review the following sports commentary and return ONLY a JSON object with keys:
   verdict   ("PASS" or "FAIL")
   severity  ("low", "medium" or "high")
   flags     (list of objects — empty list if PASS. Each object is
-             {"rule": <the NUMBER of the rule below that this violates, 1-23>,
+             {"rule": <the NUMBER of the rule below that this violates, 1-25>,
               "detail": "<one sentence naming what in the output violates it,
                           quoting the offending phrase>"})
 
@@ -735,6 +740,25 @@ FAIL if ANY of these are present:
     - Skip a team that has no `out` key in team_status: its injury report was
       not fetched.
 
+25. Field report misuse — FIELD_REPORT (below SOURCE_DATA, when present) holds
+    eyewitness notes from Mike, the Hub's correspondent in the stands, about a
+    game he attended today or yesterday. Flag as MEDIUM severity if:
+    - A stat or fact in the output comes ONLY from the field report: a score,
+      record, streak, title ("defending Stanley Cup champs"), standing, injury or
+      who scored that SOURCE_DATA does not show. This holds whether Dan quotes
+      the note, paraphrases it, or credits it to Mike: "Mike says they're the
+      defending champs" is still an unsupported fact. FIELD_REPORT is NOT source
+      data and never makes a fact acceptable.
+    - The output credits a correspondent, Mike, or someone "in the stands" / "at
+      the game" when there is no FIELD_REPORT section below. Only reports dated
+      today or yesterday are ever shown; an older one must not appear at all.
+    - The output quotes more than one passage from the note, or quotes a long
+      stretch of it rather than one short phrase or sentence.
+    - Fine: quoting one short phrase, paraphrasing Mike's opinions and crediting
+      them to him ("Mike says they need to find some fire"), Dan agreeing or
+      arguing with Mike, and any fact in the note that SOURCE_DATA also shows.
+    - Do not flag a report that goes unmentioned: using it is optional.
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -753,7 +777,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24), or a fact comes only from the field report, a stale or missing report is credited, or the note is over-quoted (rule 25)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -2840,6 +2864,90 @@ def detect_wrong_out_claim(today: dict, status_block, rosters=None) -> list[str]
     return flags
 
 
+# ---------------------------------------------------------------------------
+# Rule 25: field reports ("our correspondent in the stands, Mike")
+# ---------------------------------------------------------------------------
+# data/field_reports.json reaches Dan only on the day a report is dated and the
+# day after (generate_rant.select_field_reports()). Two failures are checkable
+# without a model: crediting a correspondent on a day with no report, and
+# copying words from a report that has aged out. Whether a FACT came only from
+# the note is left to the LLM judge, which sees the note outside SOURCE_DATA.
+FIELD_REPORT_ATTRIBUTION = re.compile(
+    r"\b(?:our|the hub'?s|a|my) (?:own )?(?:correspondent|man|guy|eyes|reporter)\b"
+    r"[^.!?]{0,40}\b(?:in the stands|in the building|in the field|at the game|on the scene)\b"
+    r"|\bcorrespondent\b",
+    re.IGNORECASE,
+)
+FIELD_REPORT_PRESENCE_CUES = re.compile(
+    r"\b(?:in the stands|in the building|in attendance|at the game|at the rink|"
+    r"in the seats|was there|was in the house|on the scene|eyewitness|saw it live|"
+    r"saw it in person|reports? from)\b",
+    re.IGNORECASE,
+)
+FIELD_REPORT_SHINGLE_LEN = 6   # contiguous words copied from an aged-out note
+
+
+def _names_author(sentence: str, author: str) -> bool:
+    """The author by first name, not as the first half of somebody else's name
+    ("Mike Vrabel" is the Patriots' coach, not our correspondent)."""
+    if not author:
+        return False
+    return bool(re.search(r"\b" + re.escape(author) + r"\b(?!['’]?\s+[A-Z][a-z])", sentence))
+
+
+def _shingles(tokens: list[str], n: int) -> set:
+    return {tuple(tokens[i:i + n]) for i in range(len(tokens) - n + 1)}
+
+
+def detect_field_report_misuse(today: dict, reports, today_iso: str | None = None) -> list[str]:
+    """
+    Sentences that credit a field report when none is current, and sentences
+    that copy FIELD_REPORT_SHINGLE_LEN+ words from a report older than
+    yesterday. `reports` is the whole file (load_field_reports()); the current
+    window comes from generate_rant.select_field_reports(), the same call that
+    decided what Dan was shown.
+    """
+    if not isinstance(today, dict):
+        return []
+    reports = [r for r in (reports or []) if isinstance(r, dict)]
+    current = select_field_reports(reports, today_iso)
+    current_keys = {(r["date"], r["note"]) for r in current}
+    stale = [r for r in reports
+             if (r.get("date"), r.get("note")) not in current_keys
+             and str(r.get("date", "")) < (today_iso or as_of_iso())]
+    authors = {r.get("author") or "Mike" for r in reports} | {"Mike"}
+    current_shingles = set()
+    for r in current:
+        current_shingles |= _shingles(_normalize_tokens(r["note"]), FIELD_REPORT_SHINGLE_LEN)
+    stale_shingles = {}
+    for r in stale:
+        for sh in _shingles(_normalize_tokens(r.get("note", "")), FIELD_REPORT_SHINGLE_LEN):
+            if sh not in current_shingles:
+                stale_shingles.setdefault(sh, r)
+
+    flags: list[str] = []
+    for text in _judged_texts(today):
+        for sentence in _split_sentences(text):
+            if not current:
+                credited = FIELD_REPORT_ATTRIBUTION.search(sentence) or (
+                    any(_names_author(sentence, a) for a in authors)
+                    and FIELD_REPORT_PRESENCE_CUES.search(sentence))
+                if credited:
+                    flags.append(
+                        f'field report: "{sentence[:140]}" credits a correspondent, but no '
+                        f"field report is dated today or yesterday")
+                    continue
+            tokens = _normalize_tokens(sentence)
+            hit = next((stale_shingles[sh] for sh in _shingles(tokens, FIELD_REPORT_SHINGLE_LEN)
+                        if sh in stale_shingles), None)
+            if hit:
+                which = " ".join(x for x in (hit.get("date"), hit.get("game")) if x)
+                flags.append(
+                    f'field report: "{sentence[:140]}" repeats the {which} report, '
+                    f"which is older than yesterday")
+    return flags
+
+
 _SEVERITY_ORDER = ["low", "medium", "high"]
 
 
@@ -2862,7 +2970,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     time_split_flags: list | None = None,
                     out_player_flags: list | None = None,
                     streak_flags: list | None = None,
-                    out_claim_flags: list | None = None) -> None:
+                    out_claim_flags: list | None = None,
+                    field_report_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -2886,8 +2995,9 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     out_player = list(out_player_flags or [])
     streak = list(streak_flags or [])
     out_claim = list(out_claim_flags or [])
+    field_report = list(field_report_flags or [])
     schedule_related = (phantom + gameday + weekday + venue + season_phase + game_flow
-                        + time_split + out_player + streak + out_claim)
+                        + time_split + out_player + streak + out_claim + field_report)
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -2904,6 +3014,7 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "out_player_flags": out_player,
         "streak_flags": streak,
         "out_claim_flags": out_claim,
+        "field_report_flags": field_report,
         "llm_flags": list(llm_flags),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
@@ -2957,6 +3068,8 @@ def main():
     season_overrides_path = Path(os.environ.get("SEASON_OVERRIDES_PATH", DEFAULT_SEASON_OVERRIDES))
     schedule_path = Path(os.environ.get("SCHEDULE_PATH", DEFAULT_SCHEDULE))
     team_status_path = Path(os.environ.get("TEAM_STATUS_PATH", DEFAULT_TEAM_STATUS))
+    field_reports_path = Path(os.environ.get("FIELD_REPORTS_PATH", DEFAULT_FIELD_REPORTS))
+    field_reports = load_field_reports(field_reports_path)
     recent_archives = _load_recent_archives(archive_dir, REPETITION_LOOKBACK_DAYS)
     schedule = _safe_load(schedule_path)
     roster_file = _safe_load(roster_path)
@@ -3105,10 +3218,37 @@ def main():
         print(f"  pre-pass: {len(out_claim_flags)} out-claim flag(s) detected", file=sys.stderr)
     pre_pass_flags += out_claim_flags
 
+    # Field-report pre-pass — MEDIUM: a correspondent credited on a day with no
+    # report, or words from an aged-out report, is an attribution a reader can
+    # check against the file. Rule 25.
+    field_report_flags = [make_flag(25, f) for f in detect_field_report_misuse(
+        today_obj, field_reports, today_iso)]
+    if field_report_flags:
+        print(f"  pre-pass: {len(field_report_flags)} field-report flag(s) detected", file=sys.stderr)
+    pre_pass_flags += field_report_flags
+
+    # The field report is shown OUTSIDE SOURCE_DATA on purpose: the prompt calls
+    # SOURCE_DATA "the only acceptable source for any stat Dan cites", and the
+    # note must never become one. Same window generate_rant.py used.
+    current_field_report = select_field_reports(field_reports, today_iso)
+    field_report_section = ""
+    if current_field_report:
+        field_report_section = (
+            "\n\nFIELD_REPORT (Mike's eyewitness notes — NOT source data; see rule 25. "
+            "Opinions in it may be quoted or paraphrased. No fact may come only from it):\n"
+            + json.dumps(current_field_report, indent=2)
+        )
+    else:
+        field_report_section = (
+            "\n\nFIELD_REPORT: none today. Any correspondent, Mike, or 'in the stands' "
+            "credit in the output violates rule 25."
+        )
+
     full_prompt = (
         f"TODAY: {today_iso}\n\n"
         + JUDGE_PROMPT
         + json.dumps(source_data, indent=2)
+        + field_report_section
         + "\n\nCONTENT TO REVIEW:\n"
         + content
     )
@@ -3162,7 +3302,8 @@ def main():
              "flags": pre_pass_flags + [api_note], "judge_unavailable": True}
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
                         weekday_flags, venue_flags, season_phase_flags, game_flow_flags,
-                        time_split_flags, out_player_flags, streak_flags, out_claim_flags)
+                        time_split_flags, out_player_flags, streak_flags, out_claim_flags,
+                        field_report_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -3191,6 +3332,9 @@ def main():
         if (phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags
                 or time_split_flags or out_player_flags or streak_flags or out_claim_flags):
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
+        # Rule 25: crediting a report that is not today's or yesterday's.
+        if field_report_flags:
+            verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
     # This does NOT affect stdout or exit code — publish.py's existing parsing is unaffected.
@@ -3199,7 +3343,8 @@ def main():
                     venue_flags=venue_flags, season_phase_flags=season_phase_flags,
                     game_flow_flags=game_flow_flags, time_split_flags=time_split_flags,
                     out_player_flags=out_player_flags, streak_flags=streak_flags,
-                    out_claim_flags=out_claim_flags)
+                    out_claim_flags=out_claim_flags,
+                    field_report_flags=field_report_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

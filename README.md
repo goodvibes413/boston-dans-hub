@@ -87,6 +87,23 @@ Every morning at 3:00 AM ET, a GitHub Actions pipeline wakes up, pulls live game
 
 ---
 
+## Filing a Field Report
+
+Went to a game? Give Dan your eyewitness notes and he'll work them into the next morning's post as a nod to "our correspondent in the stands, Mike".
+
+1. Add an entry to `data/field_reports.json`:
+   ```json
+   {"date": "2026-12-13", "game": "BOS @ CAR", "author": "Mike", "note": "What you saw and what you think."}
+   ```
+   `date` is the game's date in Boston time (YYYY-MM-DD). `game` is away @ home.
+2. Commit it to `main`.
+
+A report is used only on the day it's dated and the day after, so commit it the night of the game, before the morning run (02:53 EST). After that it's ignored for good. If that morning's post is already up, run the Morning Brew workflow by hand with `force` checked.
+
+Dan treats the note's opinions as yours and quotes it once at most. He leaves out any fact in it (a score, a record, "defending champs") that the game data doesn't back up, and the safety judge fails the post if one gets through (rule 25).
+
+---
+
 ## Tech Stack
 
 | Layer | Technology |

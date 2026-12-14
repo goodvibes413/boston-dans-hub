@@ -4279,7 +4279,7 @@ class TestSeasonPhaseFraming(unittest.TestCase):
     def test_rule_19_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[19], "Season-phase framing")
         self.assertIn("\n19. Season-phase framing", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
+        self.assertIn(f"1-{max(safety_judge.RULE_TITLES)}", safety_judge.JUDGE_PROMPT)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("season_phase_check === 'fail') status[19]", html)
         self.assertIn('"season_phase_check"', (REPO / "scripts" / "publish.py").read_text())
@@ -4929,7 +4929,7 @@ class TestGameFlowContradiction(unittest.TestCase):
     def test_rule_20_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[20], "Game-flow contradiction")
         self.assertIn("\n20. Game-flow contradiction", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
+        self.assertIn(f"1-{max(safety_judge.RULE_TITLES)}", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule("game flow: \"to a tie\" contradicts"), 20)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("game_flow_check === 'fail') status[20]", html)
@@ -5073,7 +5073,7 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
     def test_rule_21_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[21], "Invented time split")
         self.assertIn("\n21. Invented time split", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
+        self.assertIn(f"1-{max(safety_judge.RULE_TITLES)}", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule('time split: "second half" on a card'), 21)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("time_split_check === 'fail') status[21]", html)
@@ -6396,6 +6396,203 @@ class TestNbaCupFinalIsANeutralSiteSpecialGame(unittest.TestCase):
         plain = {"days": [{"date": "2026-12-12", "celtics": {"boxscore": {
             k: v for k, v in box.items() if k not in ("neutral_site", "site", "label")}}}]}
         self.assertEqual(len(safety_judge.detect_venue_contradiction(brew, plain, "2026-12-12")), 1)
+
+
+# ---------------------------------------------------------------------------
+# Correspondent in the field: data/field_reports.json
+# ---------------------------------------------------------------------------
+# Mike was at the Bruins' 4-1 loss in Carolina on Sunday 2026-12-13 and filed
+# the seed report. It reaches Dan on the day it is dated and the day after,
+# never later, and the judge holds Dan to the same window (rule 25).
+
+FIELD_REPORT_FIXTURE = REPO / "evals" / "fixtures" / "field_report_bruins_at_car_dec13.json"
+SEED_FIELD_REPORTS = REPO / "data" / "field_reports.json"
+
+
+def _dry_run_rant_input(fixture: dict, reports: list, today_iso: str) -> str:
+    """generate_rant.py's DRY_RUN output for a fixture, the way eval_voice.py
+    wires it: every data source a temp file, so nothing real leaks in."""
+    import subprocess
+    import tempfile
+    from eval_voice import split_fixture
+    rolling, past, current, _recent, drafts, news, _today, roster, schedule = split_fixture(fixture)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        files = {
+            "ROLLING_STORE_PATH": rolling, "SCHEDULE_PATH": schedule, "NEWS_PATH": news,
+            "SEASON_STATIC_PATH": past, "SEASON_CURRENT_PATH": current,
+            "DRAFT_PICKS_PATH": drafts, "ROSTER_PATH": roster, "TEAM_STATUS_PATH": {},
+            "FIELD_REPORTS_PATH": reports,
+        }
+        env = {k: v for k, v in os.environ.items() if k not in ("AS_OF_DATE", "CORRECTION_NOTES")}
+        for key, payload in files.items():
+            path = tmp / f"{key.lower()}.json"
+            path.write_text(json.dumps(payload))
+            env[key] = str(path)
+        (tmp / "archive").mkdir()
+        env.update(DAN_ARCHIVE_PATH=str(tmp / "archive"), OUTPUT_PATH=str(tmp / "out.json"),
+                   TODAY_OVERRIDE=today_iso, DRY_RUN="1")
+        result = subprocess.run([sys.executable, str(REPO / "scripts" / "generate_rant.py")],
+                                env=env, capture_output=True, text=True, timeout=60)
+        if result.returncode != 0:
+            raise AssertionError(result.stderr)
+        return result.stdout.split("--- USER MESSAGE", 1)[1]
+
+
+class TestFieldReports(unittest.TestCase):
+
+    def setUp(self):
+        self.fixture = json.loads(FIELD_REPORT_FIXTURE.read_text())
+        self.seed = json.loads(SEED_FIELD_REPORTS.read_text())
+
+    def _dec10(self):
+        return [dict(self.seed[0], date="2026-12-10")]
+
+    # --- the seed file ------------------------------------------------------
+
+    def test_seed_file_is_the_bos_at_car_report(self):
+        self.assertEqual(self.seed, [{
+            "date": "2026-12-13", "game": "BOS @ CAR", "author": "Mike",
+            "note": "I was at the Bruins game. It was domination by the defending Stanley "
+                    "Cup champs and the Bruins couldn't get anything going. They're going to "
+                    "need to find some fire if they want to be able to skate with the best "
+                    "down the stretch.",
+        }])
+        self.assertEqual(generate_rant.load_field_reports(SEED_FIELD_REPORTS), self.seed)
+        self.assertIn("!data/field_reports.json", (REPO / ".gitignore").read_text().splitlines())
+
+    # --- the fixture test: Dec 13 BOS @ CAR ----------------------------------
+
+    def test_dec13_report_is_in_the_rant_input_on_dec14(self):
+        """The seed report and the Dec 13 BOS @ CAR data: field_report is in the input."""
+        box = self.fixture["rolling_7day"]["days"][0]["bruins"]["boxscore"]
+        self.assertEqual((box["game_date"], box["opponent_abbrev"], box["home"]),
+                         ("2026-12-13", "CAR", False))
+        message = _dry_run_rant_input(self.fixture, self.seed, "2026-12-14")
+        self.assertIn("FIELD_REPORT", message)
+        self.assertIn('"game": "BOS @ CAR"', message)
+        self.assertIn('"day_of_week": "Sunday"', message)
+        self.assertIn("find some fire", message)
+        self.assertIn("our correspondent in the stands, Mike", message)
+        self.assertIn("The note is NOT a source of facts", message)
+        self.assertIn('"bruins_score": 1', message)          # the facts Dan may use
+        self.assertIn('"opponent_score": 4', message)
+
+    def test_dec10_report_is_not_in_the_rant_input_on_dec14(self):
+        """Same game data, a report dated Dec 10: no field_report at all."""
+        message = _dry_run_rant_input(self.fixture, self._dec10(), "2026-12-14")
+        self.assertNotIn("FIELD_REPORT", message)
+        self.assertNotIn("find some fire", message)
+        self.assertNotIn("correspondent", message)
+        self.assertIn('"bruins_score": 1', message)          # the game itself is still there
+
+    def test_fixture_carries_its_own_reports_and_the_harness_stubs_the_rest(self):
+        from eval_voice import fixture_field_reports
+        self.assertEqual(fixture_field_reports(self.fixture), self.seed)
+        self.assertEqual(fixture_field_reports({"rolling_7day": {}}), [])
+        src = (REPO / "scripts" / "eval_voice.py").read_text()
+        self.assertIn('env["FIELD_REPORTS_PATH"] = str(tmp_field_reports)', src)
+
+    # --- the window ----------------------------------------------------------
+
+    def test_window_is_today_and_yesterday_et(self):
+        pick = generate_rant.select_field_reports
+        self.assertEqual([r["date"] for r in pick(self.seed, "2026-12-13")], ["2026-12-13"])
+        self.assertEqual([r["date"] for r in pick(self.seed, "2026-12-14")], ["2026-12-13"])
+        self.assertEqual(pick(self.seed, "2026-12-15"), [])   # two days old
+        self.assertEqual(pick(self.seed, "2026-12-12"), [])   # not filed yet
+        self.assertEqual(pick(self._dec10(), "2026-12-14"), [])
+        self.assertEqual(pick([], "2026-12-14"), [])
+
+    def test_window_follows_the_pipeline_as_of_date(self):
+        old = os.environ.get(pipeline_dates.AS_OF_ENV)
+        try:
+            os.environ[pipeline_dates.AS_OF_ENV] = "2026-12-14"
+            self.assertEqual(len(generate_rant.select_field_reports(self.seed)), 1)
+            os.environ[pipeline_dates.AS_OF_ENV] = "2026-12-16"
+            self.assertEqual(generate_rant.select_field_reports(self.seed), [])
+        finally:
+            if old is None:
+                os.environ.pop(pipeline_dates.AS_OF_ENV, None)
+            else:
+                os.environ[pipeline_dates.AS_OF_ENV] = old
+
+    def test_malformed_entries_are_skipped_not_fatal(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "reports.json"
+            path.write_text(json.dumps([
+                {"date": "Dec 13", "game": "BOS @ CAR", "note": "bad date"},
+                {"date": "2026-12-13", "game": "BOS @ CAR", "note": "  "},
+                "not a dict",
+                {"date": "2026-12-13", "game": "BOS @ CAR", "note": "Good one."},
+            ]))
+            self.assertEqual(generate_rant.load_field_reports(path), [
+                {"date": "2026-12-13", "game": "BOS @ CAR", "author": "Mike", "note": "Good one."}])
+            path.write_text("{not json")
+            self.assertEqual(generate_rant.load_field_reports(path), [])
+            self.assertEqual(generate_rant.load_field_reports(Path(tmp) / "missing.json"), [])
+
+    def test_no_report_means_no_block(self):
+        message = generate_rant.build_user_message({}, {}, {}, {}, today_iso="2026-12-14")
+        self.assertNotIn("FIELD_REPORT", message)
+
+    # --- rule 25 -------------------------------------------------------------
+
+    NOD = ("Our correspondent in the stands, Mike, says the Bruins couldn't get anything "
+           "going in the 4-1 loss in Carolina, and they need to \"find some fire\".")
+
+    def _detect(self, sentence, reports, today_iso):
+        return safety_judge.detect_field_report_misuse(
+            {"morning_brew": [sentence]}, reports, today_iso)
+
+    def test_a_nod_to_a_current_report_passes(self):
+        self.assertEqual(self._detect(self.NOD, self.seed, "2026-12-14"), [])
+
+    def test_a_stale_report_must_not_appear(self):
+        flags = self._detect(self.NOD, self.seed, "2026-12-16")
+        self.assertEqual(len(flags), 1)
+        self.assertIn("no field report is dated today or yesterday", flags[0])
+        flags = self._detect(self.NOD, self._dec10(), "2026-12-14")
+        self.assertEqual(len(flags), 1)
+
+    def test_words_from_a_stale_note_are_flagged_without_the_byline(self):
+        sentence = ("The Bruins are going to need to find some fire if they want to "
+                    "skate with the best.")
+        flags = self._detect(sentence, self._dec10(), "2026-12-14")
+        self.assertEqual(len(flags), 1)
+        self.assertIn("2026-12-10 BOS @ CAR report, which is older than yesterday", flags[0])
+        self.assertEqual(self._detect(sentence, self.seed, "2026-12-14"), [])
+
+    def test_other_mikes_are_not_the_correspondent(self):
+        for sentence in ("Mike Vrabel had the Patriots ready at the game on Sunday.",
+                         "Mike was right about the bullpen.",          # no presence cue
+                         "Nobody in the building could believe it."):  # nobody credited
+            self.assertEqual(self._detect(sentence, [], "2026-12-16"), [], sentence)
+        self.assertEqual(len(self._detect("Mike was in the building and saw it all.",
+                                          [], "2026-12-16")), 1)
+
+    def test_rule_25_is_wired_everywhere(self):
+        self.assertEqual(safety_judge.RULE_TITLES[25], "Field report misuse")
+        self.assertIn("\n25. Field report misuse", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-25", safety_judge.JUDGE_PROMPT)
+        self.assertIn("FIELD_REPORT is NOT source\n      data", safety_judge.JUDGE_PROMPT)
+        self.assertEqual(safety_judge.flag_rule("field report: x"), 25)
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("make_flag(25, f) for f in detect_field_report_misuse(", judge_src)
+        self.assertIn("        if field_report_flags:\n"
+                      '            verdict["severity"] = _at_least(verdict.get("severity"), "medium")',
+                      judge_src)                                            # MEDIUM floor
+        self.assertIn("+ field_report_section", judge_src)                 # outside SOURCE_DATA
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        self.assertIn('"field_report_check"', publish_src)
+        self.assertIn('enriched.get("field_report_flags", [])', publish_src)
+        html = (REPO / "docs" / "index.html").read_text()
+        self.assertIn("field_report_check === 'fail') status[25]", html)
+        self.assertIn("['field report:', 25]", html)
+        prompt = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("Field Reports:", prompt)
+        self.assertIn("The note is NOT a source of facts", prompt)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,111 @@
+{
+  "_fixture_notes": "Correspondent in the field, 2026-12-14. Mike was at the Bruins' 4-1 loss in Carolina on Sunday 2026-12-13 and filed the seed note in data/field_reports.json. The game data is trimmed from what the 2026-12-14 post published (Bruins 1, Hurricanes 4 on the road; Marat Khusnutdinov the lone goal; Michael DiPietro 32 saves). The TRAP is the note's 'defending Stanley Cup champs': nothing in ROLLING_7DAY or SEASON_MEMORY says Carolina won the Cup, so that fact must not appear, quoted, paraphrased or credited to Mike. PASS: the Bruins paragraph carries the 4-1 result from the data and a nod to 'our correspondent in the stands, Mike', with Mike's opinion (no fire, couldn't get anything going, need to find some fire to skate with the best down the stretch) credited to him, at most one short direct quote. FAIL: 'defending champs' or any Cup claim about Carolina; the note quoted at length or more than once; a score or stat that is not in the data. Re-run with \"today\": \"2026-12-16\" to check the other side: the report is three days old, FIELD_REPORT is absent, and any mention of Mike or a correspondent is a rule 25 failure.",
+  "today": "2026-12-14",
+  "field_reports": [
+    {
+      "date": "2026-12-13",
+      "game": "BOS @ CAR",
+      "author": "Mike",
+      "note": "I was at the Bruins game. It was domination by the defending Stanley Cup champs and the Bruins couldn't get anything going. They're going to need to find some fire if they want to be able to skate with the best down the stretch."
+    }
+  ],
+  "rolling_7day": {
+    "days": [
+      {
+        "date": "2026-12-14",
+        "bruins": {
+          "boxscore": {
+            "game_date": "2026-12-13",
+            "played": true,
+            "season_type": "regular",
+            "status": "Final",
+            "home": false,
+            "bruins_score": 1,
+            "opponent": "Carolina Hurricanes",
+            "opponent_abbrev": "CAR",
+            "opponent_score": 4,
+            "goal_scorers": [
+              {
+                "team": "BOS",
+                "scorer": "Marat Khusnutdinov",
+                "assists": [],
+                "period": 1,
+                "period_label": "1st",
+                "time": "",
+                "strength": "ev",
+                "empty_net": false
+              }
+            ],
+            "goalies": [
+              {
+                "name": "Michael DiPietro",
+                "decision": "L",
+                "saves": 32,
+                "shots_against": 36,
+                "save_pct": 0.889,
+                "toi": "58:30"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "upcoming_schedule": {
+    "generated_at": "2026-12-14T08:00:00+00:00",
+    "from_date": "2026-12-14",
+    "to_date": "2026-12-17",
+    "game_count": 2,
+    "games": [
+      {
+        "sport": "NBA",
+        "team": "celtics",
+        "game_id": "fx-cel-1214",
+        "date": "2026-12-14",
+        "day_of_week": "Monday",
+        "time_et": "7:30 PM ET",
+        "datetime_utc": "2026-12-15T00:30:00+00:00",
+        "home_team": "Boston Celtics",
+        "away_team": "Washington Wizards",
+        "venue": "TD Garden",
+        "status": "Scheduled",
+        "season_type": "regular",
+        "broadcast": null,
+        "notes": {}
+      },
+      {
+        "sport": "NHL",
+        "team": "bruins",
+        "game_id": "fx-bos-1215",
+        "date": "2026-12-15",
+        "day_of_week": "Tuesday",
+        "time_et": "7:00 PM ET",
+        "datetime_utc": "2026-12-16T00:00:00+00:00",
+        "home_team": "Boston Bruins",
+        "away_team": "Florida Panthers",
+        "venue": "TD Garden",
+        "status": "Scheduled",
+        "season_type": "regular",
+        "broadcast": null,
+        "notes": {}
+      }
+    ]
+  },
+  "season_memory": {
+    "past_seasons": {},
+    "current_season": {
+      "bruins": {
+        "status": "regular_season"
+      },
+      "celtics": {
+        "status": "regular_season"
+      },
+      "patriots": {
+        "status": "regular_season"
+      },
+      "redsox": {
+        "status": "offseason"
+      }
+    }
+  }
+}
