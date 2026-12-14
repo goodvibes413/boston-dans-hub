@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-14",
+  "generated_at": "2026-12-14T05:22:18.274321+00:00",
+  "outcome": "retry",
+  "winning_attempt": 1,
+  "total_attempts": 3,
+  "generation_seconds": 56.5,
+  "pre_pass": {
+    "repetition_check": "pass",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "out_claim_check": "pass",
+    "flagged_phrases": []
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 17,
+          "detail": "The content incorrectly identifies the Celtics' game against the Nets as occurring on 'Sunday' (2026-12-13), but the game date in the source data is 2026-12-13, which was a Sunday, but the content also incorrectly identifies the Bruins' game against the Hurricanes as occurring on 'Sunday' (2026-12-13), which is correct, but the content refers to the Celtics game as occurring on 'Sunday' when the game was played on Saturday, 2026-12-13."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"we never found the lead once and\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"a # # decision to the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: formulaic paragraph opener \"looking ahead the ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        }
+      ],
+      "duration_seconds": 1.9
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "high",
+      "flags": [
+        {
+          "rule": 17,
+          "detail": "The content incorrectly identifies the Celtics' game against the Nets as occurring on 'Sunday' (2026-12-14), but the game date in the source data is 2026-12-13, which was a Saturday."
+        },
+        {
+          "rule": 12,
+          "detail": "coverage window: the bruins played Hurricanes on 2026-12-13 and the morning_brew never mentions that game. Recap THAT game. Do not write up a game played today, even if you know the result."
+        }
+      ],
+      "duration_seconds": 1.6
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 15,
+          "detail": "The content asserts that the Bruins are 'back at the Garden before you know it' and implies a game tonight, but the upcoming schedule lists no Bruins game for today, 2026-12-14."
+        }
+      ],
+      "duration_seconds": 21.7
+    }
+  ]
+}
