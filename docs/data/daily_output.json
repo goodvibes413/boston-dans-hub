@@ -1,62 +1,62 @@
 {
-  "headline": "Tatum returns with a vengeance as Celtics breeze past the Nets",
+  "headline": "Celtics are cooking and looking unstoppable after that massive win",
   "morning_brew": [
-    "The C's picked up right where they left off after that tournament high, cruising to a 115-105 win over the Nets on Sunday. Jayson Tatum showed exactly why he is the guy, dropping 36 points and dishing out 11 assists to keep Brooklyn at arm's length all night. We needed a clean performance to shift gears back into the regular season grind, and aside from a few too many turnovers, the squad looked crisp and ready to build on this six-game winning streak. I am not saying anything, I do not wanna jinx it, but this team is cooking right now.",
-    "The Bruins, meanwhile, are currently stuck in a rough patch after dropping a 4-1 decision to the Hurricanes on Sunday. We never found the lead once and just could not solve their defense after Marat Khusnutdinov knotted it up in the first period. It is a frustrating L that puts us on a two-game skid, and with the injury list mounting, we need this group to find some heart before the schedule gets any tougher. Michael DiPietro stood tall with 32 saves, but he cannot win these things by himself. At this point, the arson squad would have looked more reliable than our transition game.",
-    "Looking ahead, the Hub is buzzing for tonight as the Celtics are back at it at the TD Garden against the Washington Wizards. First tip is at 7:30 PM and I will be glued to the screen to see if we can keep the momentum rolling. It is a busy week of hoops and pucks, and I am just hoping we see a little more life from the B's when the Panthers visit on Tuesday. Grab your Dunks and let's get after it."
+    "The C's picked up right where they left off after that tournament high, absolutely crushing the Wizards 134-103 on Monday night. It was one of those games where everything just clicked, and the starters could actually take a breather in the fourth while I checked my blood pressure. Baylor Scheierman was the story of the night, racking up a massive double-double and looking like he belonged on that floor from the opening tip. This team is clearly finding its rhythm and the winning streak is now sitting at seven games, which is exactly the kind of momentum we wanted to see coming out of the Cup.",
+    "Looking ahead, the Hub is gonna be rocking tonight as the Bruins return to the Garden to take on the Florida Panthers. Puck drop is at 7:00 PM and after a couple of brutal nights, we really need the boys to show some life against a physical Florida squad. It is a massive test for our depth while we deal with these injuries, and I\u2019ll be watching to see if the defense can tighten up and give our goaltending a fighting chance. Grab your Dunks and get ready, because we need a big effort to turn this skid around.",
+    "It is a busy week for Boston sports, and while the Pats are stewing on that tough loss, the rest of the schedule is packed with hockey and hoops. The Celtics stay at the Garden to host the Wizards again on Wednesday, and the Bruins keep the home stand going with the Blues on Thursday. I'm just hoping we can keep the winning ways going on Causeway Street while the B's try to figure things out against the Panthers tonight. We've been here before, we'll be here again, and I'm ready for it."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "Jayson Tatum",
-      "trend": "Jayson Tatum scorched the nets for 36 points and 11 assists in 38 minutes of work.",
-      "dans_take": "That is the kind of performance that makes me want to deposit another check into the Duck Boat fund."
+      "player": "Baylor Scheierman",
+      "trend": "Baylor Scheierman dropped twenty-five points and hauled in fourteen rebounds in a dominant showing against Washington.",
+      "dans_take": "The kid looked like he was playing against his high school gym class out there, absolute man among boys."
     },
     {
       "category": "Heater",
-      "player": "Sam Hauser",
-      "trend": "Sam Hauser provided a massive lift off the bench, knocking down four of six from deep for 16 points.",
-      "dans_take": "Hauser was absolutely automatic and made the hoop look like the Atlantic Ocean out there."
+      "player": "Derrick White",
+      "trend": "Derrick White ran the offense beautifully with twenty-three points and nine assists in the blowout victory.",
+      "dans_take": "That\u2019s the kind of floor general work that makes this whole rotation look so dangerous I almost feel bad for the Wizards."
     },
     {
-      "category": "Cold Snap",
-      "player": "Michael DiPietro",
-      "trend": "Michael DiPietro stopped 32 of 36 shots against Carolina in a losing effort.",
-      "dans_take": "Poor guy was standing there like my neighbor Rick waiting for his mail, getting absolutely zero help from the rest of the guys."
+      "category": "Heater",
+      "player": "Luka Garza",
+      "trend": "Luka Garza provided a huge spark off the bench with twenty points and three blocks in just twenty-one minutes.",
+      "dans_take": "I haven't seen a backup big play with that kind of intensity since Uncle Carmine used to try and reclaim his youth at the local rec league."
     }
   ],
   "news_digest": [
     {
-      "headline": "Tatum leads the Celtics past the Nets 115-105 in their return from the NBA Cup title",
-      "url": "http://www.espn.com/nba/recap?gameId=401910098",
-      "dans_take": "Back to business as usual, and I love every second of it."
+      "headline": "How an NBA Cup run turned around the Boston Celtics' season",
+      "url": "https://www.espn.com/nba/story/_/id/50776378/how-nba-cup-run-turned-boston-celtics-season-around",
+      "dans_take": "Sometimes you just need a little hardware to remind the team what they're capable of, and I am all for it."
     },
     {
       "headline": "Stankoven ends goals drought as Hurricanes beat Bruins 4-1",
       "url": "http://www.espn.com/nhl/recap?gameId=401892922",
-      "dans_take": "Another one in the loss column, and it is gettin' real old, real fast."
+      "dans_take": "Another one in the loss column, and it is gettin' real old, real fast, like my knees after a day at Fenway."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Brooklyn Nets",
-      "away_team": "Boston Celtics",
-      "home_score": 105,
-      "away_score": 115,
-      "game_date": "2026-12-13",
+      "home_team": "Boston Celtics",
+      "away_team": "Washington Wizards",
+      "home_score": 134,
+      "away_score": 103,
+      "game_date": "2026-12-14",
       "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Hurricanes",
-      "away_team": "Boston Bruins",
-      "home_score": 4,
-      "away_score": 1,
-      "game_date": "2026-12-13",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-14",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -64,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-13",
+      "game_date": "2026-12-14",
       "played": false,
       "season_type": "offseason"
     },
@@ -74,18 +74,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-13",
+      "game_date": "2026-12-14",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-14",
-      "matchup": "Washington Wizards at Boston Celtics",
-      "day_of_week": "Monday",
-      "time_et": "7:30 PM ET"
-    },
     {
       "date": "2026-12-15",
       "matchup": "Florida Panthers at Boston Bruins",
@@ -133,6 +127,12 @@
       "matchup": "New England Patriots at Kansas City Chiefs",
       "day_of_week": "Monday",
       "time_et": "8:15 PM ET"
+    },
+    {
+      "date": "2026-12-22",
+      "matchup": "Boston Bruins at New York Islanders",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
     }
   ],
   "_timings": [
@@ -140,73 +140,53 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.53,
-      "prompt_tokens": 47887,
-      "output_tokens": 1367,
+      "seconds": 4.75,
+      "prompt_tokens": 45727,
+      "output_tokens": 1400,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.56,
-      "prompt_tokens": 20373,
-      "output_tokens": 1403,
+      "seconds": 4.06,
+      "prompt_tokens": 20416,
+      "output_tokens": 1436,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-14T05:23:14.757577+00:00",
+  "generated_at": "2026-12-15T06:54:41.547667+00:00",
   "_quality_warning": true,
   "_quality_flags": [
     {
       "rule": 17,
-      "detail": "The content incorrectly identifies the Celtics' game against the Nets as occurring on 'Sunday' (2026-12-13), but the game date in the source data is 2026-12-13, which was a Sunday, but the content also incorrectly identifies the Bruins' game against the Hurricanes as occurring on 'Sunday' (2026-12-13), which is correct, but the content refers to the Celtics game as occurring on 'Sunday' when the game was played on Saturday, 2026-12-13."
+      "detail": "The content incorrectly identifies the Celtics' game against the Wizards as occurring on 'Monday night' (2026-12-14), but the game date in the source data is 2026-12-14, which was a Sunday."
     },
     {
       "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"we never found the lead once and\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "repetition: number-masked sentence skeleton \"it another # in the loss column and it is gettin real old real fast\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     },
     {
       "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"a # # decision to the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "repetition: number-masked sentence skeleton \"the cs picked up right where they left off after that tournament high\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"is at # # pm and\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     },
     {
       "rule": 10,
       "detail": "repetition: formulaic paragraph opener \"looking ahead the ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: formulaic paragraph opener \"the cs picked ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-14",
+    "as_of": "2026-12-15",
     "teams": [
-      {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "17-8",
-        "last": {
-          "date": "2026-12-13",
-          "day_of_week": "Sunday",
-          "opponent": "Brooklyn Nets",
-          "home": false,
-          "boston_score": 115,
-          "opponent_score": 105,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-14",
-          "day_of_week": "Monday",
-          "time_et": "7:30 PM ET",
-          "opponent": "Washington Wizards",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-15T00:30:00Z"
-        }
-      },
       {
         "team": "bruins",
         "label": "Bruins",
@@ -231,8 +211,36 @@
           "opponent": "Florida Panthers",
           "home": true,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-16T00:00:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "18-8",
+        "last": {
+          "date": "2026-12-14",
+          "day_of_week": "Monday",
+          "opponent": "Washington Wizards",
+          "home": true,
+          "boston_score": 134,
+          "opponent_score": 103,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-16",
+          "day_of_week": "Wednesday",
+          "time_et": "7:00 PM ET",
+          "opponent": "Washington Wizards",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-17T00:00:00Z"
         }
       },
       {
@@ -275,5 +283,5 @@
       }
     ]
   },
-  "date": "2026-12-14"
+  "date": "2026-12-15"
 }

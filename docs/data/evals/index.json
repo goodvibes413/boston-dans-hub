@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-12-10",
     "2026-12-11",
     "2026-12-12",
     "2026-12-13",
-    "2026-12-14"
+    "2026-12-14",
+    "2026-12-15"
   ],
   "rules": [
     {
@@ -136,17 +136,17 @@
     "most_flagged_rules": [
       {
         "rule": 10,
-        "count": 9,
+        "count": 13,
         "title": "Voice repetition"
       },
       {
         "rule": 17,
-        "count": 7,
+        "count": 9,
         "title": "Wrong day named for a result"
       },
       {
         "rule": 15,
-        "count": 5,
+        "count": 4,
         "title": "Phantom scheduled game"
       }
     ],
