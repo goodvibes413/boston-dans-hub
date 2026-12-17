@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-12-12",
     "2026-12-13",
     "2026-12-14",
     "2026-12-15",
-    "2026-12-16"
+    "2026-12-16",
+    "2026-12-17"
   ],
   "rules": [
     {
@@ -129,8 +129,8 @@
     }
   ],
   "summary_5day": {
-    "fresh": 0,
-    "retry": 5,
+    "fresh": 1,
+    "retry": 4,
     "fallback": 0,
     "stale": 0,
     "most_flagged_rules": [
@@ -141,7 +141,7 @@
       },
       {
         "rule": 17,
-        "count": 9,
+        "count": 7,
         "title": "Wrong day named for a result"
       },
       {

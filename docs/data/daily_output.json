@@ -1,57 +1,62 @@
 {
-  "headline": "Peterka delivers a massive overtime winner as the Bruins finally find joy",
+  "headline": "Tatum ice cold as C's survive Wizards for eighth straight",
   "morning_brew": [
-    "What a night at the Garden. I was sweating through my shirt watching the Bruins claw back against the Panthers, and seeing JJ Peterka bury that winner with only seconds left in overtime was just the medicine this city needed. We had to battle back from a two-goal hole, and this squad showed some serious heart by forcing the extra frame and snatching the victory. Jeremy Swayman stood tall when it mattered, and seeing the team celebrate on the ice made all that recent frustration feel like a distant memory.",
-    "Tonight, the Hub keeps the lights on at TD Garden as the Celtics host the Wizards for a second straight matchup. Tip-off is set for the evening, and after we dominated our previous meeting, I am looking for the team to keep the intensity high from the jump. The winning streak is sitting at seven, and with the way the guys are sharing the ball, it feels like this group is really hitting their stride in the middle of the regular season grind. I'll be glued to the screen to see if we can make it eight in a row.",
-    "It is a busy stretch for our teams, and the energy in the Hub is definitely picking up as we push toward the end of the year. The Bruins have the Blues coming to town on Thursday night, which should be a physical battle that tests our depth. Meanwhile, the Patriots are busy off the field after Christian Barmore was claimed off waivers by the Texans, so the front office has plenty to sort through while the team looks ahead to Kansas City. I am just happy to see the Bruins back in the win column and ready to keep this momentum rolling."
+    "I watched that entire fourth quarter through my fingers like I was hiding from a horror movie, but Jayson Tatum absolutely saved my blood pressure when it counted. That go-ahead three-pointer with under thirty seconds left was stone-cold brilliance, and it ignited that seven-nothing run to finally put the Wizards to bed. Eight straight wins, folks. I'm not saying anything because I don't wanna jinx it, but this team is cooking with a level of calm I haven't seen in this building since the championship run. It wasn't the prettiest win, but a victory is a victory, and I'll take it.",
+    "My neighbor Rick is currently two days into a deep-dive investigation trying to prove the refs are working against us in these close games, but watching Neemias Queta dominate the paint with four blocks and a double-double made me want to tell him to go take a hike. The bench was the real hero tonight, keeping us in the game when the starters were looking a little sluggish. Winning these tight ones is exactly what championship-level teams do, and right now, these guys look like they're ready for anything the league throws at them.",
+    "Looking ahead, the Hub has a quiet night before the Bruins take the ice at the Garden on Thursday to face the St. Louis Blues. I'm praying for a bounce-back from the B's after that recent roller coaster, and I'll be watching to see if they can finally establish a physical tone before the puck even hits the ice. It's a busy week of hockey and hoops, and as long as we keep racking up the wins, I'm a happy guy."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "JJ Peterka",
-      "trend": "Peterka notched the decisive goal in the closing seconds of the overtime period to secure the win.",
-      "dans_take": "The kid has ice in his veins, and that is exactly the kind of clutch finish we have been dying for."
+      "player": "Jayson Tatum",
+      "trend": "Tatum poured in 36 points and hit the go-ahead three-pointer in the final seconds to seal the win.",
+      "dans_take": "He is playing like an MVP, and frankly, I am running out of ways to describe his greatness."
     },
     {
-      "category": "Heater",
-      "player": "Charlie McAvoy",
-      "trend": "McAvoy contributed a power-play goal and added an assist to lead the team's rally.",
-      "dans_take": "That is the leadership I expect to see when the chips are down on Causeway Street."
+      "category": "Bench Spark",
+      "player": "Neemias Queta",
+      "trend": "Queta provided a massive boost off the bench by racking up 18 points, 11 rebounds, and four blocks in 28 minutes of action.",
+      "dans_take": "The man was an absolute wall under the rim, and Rick might actually have to stop his conspiracy talk after that."
     },
     {
-      "category": "Heater",
-      "player": "Jeremy Swayman",
-      "trend": "Swayman was lights out in net, turning away twenty-eight shots to keep the team within striking distance.",
-      "dans_take": "He kept us afloat all night, and honestly, he deserves a steak dinner for that performance."
+      "category": "Bench Spark",
+      "player": "Baylor Scheierman",
+      "trend": "Scheierman chipped in with 14 points and seven rebounds while shooting 40 percent from deep.",
+      "dans_take": "He looked like he was playing in his own driveway, just total confidence every time the rock left his hands."
     }
   ],
   "news_digest": [
     {
-      "headline": "Texans claim former Patriots DL Christian Barmore off waivers",
-      "url": "https://www.espn.com/nfl/story/_/id/50792168/texans-claim-former-patriots-dl-christian-barmore-waivers",
-      "dans_take": "Barmore is heading to Houston, and I am gonna be watching the defensive line like a hawk to see how we manage without him."
+      "headline": "Drake Maye to join Patriots on Kansas City trip in latest step in QB's recovery",
+      "url": "https://www.espn.com/nfl/story/_/id/50801803/drake-maye-join-patriots-upcoming-kansas-city-trip",
+      "dans_take": "Having him around the guys is a win, even if I'm just trying to keep my focus on Monday."
+    },
+    {
+      "headline": "Why the Pats chose Henderson over Brown for final roster spot",
+      "url": "https://www.espn.com/video/clip/_/id/50803975/why-pats-chose-henderson-brown-final-roster-spot",
+      "dans_take": "It is the same old carousel of roster moves in Foxborough, so let's hope Henderson actually produces."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-15",
-      "played": false,
+      "home_team": "Boston Celtics",
+      "away_team": "Washington Wizards",
+      "home_score": 119,
+      "away_score": 114,
+      "game_date": "2026-12-16",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Boston Bruins",
-      "away_team": "Panthers",
-      "home_score": 4,
-      "away_score": 3,
-      "game_date": "2026-12-15",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-16",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -59,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-15",
+      "game_date": "2026-12-16",
       "played": false,
       "season_type": "offseason"
     },
@@ -69,18 +74,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-15",
+      "game_date": "2026-12-16",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-16",
-      "matchup": "Washington Wizards at Boston Celtics",
-      "day_of_week": "Wednesday",
-      "time_et": "7:00 PM ET"
-    },
     {
       "date": "2026-12-17",
       "matchup": "St. Louis Blues at Boston Bruins",
@@ -135,65 +134,26 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 17.65,
-      "prompt_tokens": 46796,
-      "output_tokens": 1290,
+      "seconds": 4.43,
+      "prompt_tokens": 45458,
+      "output_tokens": 1399,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.23,
-      "prompt_tokens": 20296,
-      "output_tokens": 1295,
+      "seconds": 4.37,
+      "prompt_tokens": 20425,
+      "output_tokens": 1445,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "off",
-  "generated_at": "2026-12-16T06:11:11.836834+00:00",
-  "_quality_warning": true,
-  "_quality_flags": [
-    {
-      "rule": 15,
-      "detail": "The content asserts that the Celtics host the Wizards 'tonight' (2026-12-16), but the upcoming schedule lists the game for Wednesday, 2026-12-16, which is today, but the phrasing 'tonight' is correct; however, the content also implies a game tonight for the Bruins by saying 'the Hub keeps the lights on at TD Garden as the Celtics host the Wizards', which is fine, but the Bruins do not play tonight."
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: formulaic paragraph opener \"it is a ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    }
-  ],
+  "_grounding": "quota_exhausted",
+  "generated_at": "2026-12-17T15:57:21.153056+00:00",
   "team_pulse": {
-    "as_of": "2026-12-16",
+    "as_of": "2026-12-17",
     "teams": [
-      {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "18-8",
-        "last": {
-          "date": "2026-12-14",
-          "day_of_week": "Monday",
-          "opponent": "Washington Wizards",
-          "home": true,
-          "boston_score": 134,
-          "opponent_score": 103,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-16",
-          "day_of_week": "Wednesday",
-          "time_et": "7:00 PM ET",
-          "opponent": "Washington Wizards",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-17T00:00:00Z"
-        }
-      },
       {
         "team": "bruins",
         "label": "Bruins",
@@ -219,8 +179,36 @@
           "opponent": "St. Louis Blues",
           "home": true,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-18T00:00:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-8",
+        "last": {
+          "date": "2026-12-16",
+          "day_of_week": "Wednesday",
+          "opponent": "Washington Wizards",
+          "home": true,
+          "boston_score": 119,
+          "opponent_score": 114,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-18",
+          "day_of_week": "Friday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Utah Jazz",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-19T00:30:00Z"
         }
       },
       {
@@ -263,5 +251,5 @@
       }
     ]
   },
-  "date": "2026-12-16"
+  "date": "2026-12-17"
 }
