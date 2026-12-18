@@ -1,62 +1,62 @@
 {
-  "headline": "Tatum ice cold as C's survive Wizards for eighth straight",
+  "headline": "Bruins get shellacked at home as Patriots prep for KC",
   "morning_brew": [
-    "I watched that entire fourth quarter through my fingers like I was hiding from a horror movie, but Jayson Tatum absolutely saved my blood pressure when it counted. That go-ahead three-pointer with under thirty seconds left was stone-cold brilliance, and it ignited that seven-nothing run to finally put the Wizards to bed. Eight straight wins, folks. I'm not saying anything because I don't wanna jinx it, but this team is cooking with a level of calm I haven't seen in this building since the championship run. It wasn't the prettiest win, but a victory is a victory, and I'll take it.",
-    "My neighbor Rick is currently two days into a deep-dive investigation trying to prove the refs are working against us in these close games, but watching Neemias Queta dominate the paint with four blocks and a double-double made me want to tell him to go take a hike. The bench was the real hero tonight, keeping us in the game when the starters were looking a little sluggish. Winning these tight ones is exactly what championship-level teams do, and right now, these guys look like they're ready for anything the league throws at them.",
-    "Looking ahead, the Hub has a quiet night before the Bruins take the ice at the Garden on Thursday to face the St. Louis Blues. I'm praying for a bounce-back from the B's after that recent roller coaster, and I'll be watching to see if they can finally establish a physical tone before the puck even hits the ice. It's a busy week of hockey and hoops, and as long as we keep racking up the wins, I'm a happy guy."
+    "Thursday night at the Garden was a total disastah. The Bruins never found their legs and let the Blues build a four-goal lead before they finally woke up, but by then it was too little, too late. We never led, we trailed the whole way, and honestly, watching that team dig themselves into such a deep hole against St. Louis is just plain painful. Jeremy Swayman didn't have his best stuff early, and when you spot a team three goals in the first period, you are asking for a miracle that just wasn't in the cards this time.",
+    "Shifting gears to Foxborough, the Patriots are busy getting ready for a massive Sunday night clash in Kansas City. It is all hands on deck for this matchup, and you can already feel the tension building in town, thicker than the air on the Pike at five o'clock. Everyone is talking about the Week Fifteen previews and the betting lines, but all I care about is seeing the squad show some grit on the road. We are sitting at seven and six, and if we want to make a real push for the playoffs, we need to find a way to handle business against a tough Chiefs team.",
+    "Looking ahead, the Hub stays busy with the C's back at TD Garden tonight to host the Jazz. It is a Friday night home game, and after that eight-game winning streak they have been riding, I am expecting the team to come out with some serious intensity. We are leading the Eastern Conference, and keeping this momentum rolling against Utah is key before the schedule gets even tighter. I will be watching closely to see if we can maintain that championship-level focus and keep the win column growing."
   ],
   "trend_watch": [
     {
-      "category": "Heater",
-      "player": "Jayson Tatum",
-      "trend": "Tatum poured in 36 points and hit the go-ahead three-pointer in the final seconds to seal the win.",
-      "dans_take": "He is playing like an MVP, and frankly, I am running out of ways to describe his greatness."
+      "category": "Cold Snap",
+      "player": "Jeremy Swayman",
+      "trend": "Allowed five goals on fourteen shots in thirty-two minutes of work before getting pulled.",
+      "dans_take": "That was absolutely brutal to watch, but he has been our rock all season so I am not gonna start lighting fires just yet."
     },
     {
-      "category": "Bench Spark",
-      "player": "Neemias Queta",
-      "trend": "Queta provided a massive boost off the bench by racking up 18 points, 11 rebounds, and four blocks in 28 minutes of action.",
-      "dans_take": "The man was an absolute wall under the rim, and Rick might actually have to stop his conspiracy talk after that."
+      "category": "Depth Watch",
+      "player": "Marat Khusnutdinov",
+      "trend": "Recorded a goal and played with some actual urgency during the second period rally.",
+      "dans_take": "Nice to see him find the back of the net when the rest of the top lines were struggling to generate anything at all."
     },
     {
-      "category": "Bench Spark",
-      "player": "Baylor Scheierman",
-      "trend": "Scheierman chipped in with 14 points and seven rebounds while shooting 40 percent from deep.",
-      "dans_take": "He looked like he was playing in his own driveway, just total confidence every time the rock left his hands."
+      "category": "Depth Watch",
+      "player": "Morgan Geekie",
+      "trend": "Scored a goal and contributed an assist as part of a multi-point night.",
+      "dans_take": "He was one of the few guys who looked like he actually wanted to fight for every puck out there."
     }
   ],
   "news_digest": [
     {
-      "headline": "Drake Maye to join Patriots on Kansas City trip in latest step in QB's recovery",
-      "url": "https://www.espn.com/nfl/story/_/id/50801803/drake-maye-join-patriots-upcoming-kansas-city-trip",
-      "dans_take": "Having him around the guys is a win, even if I'm just trying to keep my focus on Monday."
+      "headline": "Celtics re-sign Brad Stevens to a multiyear extension",
+      "url": "https://www.espn.com/nba/story/_/id/50809331/celtics-re-sign-brad-stevens-multiyear-extension",
+      "dans_take": "Locking up Stevens is the smartest move ownership has made in a hell of a long time."
     },
     {
-      "headline": "Why the Pats chose Henderson over Brown for final roster spot",
-      "url": "https://www.espn.com/video/clip/_/id/50803975/why-pats-chose-henderson-brown-final-roster-spot",
-      "dans_take": "It is the same old carousel of roster moves in Foxborough, so let's hope Henderson actually produces."
+      "headline": "NFL Week 15 preview: Picks, predictions, schedule, betting odds, fantasy tips",
+      "url": "https://www.espn.com/nfl/story/_/id/50803269/week-15-picks-predictions-schedule-fantasy-odds-2026",
+      "dans_take": "I am reading every word of this trying to find a reason to be optimistic for Monday night, even if I have to squint to see it."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Boston Celtics",
-      "away_team": "Washington Wizards",
-      "home_score": 119,
-      "away_score": 114,
-      "game_date": "2026-12-16",
-      "played": true,
-      "season_type": "regular"
-    },
-    "bruins": {
-      "sport": "NHL",
       "home_team": null,
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-16",
+      "game_date": "2026-12-17",
       "played": false,
-      "season_type": "unknown"
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Boston Bruins",
+      "away_team": "Blues",
+      "home_score": 3,
+      "away_score": 5,
+      "game_date": "2026-12-17",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -64,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-16",
+      "game_date": "2026-12-17",
       "played": false,
       "season_type": "offseason"
     },
@@ -74,18 +74,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-16",
+      "game_date": "2026-12-17",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-17",
-      "matchup": "St. Louis Blues at Boston Bruins",
-      "day_of_week": "Thursday",
-      "time_et": "7:00 PM ET"
-    },
     {
       "date": "2026-12-18",
       "matchup": "Utah Jazz at Boston Celtics",
@@ -127,6 +121,12 @@
       "matchup": "Portland Trail Blazers at Boston Celtics",
       "day_of_week": "Wednesday",
       "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-25",
+      "matchup": "Miami Heat at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "2:30 PM ET"
     }
   ],
   "_timings": [
@@ -134,27 +134,38 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.43,
-      "prompt_tokens": 45458,
-      "output_tokens": 1399,
+      "seconds": 10.78,
+      "prompt_tokens": 45960,
+      "output_tokens": 1390,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.37,
-      "prompt_tokens": 20425,
-      "output_tokens": 1445,
+      "seconds": 6.74,
+      "prompt_tokens": 20396,
+      "output_tokens": 1418,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-17T15:57:21.153056+00:00",
-  "date": "2026-12-18",
-  "_stale": true,
-  "_stale_reason": "generation failed: ServerError: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}",
-  "_stale_age_hours": 22.5,
+  "generated_at": "2026-12-18T16:31:48.906785+00:00",
+  "_quality_warning": true,
+  "_quality_flags": [
+    {
+      "rule": 15,
+      "detail": "The headline and morning brew incorrectly state the Patriots play on Sunday night, but the upcoming schedule lists the game for Monday, December 21."
+    },
+    {
+      "rule": 17,
+      "detail": "The morning brew incorrectly refers to the Bruins game as 'Thursday night' when it was played on Wednesday, December 17."
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: formulaic paragraph opener \"looking ahead the ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    }
+  ],
   "team_pulse": {
     "as_of": "2026-12-18",
     "teams": [
@@ -253,5 +264,6 @@
         "next": null
       }
     ]
-  }
+  },
+  "date": "2026-12-18"
 }
