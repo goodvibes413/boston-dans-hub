@@ -151,38 +151,13 @@
   ],
   "_grounding": "quota_exhausted",
   "generated_at": "2026-12-17T15:57:21.153056+00:00",
+  "date": "2026-12-18",
+  "_stale": true,
+  "_stale_reason": "generation failed: ServerError: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}",
+  "_stale_age_hours": 22.5,
   "team_pulse": {
-    "as_of": "2026-12-17",
+    "as_of": "2026-12-18",
     "teams": [
-      {
-        "team": "bruins",
-        "label": "Bruins",
-        "sport": "NHL",
-        "phase": "regular",
-        "opener": false,
-        "record": "19-13-1",
-        "last": {
-          "date": "2026-12-15",
-          "day_of_week": "Tuesday",
-          "opponent": "Panthers",
-          "home": true,
-          "boston_score": 4,
-          "opponent_score": 3,
-          "result": "W",
-          "season_type": "regular",
-          "note": "OT"
-        },
-        "next": {
-          "date": "2026-12-17",
-          "day_of_week": "Thursday",
-          "time_et": "7:00 PM ET",
-          "opponent": "St. Louis Blues",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-18T00:00:00Z"
-        }
-      },
       {
         "team": "celtics",
         "label": "Celtics",
@@ -207,8 +182,36 @@
           "opponent": "Utah Jazz",
           "home": true,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-19T00:30:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-14-1",
+        "last": {
+          "date": "2026-12-17",
+          "day_of_week": "Thursday",
+          "opponent": "Blues",
+          "home": true,
+          "boston_score": 3,
+          "opponent_score": 5,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-19",
+          "day_of_week": "Saturday",
+          "time_et": "12:00 PM ET",
+          "opponent": "New Jersey Devils",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-19T17:00:00Z"
         }
       },
       {
@@ -250,6 +253,5 @@
         "next": null
       }
     ]
-  },
-  "date": "2026-12-17"
+  }
 }
