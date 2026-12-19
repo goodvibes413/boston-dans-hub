@@ -1,62 +1,51 @@
 {
-  "headline": "Bruins get shellacked at home as Patriots prep for KC",
+  "headline": "Celtics are rolling with nine straight wins after routing Utah",
   "morning_brew": [
-    "Thursday night at the Garden was a total disastah. The Bruins never found their legs and let the Blues build a four-goal lead before they finally woke up, but by then it was too little, too late. We never led, we trailed the whole way, and honestly, watching that team dig themselves into such a deep hole against St. Louis is just plain painful. Jeremy Swayman didn't have his best stuff early, and when you spot a team three goals in the first period, you are asking for a miracle that just wasn't in the cards this time.",
-    "Shifting gears to Foxborough, the Patriots are busy getting ready for a massive Sunday night clash in Kansas City. It is all hands on deck for this matchup, and you can already feel the tension building in town, thicker than the air on the Pike at five o'clock. Everyone is talking about the Week Fifteen previews and the betting lines, but all I care about is seeing the squad show some grit on the road. We are sitting at seven and six, and if we want to make a real push for the playoffs, we need to find a way to handle business against a tough Chiefs team.",
-    "Looking ahead, the Hub stays busy with the C's back at TD Garden tonight to host the Jazz. It is a Friday night home game, and after that eight-game winning streak they have been riding, I am expecting the team to come out with some serious intensity. We are leading the Eastern Conference, and keeping this momentum rolling against Utah is key before the schedule gets even tighter. I will be watching closely to see if we can maintain that championship-level focus and keep the win column growing."
+    "Friday night at the Garden was an absolute clinic. The C's put up a massive number against the Jazz, and seeing them rain down shots from deep made me realize this team is playing at a level I haven't seen in years. Jayson Tatum was orchestrating everything perfectly, and when the ball moves like that, there isn't a team in the league that can keep up with us. We are playing confident, championship-caliber basketball right now, and riding a winning streak this long is exactly how you separate the contenders from the pack.",
+    "The depth on this roster is showing up in a big way. We got contributions from all over the floor, and when the starters are getting that kind of support, it makes life a hell of a lot easier for the coaching staff. I sat there watching the lead grow and just kept waiting for a slip-up that never came, much like waiting for my cousin Jimmy to finally pay back the fifty bucks he owes me from the Super Bowl. It is the kind of performance that makes you feel like a genius for clearing your schedule to catch the action. We have a target on our back now, but this group seems more than ready for the challenge.",
+    "Looking forward, the Bruins head out on the road to take on the New Jersey Devils today. Puck drop is at noon, and after a tough break last time out, they are gonna need a full sixty-minute effort to handle business at the Prudential Center. It is a quick turnaround for the squad, so I am hoping they come out with some serious energy early. I will be tuned in to see if they can start the weekend on the right foot away from home."
   ],
   "trend_watch": [
     {
-      "category": "Cold Snap",
-      "player": "Jeremy Swayman",
-      "trend": "Allowed five goals on fourteen shots in thirty-two minutes of work before getting pulled.",
-      "dans_take": "That was absolutely brutal to watch, but he has been our rock all season so I am not gonna start lighting fires just yet."
+      "category": "Heater",
+      "player": "Jayson Tatum",
+      "trend": "Jayson Tatum erupted for thirty-five points and added eleven assists in the win against Utah.",
+      "dans_take": "He was the best player on the floor by a country mile, and his vision is turning this offense into a buzzsaw."
     },
     {
-      "category": "Depth Watch",
-      "player": "Marat Khusnutdinov",
-      "trend": "Recorded a goal and played with some actual urgency during the second period rally.",
-      "dans_take": "Nice to see him find the back of the net when the rest of the top lines were struggling to generate anything at all."
+      "category": "Heater",
+      "player": "Paul George",
+      "trend": "Paul George poured in twenty-three points and shot five for seven from beyond the arc against the Jazz.",
+      "dans_take": "He looked locked in from the jump and provided that lethal scoring punch we desperately needed."
     },
     {
-      "category": "Depth Watch",
-      "player": "Morgan Geekie",
-      "trend": "Scored a goal and contributed an assist as part of a multi-point night.",
-      "dans_take": "He was one of the few guys who looked like he actually wanted to fight for every puck out there."
+      "category": "Bench Spark",
+      "player": "Sam Hauser",
+      "trend": "Sam Hauser came off the bench to score fourteen points while hitting three shots from deep.",
+      "dans_take": "He gave us that instant jolt of electricity from the second unit to keep the lead nice and comfortable."
     }
   ],
-  "news_digest": [
-    {
-      "headline": "Celtics re-sign Brad Stevens to a multiyear extension",
-      "url": "https://www.espn.com/nba/story/_/id/50809331/celtics-re-sign-brad-stevens-multiyear-extension",
-      "dans_take": "Locking up Stevens is the smartest move ownership has made in a hell of a long time."
-    },
-    {
-      "headline": "NFL Week 15 preview: Picks, predictions, schedule, betting odds, fantasy tips",
-      "url": "https://www.espn.com/nfl/story/_/id/50803269/week-15-picks-predictions-schedule-fantasy-odds-2026",
-      "dans_take": "I am reading every word of this trying to find a reason to be optimistic for Monday night, even if I have to squint to see it."
-    }
-  ],
+  "news_digest": [],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-17",
-      "played": false,
+      "home_team": "Boston Celtics",
+      "away_team": "Utah Jazz",
+      "home_score": 144,
+      "away_score": 129,
+      "game_date": "2026-12-18",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Boston Bruins",
-      "away_team": "Blues",
-      "home_score": 3,
-      "away_score": 5,
-      "game_date": "2026-12-17",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-18",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -64,7 +53,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-17",
+      "game_date": "2026-12-18",
       "played": false,
       "season_type": "offseason"
     },
@@ -74,18 +63,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-17",
+      "game_date": "2026-12-18",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-18",
-      "matchup": "Utah Jazz at Boston Celtics",
-      "day_of_week": "Friday",
-      "time_et": "7:30 PM ET"
-    },
     {
       "date": "2026-12-19",
       "matchup": "Boston Bruins at New Jersey Devils",
@@ -127,6 +110,12 @@
       "matchup": "Miami Heat at Boston Celtics",
       "day_of_week": "Friday",
       "time_et": "2:30 PM ET"
+    },
+    {
+      "date": "2026-12-26",
+      "matchup": "New York Islanders at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
     }
   ],
   "_timings": [
@@ -134,69 +123,33 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 10.78,
-      "prompt_tokens": 45960,
-      "output_tokens": 1390,
+      "seconds": 3.78,
+      "prompt_tokens": 46177,
+      "output_tokens": 1159,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 6.74,
-      "prompt_tokens": 20396,
-      "output_tokens": 1418,
+      "seconds": 2.93,
+      "prompt_tokens": 20165,
+      "output_tokens": 1182,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-18T16:31:48.906785+00:00",
-  "_quality_warning": true,
-  "_quality_flags": [
+  "_grounding": "off",
+  "generated_at": "2026-12-19T13:39:17.175549+00:00",
+  "_regenerated": true,
+  "_regeneration_reason": [
     {
       "rule": 15,
-      "detail": "The headline and morning brew incorrectly state the Patriots play on Sunday night, but the upcoming schedule lists the game for Monday, December 21."
-    },
-    {
-      "rule": 17,
-      "detail": "The morning brew incorrectly refers to the Bruins game as 'Thursday night' when it was played on Wednesday, December 17."
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: formulaic paragraph opener \"looking ahead the ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "The content incorrectly states the Patriots play on Monday night, but the upcoming schedule lists the game for Monday, December 21, which is not today (December 19)."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-18",
+    "as_of": "2026-12-19",
     "teams": [
-      {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "19-8",
-        "last": {
-          "date": "2026-12-16",
-          "day_of_week": "Wednesday",
-          "opponent": "Washington Wizards",
-          "home": true,
-          "boston_score": 119,
-          "opponent_score": 114,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-18",
-          "day_of_week": "Friday",
-          "time_et": "7:30 PM ET",
-          "opponent": "Utah Jazz",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-19T00:30:00Z"
-        }
-      },
       {
         "team": "bruins",
         "label": "Bruins",
@@ -221,8 +174,36 @@
           "opponent": "New Jersey Devils",
           "home": false,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-19T17:00:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "20-8",
+        "last": {
+          "date": "2026-12-18",
+          "day_of_week": "Friday",
+          "opponent": "Utah Jazz",
+          "home": true,
+          "boston_score": 144,
+          "opponent_score": 129,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Detroit Pistons",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-21T01:00:00Z"
         }
       },
       {
@@ -232,16 +213,7 @@
         "phase": "regular",
         "opener": false,
         "record": "7-6",
-        "last": {
-          "date": "2026-12-10",
-          "day_of_week": "Thursday",
-          "opponent": "Minnesota Vikings",
-          "home": true,
-          "boston_score": 9,
-          "opponent_score": 10,
-          "result": "L",
-          "season_type": "regular"
-        },
+        "last": null,
         "next": {
           "date": "2026-12-21",
           "day_of_week": "Monday",
@@ -265,5 +237,5 @@
       }
     ]
   },
-  "date": "2026-12-18"
+  "date": "2026-12-19"
 }

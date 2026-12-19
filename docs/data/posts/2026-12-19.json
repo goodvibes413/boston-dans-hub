@@ -1,0 +1,216 @@
+{
+  "date": "2026-12-19",
+  "generated_at": "2026-12-19T13:39:17.175549+00:00",
+  "headline": "Celtics are rolling with nine straight wins after routing Utah",
+  "morning_brew": [
+    "Friday night at the Garden was an absolute clinic. The C's put up a massive number against the Jazz, and seeing them rain down shots from deep made me realize this team is playing at a level I haven't seen in years. Jayson Tatum was orchestrating everything perfectly, and when the ball moves like that, there isn't a team in the league that can keep up with us. We are playing confident, championship-caliber basketball right now, and riding a winning streak this long is exactly how you separate the contenders from the pack.",
+    "The depth on this roster is showing up in a big way. We got contributions from all over the floor, and when the starters are getting that kind of support, it makes life a hell of a lot easier for the coaching staff. I sat there watching the lead grow and just kept waiting for a slip-up that never came, much like waiting for my cousin Jimmy to finally pay back the fifty bucks he owes me from the Super Bowl. It is the kind of performance that makes you feel like a genius for clearing your schedule to catch the action. We have a target on our back now, but this group seems more than ready for the challenge.",
+    "Looking forward, the Bruins head out on the road to take on the New Jersey Devils today. Puck drop is at noon, and after a tough break last time out, they are gonna need a full sixty-minute effort to handle business at the Prudential Center. It is a quick turnaround for the squad, so I am hoping they come out with some serious energy early. I will be tuned in to see if they can start the weekend on the right foot away from home."
+  ],
+  "news_digest": [],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Jayson Tatum",
+      "trend": "Jayson Tatum erupted for thirty-five points and added eleven assists in the win against Utah.",
+      "dans_take": "He was the best player on the floor by a country mile, and his vision is turning this offense into a buzzsaw."
+    },
+    {
+      "category": "Heater",
+      "player": "Paul George",
+      "trend": "Paul George poured in twenty-three points and shot five for seven from beyond the arc against the Jazz.",
+      "dans_take": "He looked locked in from the jump and provided that lethal scoring punch we desperately needed."
+    },
+    {
+      "category": "Bench Spark",
+      "player": "Sam Hauser",
+      "trend": "Sam Hauser came off the bench to score fourteen points while hitting three shots from deep.",
+      "dans_take": "He gave us that instant jolt of electricity from the second unit to keep the lead nice and comfortable."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": "Boston Celtics",
+      "away_team": "Utah Jazz",
+      "home_score": 144,
+      "away_score": 129,
+      "game_date": "2026-12-18",
+      "played": true,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-18",
+      "played": false,
+      "season_type": "unknown"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-18",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-18",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-19",
+      "matchup": "Boston Bruins at New Jersey Devils",
+      "day_of_week": "Saturday",
+      "time_et": "12:00 PM ET"
+    },
+    {
+      "date": "2026-12-20",
+      "matchup": "Philadelphia Flyers at Boston Bruins",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-20",
+      "matchup": "Detroit Pistons at Boston Celtics",
+      "day_of_week": "Sunday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2026-12-21",
+      "matchup": "New England Patriots at Kansas City Chiefs",
+      "day_of_week": "Monday",
+      "time_et": "8:15 PM ET"
+    },
+    {
+      "date": "2026-12-22",
+      "matchup": "Boston Bruins at New York Islanders",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-23",
+      "matchup": "Portland Trail Blazers at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-25",
+      "matchup": "Miami Heat at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "2:30 PM ET"
+    },
+    {
+      "date": "2026-12-26",
+      "matchup": "New York Islanders at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-19",
+    "teams": [
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-14-1",
+        "last": {
+          "date": "2026-12-17",
+          "day_of_week": "Thursday",
+          "opponent": "Blues",
+          "home": true,
+          "boston_score": 3,
+          "opponent_score": 5,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-19",
+          "day_of_week": "Saturday",
+          "time_et": "12:00 PM ET",
+          "opponent": "New Jersey Devils",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-19T17:00:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "20-8",
+        "last": {
+          "date": "2026-12-18",
+          "day_of_week": "Friday",
+          "opponent": "Utah Jazz",
+          "home": true,
+          "boston_score": 144,
+          "opponent_score": 129,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Detroit Pistons",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-21T01:00:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "7-6",
+        "last": null,
+        "next": {
+          "date": "2026-12-21",
+          "day_of_week": "Monday",
+          "time_et": "8:15 PM ET",
+          "opponent": "Kansas City Chiefs",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-22T01:15:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}
