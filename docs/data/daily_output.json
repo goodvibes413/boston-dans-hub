@@ -1,51 +1,61 @@
 {
-  "headline": "Celtics are rolling with nine straight wins after routing Utah",
+  "headline": "Bruins lay an egg in Jersey while C's keep rolling",
   "morning_brew": [
-    "Friday night at the Garden was an absolute clinic. The C's put up a massive number against the Jazz, and seeing them rain down shots from deep made me realize this team is playing at a level I haven't seen in years. Jayson Tatum was orchestrating everything perfectly, and when the ball moves like that, there isn't a team in the league that can keep up with us. We are playing confident, championship-caliber basketball right now, and riding a winning streak this long is exactly how you separate the contenders from the pack.",
-    "The depth on this roster is showing up in a big way. We got contributions from all over the floor, and when the starters are getting that kind of support, it makes life a hell of a lot easier for the coaching staff. I sat there watching the lead grow and just kept waiting for a slip-up that never came, much like waiting for my cousin Jimmy to finally pay back the fifty bucks he owes me from the Super Bowl. It is the kind of performance that makes you feel like a genius for clearing your schedule to catch the action. We have a target on our back now, but this group seems more than ready for the challenge.",
-    "Looking forward, the Bruins head out on the road to take on the New Jersey Devils today. Puck drop is at noon, and after a tough break last time out, they are gonna need a full sixty-minute effort to handle business at the Prudential Center. It is a quick turnaround for the squad, so I am hoping they come out with some serious energy early. I will be tuned in to see if they can start the weekend on the right foot away from home."
+    "Saturday was a total kick in the teeth for Boston sports fans as the Bruins looked like they were skating in mud against the Devils, dropping a five to two decision on the road. We grabbed an early pulse thanks to a power-play strike from JJ Peterka, but the game went south fast as New Jersey took control with three unanswered goals. We never found the gear to stage a real rally, and watching the Devils pull away was the kind of frustration that has me staring at the ceiling at two in the morning.",
+    "The Bruins are back at it at TD Garden this afternoon against the Philadelphia Flyers, and they better wake up if they want to stop this two-game slide. It is a one o'clock puck drop and we need a much tighter performance in front of Michael DiPietro if we want to send the fans home happy. I am looking for a full sixty-minute effort because this roster has too much talent to be sitting where they are in the standings.",
+    "Rounding out the local action, the Celtics host the Detroit Pistons at TD Garden tonight. It is an eight o'clock tip, and with the way the C's are playing, I expect them to keep this momentum rolling and put on another clinic for the home crowd. The team is clicking on all cylinders right now, and as long as they stay focused, I like our chances to extend this winning streak even further."
   ],
   "trend_watch": [
     {
-      "category": "Heater",
-      "player": "Jayson Tatum",
-      "trend": "Jayson Tatum erupted for thirty-five points and added eleven assists in the win against Utah.",
-      "dans_take": "He was the best player on the floor by a country mile, and his vision is turning this offense into a buzzsaw."
+      "category": "Depth Watch",
+      "player": "Jonathan Aspirot",
+      "trend": "Jonathan Aspirot scored his first goal of the game late in the third period but it was not enough to spark a comeback.",
+      "dans_take": "Nice to see him find the net, but we need the stars to start carrying their weight if we want to get back on track."
     },
     {
-      "category": "Heater",
-      "player": "Paul George",
-      "trend": "Paul George poured in twenty-three points and shot five for seven from beyond the arc against the Jazz.",
-      "dans_take": "He looked locked in from the jump and provided that lethal scoring punch we desperately needed."
-    },
-    {
-      "category": "Bench Spark",
-      "player": "Sam Hauser",
-      "trend": "Sam Hauser came off the bench to score fourteen points while hitting three shots from deep.",
-      "dans_take": "He gave us that instant jolt of electricity from the second unit to keep the lead nice and comfortable."
+      "category": "Cold Snap",
+      "player": "Michael DiPietro",
+      "trend": "Michael DiPietro stopped thirty-four of thirty-eight shots faced during his fifty-eight minutes of work.",
+      "dans_take": "He was on an island all night, but even the best goalies need to steal a few more of those tough chances when the defense decides to go on vacation."
     }
   ],
-  "news_digest": [],
+  "news_digest": [
+    {
+      "headline": "Devils surge past Bruins for 5-2 victory",
+      "url": "http://www.espn.com/nhl/recap?gameId=401892961",
+      "dans_take": "My neighbor Rick has a conspiracy theory that the ice was tilted, and honestly, after that defensive disaster, I am starting to believe him."
+    },
+    {
+      "headline": "Boston faces Detroit, aims for 10th straight win",
+      "url": "http://www.espn.com/nba/preview?gameId=401910156",
+      "dans_take": "Ten in a row would be a hell of a statement for this group, and I'm ready to clear my schedule for the celebration."
+    },
+    {
+      "headline": "Patriots notebook: QB Behren Morton's relationship with mentor Patrick Mahomes",
+      "url": "https://www.espn.com/nfl/story/_/id/50820408/new-england-patriots-notebook-qb-morton-patrick-mahomes",
+      "dans_take": "It is nice to have a mentor, but on Monday night, I just need Morton to protect the ball like his life depends on it."
+    }
+  ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Boston Celtics",
-      "away_team": "Utah Jazz",
-      "home_score": 144,
-      "away_score": 129,
-      "game_date": "2026-12-18",
-      "played": true,
-      "season_type": "regular"
-    },
-    "bruins": {
-      "sport": "NHL",
       "home_team": null,
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-18",
+      "game_date": "2026-12-19",
       "played": false,
-      "season_type": "unknown"
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Devils",
+      "away_team": "Boston Bruins",
+      "home_score": 5,
+      "away_score": 2,
+      "game_date": "2026-12-19",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -53,7 +63,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-18",
+      "game_date": "2026-12-19",
       "played": false,
       "season_type": "offseason"
     },
@@ -63,18 +73,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-18",
+      "game_date": "2026-12-19",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-19",
-      "matchup": "Boston Bruins at New Jersey Devils",
-      "day_of_week": "Saturday",
-      "time_et": "12:00 PM ET"
-    },
     {
       "date": "2026-12-20",
       "matchup": "Philadelphia Flyers at Boston Bruins",
@@ -116,6 +120,18 @@
       "matchup": "New York Islanders at Boston Bruins",
       "day_of_week": "Saturday",
       "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "New England Patriots at New York Jets",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "Boston Bruins at New Jersey Devils",
+      "day_of_week": "Sunday",
+      "time_et": "7:00 PM ET"
     }
   ],
   "_timings": [
@@ -123,61 +139,33 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.78,
-      "prompt_tokens": 46177,
-      "output_tokens": 1159,
+      "seconds": 4.47,
+      "prompt_tokens": 46045,
+      "output_tokens": 1355,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 2.93,
-      "prompt_tokens": 20165,
-      "output_tokens": 1182,
+      "seconds": 3.94,
+      "prompt_tokens": 20361,
+      "output_tokens": 1402,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "off",
-  "generated_at": "2026-12-19T13:39:17.175549+00:00",
-  "_regenerated": true,
-  "_regeneration_reason": [
+  "_grounding": "quota_exhausted",
+  "generated_at": "2026-12-20T13:51:44.841386+00:00",
+  "_quality_warning": true,
+  "_quality_flags": [
     {
-      "rule": 15,
-      "detail": "The content incorrectly states the Patriots play on Monday night, but the upcoming schedule lists the game for Monday, December 21, which is not today (December 19)."
+      "rule": 17,
+      "detail": "The content incorrectly identifies the Bruins game against the Devils as occurring on 'Saturday' when it was played on Friday, 2026-12-19."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-19",
+    "as_of": "2026-12-20",
     "teams": [
-      {
-        "team": "bruins",
-        "label": "Bruins",
-        "sport": "NHL",
-        "phase": "regular",
-        "opener": false,
-        "record": "19-14-1",
-        "last": {
-          "date": "2026-12-17",
-          "day_of_week": "Thursday",
-          "opponent": "Blues",
-          "home": true,
-          "boston_score": 3,
-          "opponent_score": 5,
-          "result": "L",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-19",
-          "day_of_week": "Saturday",
-          "time_et": "12:00 PM ET",
-          "opponent": "New Jersey Devils",
-          "home": false,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-19T17:00:00Z"
-        }
-      },
       {
         "team": "celtics",
         "label": "Celtics",
@@ -202,8 +190,36 @@
           "opponent": "Detroit Pistons",
           "home": true,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-21T01:00:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-15-1",
+        "last": {
+          "date": "2026-12-19",
+          "day_of_week": "Saturday",
+          "opponent": "Devils",
+          "home": false,
+          "boston_score": 2,
+          "opponent_score": 5,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "time_et": "1:00 PM ET",
+          "opponent": "Philadelphia Flyers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-20T18:00:00Z"
         }
       },
       {
@@ -237,5 +253,5 @@
       }
     ]
   },
-  "date": "2026-12-19"
+  "date": "2026-12-20"
 }

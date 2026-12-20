@@ -1,0 +1,232 @@
+{
+  "date": "2026-12-20",
+  "generated_at": "2026-12-20T13:51:44.841386+00:00",
+  "headline": "Bruins lay an egg in Jersey while C's keep rolling",
+  "morning_brew": [
+    "Saturday was a total kick in the teeth for Boston sports fans as the Bruins looked like they were skating in mud against the Devils, dropping a five to two decision on the road. We grabbed an early pulse thanks to a power-play strike from JJ Peterka, but the game went south fast as New Jersey took control with three unanswered goals. We never found the gear to stage a real rally, and watching the Devils pull away was the kind of frustration that has me staring at the ceiling at two in the morning.",
+    "The Bruins are back at it at TD Garden this afternoon against the Philadelphia Flyers, and they better wake up if they want to stop this two-game slide. It is a one o'clock puck drop and we need a much tighter performance in front of Michael DiPietro if we want to send the fans home happy. I am looking for a full sixty-minute effort because this roster has too much talent to be sitting where they are in the standings.",
+    "Rounding out the local action, the Celtics host the Detroit Pistons at TD Garden tonight. It is an eight o'clock tip, and with the way the C's are playing, I expect them to keep this momentum rolling and put on another clinic for the home crowd. The team is clicking on all cylinders right now, and as long as they stay focused, I like our chances to extend this winning streak even further."
+  ],
+  "news_digest": [
+    {
+      "headline": "Devils surge past Bruins for 5-2 victory",
+      "url": "http://www.espn.com/nhl/recap?gameId=401892961",
+      "dans_take": "My neighbor Rick has a conspiracy theory that the ice was tilted, and honestly, after that defensive disaster, I am starting to believe him."
+    },
+    {
+      "headline": "Boston faces Detroit, aims for 10th straight win",
+      "url": "http://www.espn.com/nba/preview?gameId=401910156",
+      "dans_take": "Ten in a row would be a hell of a statement for this group, and I'm ready to clear my schedule for the celebration."
+    },
+    {
+      "headline": "Patriots notebook: QB Behren Morton's relationship with mentor Patrick Mahomes",
+      "url": "https://www.espn.com/nfl/story/_/id/50820408/new-england-patriots-notebook-qb-morton-patrick-mahomes",
+      "dans_take": "It is nice to have a mentor, but on Monday night, I just need Morton to protect the ball like his life depends on it."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Depth Watch",
+      "player": "Jonathan Aspirot",
+      "trend": "Jonathan Aspirot scored his first goal of the game late in the third period but it was not enough to spark a comeback.",
+      "dans_take": "Nice to see him find the net, but we need the stars to start carrying their weight if we want to get back on track."
+    },
+    {
+      "category": "Cold Snap",
+      "player": "Michael DiPietro",
+      "trend": "Michael DiPietro stopped thirty-four of thirty-eight shots faced during his fifty-eight minutes of work.",
+      "dans_take": "He was on an island all night, but even the best goalies need to steal a few more of those tough chances when the defense decides to go on vacation."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-19",
+      "played": false,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Devils",
+      "away_team": "Boston Bruins",
+      "home_score": 5,
+      "away_score": 2,
+      "game_date": "2026-12-19",
+      "played": true,
+      "season_type": "regular"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-19",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-19",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-20",
+      "matchup": "Philadelphia Flyers at Boston Bruins",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-20",
+      "matchup": "Detroit Pistons at Boston Celtics",
+      "day_of_week": "Sunday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2026-12-21",
+      "matchup": "New England Patriots at Kansas City Chiefs",
+      "day_of_week": "Monday",
+      "time_et": "8:15 PM ET"
+    },
+    {
+      "date": "2026-12-22",
+      "matchup": "Boston Bruins at New York Islanders",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-23",
+      "matchup": "Portland Trail Blazers at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-25",
+      "matchup": "Miami Heat at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "2:30 PM ET"
+    },
+    {
+      "date": "2026-12-26",
+      "matchup": "New York Islanders at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "New England Patriots at New York Jets",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "Boston Bruins at New Jersey Devils",
+      "day_of_week": "Sunday",
+      "time_et": "7:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-20",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "20-8",
+        "last": {
+          "date": "2026-12-18",
+          "day_of_week": "Friday",
+          "opponent": "Utah Jazz",
+          "home": true,
+          "boston_score": 144,
+          "opponent_score": 129,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Detroit Pistons",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-21T01:00:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-15-1",
+        "last": {
+          "date": "2026-12-19",
+          "day_of_week": "Saturday",
+          "opponent": "Devils",
+          "home": false,
+          "boston_score": 2,
+          "opponent_score": 5,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "time_et": "1:00 PM ET",
+          "opponent": "Philadelphia Flyers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-20T18:00:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "7-6",
+        "last": null,
+        "next": {
+          "date": "2026-12-21",
+          "day_of_week": "Monday",
+          "time_et": "8:15 PM ET",
+          "opponent": "Kansas City Chiefs",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-22T01:15:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}
