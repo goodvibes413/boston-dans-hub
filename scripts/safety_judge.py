@@ -733,12 +733,22 @@ FAIL if ANY of these are present:
     - A number on a streak must equal the code's number ("three straight wins"
       needs W3). "Snapped a two-game skid" is about the run BEFORE the current
       one; check it against streak_note.
+    - Check the headline, morning_brew, every trend_watch card (`trend` and
+      `dans_take`) and every news_digest take. "N straight", "N in a row",
+      "N-game streak", "N-game heater", "winning streak to N" and ordinals
+      ("ninth straight") are all streak numbers, in digits or words ("ten").
+      On 2026-12-21 the brew ("push their winning streak to ten"), Tatum's
+      Heater card ("this ten-game heater") and a news take ("Make that ten
+      straight now", under ESPN's "9th straight win") all said ten for the
+      Celtics' official W9. A player's own run ("his five-game heater") and a
+      head-to-head run ("a seven-game streak against Montreal") are not this rule's.
     - A claim about the next game may use the next number and no other: W8
       makes "nine in a row tonight" right and "ten in a row would be a
       statement" wrong (2026-12-20, in a news take). Check news_digest takes
       too: a take that names no team is about its item's team.
-    - A game that does not count toward the record (the NBA Cup final) is not
-      part of the streak. A headline or preview that counts it is one higher;
+    - team_status.streak counts regular-season games only (the postseason run
+      in the playoffs): the NBA Cup final and preseason games are not part of
+      it. A headline or preview that counts it is one higher;
       streak_note says so. Dan repeating that number is this rule's error.
     - Player streaks (a hitting streak, a point streak) are not this rule's
       business. Neither is another team's streak, or a hope for a streak to come
@@ -2634,10 +2644,13 @@ def _digest_item_team(item: dict) -> str | None:
     return next(iter(hits)) if len(hits) == 1 else None
 
 
-def _judged_segments(today: dict) -> list[tuple[str, str | None]]:
+def _judged_segments(today: dict, rolling=None, rosters=None) -> list[tuple[str, str | None]]:
     """
     _judged_texts() with, for each news take, the team its item is about: a
-    take is a reply to its headline and rarely names the team itself.
+    take is a reply to its headline and rarely names the team itself. Trend
+    cards come too, `trend` and `dans_take`, with the card's team
+    (2026-12-21: Tatum's Heater card called the Celtics' run "this ten-game
+    heater" when the official streak was nine).
     """
     segments: list[tuple[str, str | None]] = []
     if isinstance(today.get("headline"), str):
@@ -2650,6 +2663,13 @@ def _judged_segments(today: dict) -> list[tuple[str, str | None]]:
     for item in today.get("news_digest") or []:
         if isinstance(item, dict) and isinstance(item.get("dans_take"), str):
             segments.append((item["dans_take"], _digest_item_team(item)))
+    for card in today.get("trend_watch") or []:
+        if not isinstance(card, dict):
+            continue
+        team = trend_card_team(card, rolling, rosters)
+        for key in ("trend", "dans_take"):
+            if isinstance(card.get(key), str):
+                segments.append((card[key], team))
     return segments
 
 
@@ -2695,11 +2715,15 @@ BOSTON_TEAM_DISPLAY = {"redsox": "Red Sox", "celtics": "Celtics",
 
 _STREAK_NUM_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
                      "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
-                     "twelve": 12, "back-to-back": 2, "consecutive": None}
-_N = r"(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+                     "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+                     "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+                     "twenty": 20, "back-to-back": 2, "consecutive": None}
+_N = (r"(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
+      r"fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)")
 _NTH_WORDS = {"second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7,
               "eighth": 8, "ninth": 9, "tenth": 10, "eleventh": 11, "twelfth": 12,
-              "thirteenth": 13}
+              "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16,
+              "seventeenth": 17, "eighteenth": 18, "nineteenth": 19, "twentieth": 20}
 _NTH = r"(\d{1,2}(?:st|nd|rd|th)|" + "|".join(_NTH_WORDS) + ")"
 
 # (pattern, kind) — kind W or L; a numbered pattern captures the count.
@@ -2710,6 +2734,13 @@ STREAK_CLAIMS = [
     (rf"\b{_N} (?:straight|consecutive) (?:wins|victories|w's)\b", "W"),
     (rf"\b(?:lost|losing|losses?|dropped) {_N} (?:straight|in a row)\b", "L"),
     (rf"\b{_N} (?:straight|consecutive) (?:losses|defeats|l's)\b", "L"),
+    # 2026-12-21: "push their winning streak to ten", "this ten-game heater".
+    (rf"\bwin(?:ning)? streak (?:to|at|of|now at|up to|stands at|reached|hit|hits|sits at) {_N}\b", "W"),
+    (rf"\b(?:losing|winless) streak (?:to|at|of|now at|up to|stands at|reached|hit|hits|sits at) {_N}\b", "L"),
+    (rf"\b(?:skid|slide) (?:to|at|of|now at|up to|reached|hit|hits) {_N}\b", "L"),
+    (rf"\b{_N}[- ]game (?:heater|tear|roll|surge|run|hot streak|winning run|win run|unbeaten run)\b", "W"),
+    (rf"\b{_N}[- ]game (?:losing run|cold streak|funk)\b", "L"),
+    (rf"\b{_N}[- ]game streak\b", "?"),
     (r"\bback-to-back wins\b", "W2"),
     (r"\bback-to-back losses\b", "L2"),
     (r"\bwin(?:ning)? streak\b", "W"),
@@ -2730,13 +2761,19 @@ STREAK_CLAIMS = [
      r"outs?|strikeouts?|sets?|series|road|home|at home|on the road|away|in (?:this|the|that) "
      r"series|against|vs\.?|versus|over|to (?:open|start|close))\b)", "?"),
 ]
+STREAK_CLAIMS.append(
+    (rf"\b{_NTH} (?:straight|in a row|consecutive)\b(?! (?:goals?|points?|games? with|hits?|starts?|"
+     r"saves?|shots?|seasons?|years?|innings?|days?|weeks?|quarters?|periods?|outings?|"
+     r"appearances?|road|home|at home|on the road|in (?:this|the|that) series|win|victory|w|"
+     r"loss|defeat|l|games?|matchups?|meetings?|nights?|sellouts?|starts?|times?)\b)", "?"))
 # A claim about the game to come may use the next number: W8 today makes "nine
 # in a row tonight" right, and "ten in a row" wrong.
 STREAK_AHEAD = re.compile(
     r"\b(?:would|could|can|will|\w+'ll|tonight|today|aims?|aiming|going for|go for|goes for|"
     r"chase|chasing|shot at|bid for|try(?:ing)? for|seek(?:s|ing)?|look(?:s|ing)? for|make it|"
     r"makes it|next)\b", re.IGNORECASE)
-_STREAK_LOSS_WORDS = re.compile(r"\b(?:los[et]|losing|losses|dropped|drop|skid|slide|winless|l's)\b",
+_STREAK_LOSS_WORDS = re.compile(r"\b(?:los[et]|losing|loss|losses|dropped|drop|drops|dropping|"
+                                r"fell|falling|skid|slide|winless|l's)\b",
                                 re.IGNORECASE)
 # "Snapped a three-game skid" is a claim about the run BEFORE the current one.
 STREAK_SNAP = re.compile(
@@ -2755,6 +2792,9 @@ STREAK_SKIP = [
     r"\b(?:a|any|every|another) (?:\w+ )?team (?:with|on|riding)\b",
     r"\b(?:hitting|point|points|scoring|goal|assist|shutout|sack|touchdown|td|save|on-base|hit|heater)[- ]streak\b",
     r"\b(?:his|her) (?:\w+ )?streak\b",
+    r"\b(?:his|her) (?:[\w-]+ ){0,2}(?:heater|tear|hot streak|run)\b",
+    # A head-to-head run ("blowing a seven-game streak to them") is not the record's.
+    r"\b(?:streak|run|heater) (?:to|against|over|vs\.?|versus) (?:them|the (?-i:[A-Z])\w+|(?-i:[A-Z])\w+)\b",
     r"\b(?:start|begin|build|string together|put together|turn (?:this|it|that) into|rattle off|go on)\b[^.!?]{0,25}\bstreak\b",
     r"\b(?:longest|franchise|record|club-record)\b[^.!?]{0,20}\bstreak\b",
     r"\b(?:could|would|might|hope|hoping|wish|dream)\b[^.!?]{0,30}\bstreak\b",
@@ -2807,14 +2847,25 @@ def _someone_elses_streak(sentence: str, start: int) -> bool:
     before = sentence[max(0, start - 30):start]
     m = re.search(r"\b([A-Z][\w.]*(?: [A-Z][\w.]*)?)(?:'s|s')\s+(?:\w+[- ]){0,3}$", before)
     if m:
-        return not _teams_named(m.group(1))
+        # "C's" is the Celtics, not a possessive of "C".
+        return not (_teams_named(m.group(1)) or _teams_named(m.group(1) + "'s"))
     words = before.split()
-    for w in words[-2:]:
-        bare = w.strip(".,'\"")
+    for k in range(max(0, len(words) - 2), len(words)):
+        bare = words[k].strip(".,'\"")
+        prev = words[k - 1].strip(".,'\"").lower() if k else ""
+        if prev in _OBJECT_MARKERS:
+            continue   # "C's survive Wizards for eighth straight": Wizards is the object
         if (bare[:1].isupper() and bare.lower() not in _NAME_LEAD_STOP | _STREAK_LEAD_WORDS
                 and not _teams_named(bare)):
             return True
     return False
+
+
+_OBJECT_MARKERS = {"against", "over", "past", "vs", "versus", "beat", "beats", "beating",
+                   "survive", "survives", "surviving", "top", "tops", "edge", "edges", "down",
+                   "downs", "host", "hosts", "hosting", "face", "faces", "facing", "to", "from",
+                   "at", "in", "on", "by", "of", "after", "than", "with", "sweep", "swept",
+                   "crush", "crushes", "rout", "routs", "blank", "blanks", "outlast", "outlasts"}
 
 
 def _other_team_leads_up_to(sentence: str, start: int) -> bool:
@@ -2828,6 +2879,11 @@ def _other_team_leads_up_to(sentence: str, start: int) -> bool:
     for m in re.finditer(r"\b[A-Z][\w.'-]*", before):
         if m.start() == 0 or m.group(0).lower() in _NAME_LEAD_STOP | _STREAK_LEAD_WORDS:
             continue
+        # An object, not a subject: "C's survive Wizards for eighth straight",
+        # "a rough loss to the Flyers, dropping their third straight".
+        lead_in = re.findall(r"[\w']+", before[max(0, m.start() - 20):m.start()].lower())[-2:]
+        if any(w in _OBJECT_MARKERS for w in lead_in):
+            continue
         if _teams_named(m.group(0), include_venues=True) or re.match(
                 r"(?:Fenway|Garden|Gillette|Foxborough|Foxboro|TD)\b", m.group(0)):
             last = None
@@ -2839,7 +2895,7 @@ def _other_team_leads_up_to(sentence: str, start: int) -> bool:
         not _teams_named(before[last.end():])
 
 
-def detect_streak_contradiction(today: dict, status_block) -> list[str]:
+def detect_streak_contradiction(today: dict, status_block, rolling=None, rosters=None) -> list[str]:
     """
     Streak claims about a Boston team that team_status's computed streak does
     not support: any streak at all for a run of one, the wrong kind, the wrong
@@ -2849,10 +2905,11 @@ def detect_streak_contradiction(today: dict, status_block) -> list[str]:
     if not status_block or not isinstance(today, dict):
         return []
     flags = []
-    for text, item_team in _judged_segments(today):
+    for text, item_team in _judged_segments(today, rolling, rosters):
         sentences = _split_sentences(text)
         for i, sentence in enumerate(sentences):
-            if not re.search(r"streak|skid|straight|in a row|consecutive|successive|back-to-back|slide",
+            if not re.search(r"streak|skid|straight|in a row|consecutive|successive|back-to-back|slide|"
+                             r"heater|tear|game run|game roll|game surge|funk",
                              sentence, re.IGNORECASE):
                 continue
             if any(re.search(p, sentence, re.IGNORECASE) for p in STREAK_SKIP):
@@ -3504,7 +3561,8 @@ def main():
     # Streak pre-pass — MEDIUM: "keep this winning streak alive" about a W1 team
     # contradicts a record any reader can look up (2026-12-04).
     streak_flags = [make_flag(23, f) for f in detect_streak_contradiction(
-        today_obj, source_data["team_status"])]
+        today_obj, source_data["team_status"], source_data.get("rolling_7day"),
+        source_data.get("rosters"))]
     if streak_flags:
         print(f"  pre-pass: {len(streak_flags)} streak flag(s) detected", file=sys.stderr)
     pre_pass_flags += streak_flags

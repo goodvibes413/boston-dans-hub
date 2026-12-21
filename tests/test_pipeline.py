@@ -4711,6 +4711,7 @@ class TestUpcomingDropsGamesThatAlreadyHappened(unittest.TestCase):
 FIXTURES = REPO / "tests" / "fixtures"
 
 import game_flow  # noqa: E402
+import game_context  # noqa: E402
 
 NHL_DEC1 = json.loads((FIXTURES / "nhl_score_2026-12-01_col_at_bos.json").read_text())["games"][0]
 NFL_NOV29 = json.loads((FIXTURES / "espn_nfl_summary_2026-11-29_ne_at_lac.json").read_text())
@@ -6709,6 +6710,141 @@ class TestJudgeWeekdayArithmetic(unittest.TestCase):
         self.assertIn('f"YESTERDAY: {_yesterday.isoformat()}', src)
         self.assertIn("drop_disproved_weekday_flags(\n        verdict[\"flags\"]", src)
         self.assertIn('"discarded_flags"', src)
+
+
+# The published 2026-12-21 lines, verbatim (main: docs/data/posts/2026-12-21.json).
+DEC21_POST = {
+    "headline": "Primetime test in Kansas City looms for the seven and six Patriots",
+    "morning_brew": [
+        "The Celtics continue to be the brightest spot in the Hub, surviving a scare against the "
+        "Pistons on Sunday night to push their winning streak to ten. Jayson Tatum carried the "
+        "load with thirty-five points, and even though that game took a few years off my life, a "
+        "win is a win. Meanwhile, the Bruins are in a dark place after a rough loss to the "
+        "Flyers, dropping their third straight as the offense remains stuck in the mud."],
+    "trend_watch": [{
+        "category": "Heater", "player": "Jayson Tatum",
+        "trend": ("Tatum dropped thirty-five points on the Pistons including fourteen in the "
+                  "closing minutes of Sunday's win."),
+        "dans_take": ("That is absolute superstar stuff, and honestly, the man is the only reason "
+                      "I haven't needed a cardiologist during this ten-game heater.")}],
+    "news_digest": [{
+        "headline": "Tatum pours in 35 as the Celtics survive the Pistons 118-115 for 9th straight win",
+        "url": "http://www.espn.com/nba/recap?gameId=401910156",
+        "dans_take": ("Make that ten straight now, and frankly, I am running out of ways to "
+                      "describe how special this run feels.")}],
+}
+DEC21_ROSTERS = {"celtics": [{"name": "Jayson Tatum"}]}
+
+
+class TestOfficialStreakIsTheStandingsStreak(unittest.TestCase):
+    """2026-12-21: 'ten' in the rant, a trend card and a news take, for the
+    Celtics' official nine. The NBA Cup final (2026-12-11) sat inside the run."""
+
+    def _row(self, d, result="W", **extra):
+        return {"date": d, "result": result, "opponent": "X", **extra}
+
+    def test_cup_final_inside_a_winning_run(self):
+        # Most recent first: four wins, the Cup final (a win), five wins, a loss.
+        results = ([self._row(f"2026-12-{d:02d}", season_type="regular") for d in (20, 18, 16, 14)]
+                   + [self._row("2026-12-11", label="NBA Cup Final", counts_toward_record=False,
+                                season_type="regular")]
+                   + [self._row(f"2026-12-{d:02d}", season_type="regular") for d in (8, 5, 2)]
+                   + [self._row("2026-11-30", season_type="regular"),
+                      self._row("2026-11-28", season_type="regular"),
+                      self._row("2026-11-27", "L", season_type="regular")])
+        streak = fetch_team_status.build_team_status("celtics", None, results)["streak"]
+        self.assertEqual(streak["code"], "W9")
+        self.assertEqual(fetch_team_status.compute_streak(results)["code"], "W10")   # the old count
+        self.assertIn("NBA Cup Final", streak["note"])
+        self.assertIn("never more", streak["note"])
+
+    def test_preseason_never_counts_and_playoffs_stand_alone(self):
+        sr = fetch_team_status.streak_results
+        pre = [self._row("2026-10-24", season_type="regular"),
+               self._row("2026-10-15", season_type="preseason"),
+               self._row("2026-10-12", "L", season_type="regular")]
+        self.assertEqual(fetch_team_status.compute_streak(sr(pre))["code"], "W1")
+        # Two playoff wins after a regular season that ended on three wins.
+        playoffs = [self._row("2027-04-22", season_type="postseason"),
+                    self._row("2027-04-20", season_type="postseason"),
+                    self._row("2027-04-13", season_type="regular"),
+                    self._row("2027-04-11", season_type="regular"),
+                    self._row("2027-04-09", season_type="regular")]
+        self.assertEqual(fetch_team_status.compute_streak(sr(playoffs))["code"], "W2")
+        self.assertEqual(fetch_team_status.compute_streak(sr(playoffs[2:]))["code"], "W3")
+
+    def test_real_schedule_gives_nine_on_dec_21(self):
+        sched = _fixture("espn_nba_celtics_schedule_2026-12-20_streak.json")
+        results = fetch_team_status.parse_espn_results(sched, "2", date(2026, 12, 21))
+        self.assertTrue(all(r.get("season_type") == "regular" for r in results))
+        self.assertEqual(fetch_team_status.build_team_status("celtics", None, results)["streak"]["code"],
+                         "W9")
+
+    def test_commissioners_cup_type_marks_the_final(self):
+        ctx = game_context.espn_game_context(
+            {"competitions": [{"type": {"id": "39", "slug": "commissioners-cup",
+                                        "text": "Commissioner's Cup"}, "notes": []}]})
+        self.assertEqual(ctx.get("label"), "NBA Cup Final")
+        self.assertIs(ctx.get("counts_toward_record"), False)
+        semi = game_context.espn_game_context(
+            {"competitions": [{"type": {"slug": "standard"},
+                               "notes": [{"headline": "NBA Cup - Semifinals"}]}]})
+        self.assertNotIn("counts_toward_record", semi)
+
+    def test_writer_gets_the_official_streak_in_words(self):
+        self.assertEqual(generate_rant.official_streak_fact("W9"),
+                         "Nine straight wins (W9). A win in the next game would make it ten.")
+        self.assertTrue(generate_rant.official_streak_fact("L1").startswith("No streak"))
+        block = generate_rant.team_status_for_prompt(
+            {"teams": {"celtics": {"streak": {"code": "W9", "note": ""}}}},
+            {"celtics": {"status": "regular_season"}})
+        message = generate_rant.build_user_message({"days": []}, [], [], {}, today_iso="2026-12-21",
+                                                   team_status=block)
+        section = message.split("OFFICIAL_STREAKS (")[1].split("\n\n")[0]
+        self.assertIn("- Celtics: Nine straight wins (W9).", section)
+        self.assertIn("never the NBA Cup final", section)
+        self.assertIn("N-game heater", section)
+
+    def test_every_published_ten_is_flagged(self):
+        status = {"celtics": {"streak": "W9", "streak_note": ""},
+                  "bruins": {"streak": "L3", "streak_note": ""}}
+        flags = safety_judge.detect_streak_contradiction(DEC21_POST, status, None, DEC21_ROSTERS)
+        self.assertEqual(len(flags), 3, flags)
+        joined = " ".join(flags)
+        for phrase in ("winning streak to ten", "ten-game heater", "Make that ten straight now"):
+            self.assertIn(phrase, joined)
+        self.assertNotIn("third straight", joined)   # the Bruins' L3 is right
+
+    def test_the_same_lines_with_nine_pass(self):
+        status = {"celtics": {"streak": "W9", "streak_note": ""},
+                  "bruins": {"streak": "L3", "streak_note": ""}}
+        fixed = json.loads(json.dumps(DEC21_POST).replace("streak to ten", "streak to nine")
+                           .replace("ten-game heater", "nine-game heater")
+                           .replace("ten straight now", "nine straight now"))
+        self.assertEqual(safety_judge.detect_streak_contradiction(fixed, status, None, DEC21_ROSTERS), [])
+
+    def test_phrasings_and_vetoes(self):
+        detect = safety_judge.detect_streak_contradiction
+        w7 = {"celtics": {"streak": "W7", "streak_note": ""},
+              "bruins": {"streak": "L2", "streak_note": ""},
+              "redsox": {"streak": "W2", "streak_note": ""}}
+        # Dan's own 2026-12-17 headline, counted the Cup final in.
+        self.assertEqual(len(detect({"headline": "Tatum ice cold as C's survive Wizards for "
+                                                 "eighth straight"}, w7)), 1)
+        for text in ("The Celtics have a 9-game streak going.",
+                     "The Celtics extended their winning streak to eight.",
+                     "The Bruins losing streak hits four."):
+            with self.subTest(text=text):
+                self.assertEqual(len(detect({"morning_brew": [text]}, w7)), 1)
+        for text in (
+                "Ceddanne Rafaela is on a different planet, launching a homer for the Red Sox "
+                "for the third straight game.",
+                "Getting beat by Montreal is bad enough for the Bruins, but blowing a "
+                "seven-game streak to them is just insulting.",
+                "Tonight the Celtics host the Wizards for a second straight matchup.",
+                "Tatum is riding his five-game heater from deep for the Celtics."):
+            with self.subTest(text=text):
+                self.assertEqual(detect({"morning_brew": [text]}, w7), [])
 
 
 if __name__ == "__main__":

@@ -942,8 +942,11 @@ front of Dan or the judge said who was hurt, and the only streak anywhere was
   completed games before the run's as-of day only. An OT/SO loss is `OTL` and counts as a
   loss for the streak.
 - **Streak**: a run of one is `is_streak: false`. `previous` is the run before the current
-  one, so "snapped a two-game skid" is checkable. A game marked `counts_toward_record: false`
-  (the NBA Cup final) is skipped, as the standings skip it: on 2026-12-20 counting it made
+  one, so "snapped a two-game skid" is checkable. `streak_results()` counts regular-season
+  games only (each result row carries `season_type`; in the playoffs, the postseason run).
+  A game marked `counts_toward_record: false` (the NBA Cup final, found by its note or by
+  ESPN's "commissioners-cup" competition type, since its seasonType says Regular Season)
+  is skipped, as the standings skip it: on 2026-12-20 counting it made
   the Celtics W9 against the official W8. When one falls inside the run, `uncounted_in_run`
   is set and the note says headlines that count it are one higher. The note also says what
   the next result would make it, the only other number Dan may use about the next game.
@@ -1399,9 +1402,12 @@ TODAY and YESTERDAY with weekdays and an annotated rolling_7day (`game_day_of_we
 weekdays are all the real weekdays of game dates it cites; they land in the evals
 record as `discarded_flags`.
 
-**Rule 23 reads news takes with their item's team.** A take rarely names its team, so
-`_judged_segments()` pairs each one with `_digest_item_team()` (the item's `team`, then its
-headline, then the sport in its link). Bare and ordinal counts ("ten in a row", "a 10th
+**Rule 23 reads news takes and trend cards with their team.** A take rarely names its
+team, so `_judged_segments()` pairs each one with `_digest_item_team()` (the item's `team`,
+then its headline, then the sport in its link), and each trend card's `trend` and
+`dans_take` with `trend_card_team()`. "N-game heater", "N-game streak" and "winning
+streak to N" are claims too, in digits or number words. The writer gets the same number
+as an `OFFICIAL_STREAKS` block ("Celtics: Nine straight wins (W9). ..."). Bare and ordinal counts ("ten in a row", "a 10th
 straight win") are claims too; about the next game the count may be one more than the
 streak and no other.
 

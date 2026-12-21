@@ -5,6 +5,29 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-21 — "Ten" three times for an official nine
+
+The Dec 21 post (generated on `main`, before this branch's earlier streak fix) said the
+Celtics pushed "their winning streak to ten", Tatum's Heater card said "this ten-game
+heater", and a news take said "Make that ten straight now" right under ESPN's "9th
+straight win". The streak counted the Dec 11 NBA Cup final. Of what was asked, this
+branch already skipped the Cup final in the streak and read news takes; this adds:
+- The streak counts regular-season games only (`streak_results()`; the postseason run
+  in the playoffs). Result rows carry `season_type`. ESPN types the Cup final's
+  competition "Commissioner's Cup" while calling it Regular Season, so that type now
+  marks it too, beside the note.
+- The writer gets `OFFICIAL_STREAKS`, each streak in words ("Nine straight wins (W9). A
+  win in the next game would make it ten."), and is told to use it in the rant, trend
+  cards and news takes.
+- Rule 23 now reads trend cards and catches "N-game heater", "N-game streak", "winning
+  streak to N", ordinals and number words to twenty. It catches all three Dec 21 lines.
+  An archive scan led to vetoes for a player's own heater, head-to-head runs ("a
+  seven-game streak to them"), and per-game counts ("third straight game"). "C's" no
+  longer reads as a possessive, and an opponent in object position ("survive Wizards
+  for eighth straight") no longer takes the streak.
+- Test: `TestOfficialStreakIsTheStandingsStreak` (a Cup final inside a winning run,
+  preseason and playoff runs, the real schedule through Dec 20, the Dec 21 lines).
+
 ## 2026-12-21 — The judge reads weekdays instead of counting them
 
 All three Dec 20 judge attempts failed rule 17 for calling the Devils game "Saturday",

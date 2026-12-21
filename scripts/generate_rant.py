@@ -1377,6 +1377,9 @@ def team_status_for_prompt(team_status, season_current=None, rosters=None) -> di
         streak = t.get("streak")
         if isinstance(streak, dict) and streak.get("code"):
             entry["streak"] = streak["code"]
+            fact = official_streak_fact(streak["code"])
+            if fact:
+                entry["official_streak"] = fact
             entry["streak_note"] = streak.get("note", "")
             if streak.get("previous"):
                 entry["previous_streak"] = streak["previous"]
@@ -1399,6 +1402,37 @@ def team_status_for_prompt(team_status, season_current=None, rosters=None) -> di
         if entry:
             block[key] = entry
     return block
+
+
+BOSTON_TEAM_DISPLAY_NAMES = {"celtics": "Celtics", "bruins": "Bruins",
+                             "patriots": "Patriots", "redsox": "Red Sox"}
+_STREAK_WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven",
+                 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen",
+                 14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen",
+                 18: "eighteen", 19: "nineteen", 20: "twenty"}
+
+
+def official_streak_fact(code) -> str | None:
+    """
+    'W9' -> 'nine straight wins (W9). A win in the next game would make it ten.'
+    The standings' streak in words, so no number is left to derive. On
+    2026-12-21 the brew, a trend card and a news take all said "ten" for the
+    Celtics' official nine (the NBA Cup final is not in it).
+    """
+    m = re.fullmatch(r"([WLT])(\d+)", str(code or ""))
+    if not m:
+        return None
+    kind, n = m.group(1), int(m.group(2))
+    word = _STREAK_WORDS.get(n, str(n))
+    nxt = _STREAK_WORDS.get(n + 1, str(n + 1))
+    if n < 2:
+        what = {"W": "won the last game", "L": "lost the last game", "T": "tied the last game"}[kind]
+        return f"No streak: {what} only ({code})."
+    noun = {"W": "wins", "L": "losses", "T": "ties"}[kind]
+    out = f"{word.capitalize()} straight {noun} ({code})."
+    if kind in ("W", "L"):
+        out += f" A {'win' if kind == 'W' else 'loss'} in the next game would make it {nxt}."
+    return out
 
 
 def apply_team_status_streaks(emotional_context: dict, status_block: dict) -> dict:
@@ -2003,6 +2037,17 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             f"{json.dumps(emotional_context, indent=2)}\n\n"
         )
     if team_status:
+        streak_lines = [f"- {BOSTON_TEAM_DISPLAY_NAMES.get(k, k)}: {v['official_streak']}"
+                        for k, v in team_status.items()
+                        if isinstance(v, dict) and v.get("official_streak")]
+        if streak_lines:
+            message += (
+                "OFFICIAL_STREAKS (the standings' streaks: regular-season games only, so "
+                "never the NBA Cup final or a preseason game. Every 'N straight', 'N in a "
+                "row', 'N-game streak', 'N-game heater' you write, in the rant, a trend "
+                "card or a news take, uses THESE numbers, never one from a headline):\n"
+                + "\n".join(streak_lines) + "\n\n"
+            )
         message += (
             "TEAM_STATUS (computed from each team's injury report and its full "
             "season of results — authoritative; see Injuries, Starters And Streaks "
