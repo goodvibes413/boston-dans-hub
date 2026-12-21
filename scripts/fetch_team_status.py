@@ -366,8 +366,13 @@ def compute_streak(results: list[dict]) -> dict | None:
                      f"'Snapped a {_COUNT_WORDS.get(pn, pn)}-game {pword} streak' is accurate.")
     else:
         streak_word = {"W": "winning", "L": "losing", "T": "unbeaten"}[kind]
-        note = (f"{kind}{length}: a {count}-game {streak_word} streak. Any number "
+        article = "an" if count[:1] in "ae8" or count in ("11", "18") else "a"
+        note = (f"{kind}{length}: {article} {count}-game {streak_word} streak. Any number "
                 f"put on it must be {count}.")
+        if kind in ("W", "L"):
+            nxt = _COUNT_WORDS.get(length + 1, str(length + 1))
+            note += (f" A {'win' if kind == 'W' else 'loss'} in the next game would make "
+                     f"it {nxt}, never more.")
     return {
         "code": f"{kind}{length}",
         "type": kind,
@@ -479,6 +484,33 @@ def starter_entry(role: str, name: str | None, game: dict | None,
     return entry
 
 
+def _note_uncounted_in_run(streak: dict, counted: list[dict], results: list[dict]) -> None:
+    """
+    Say so in the note when a game that does not count toward the record was
+    played during the current run: outlets that count it (ESPN's 2026-12-20
+    preview: "aims for 10th straight win") are one or more higher than the
+    official streak, and Dan must not copy their number.
+    """
+    length = streak.get("length") or 0
+    if length < 1 or length > len(counted):
+        return
+    run_start = counted[length - 1].get("date", "")
+    inside = [r for r in results if r.get("counts_toward_record") is False
+              and str(r.get("date", "")) >= str(run_start)]
+    if not inside:
+        return
+    games = "; ".join(
+        f"{r.get('label') or 'a game'} {r.get('result', '')} vs {r.get('opponent', '')} "
+        f"on {r.get('date', '')}" for r in inside)
+    streak["uncounted_in_run"] = len(inside)
+    k = len(inside)
+    streak["note"] += (f" Not counted: {games}. It does not count toward the record, "
+                       f"so it is not part of this streak. Headlines and previews that "
+                       f"count it are {k} higher (they call this run {length + k} and the "
+                       f"next game number {length + k + 1}); the official numbers are "
+                       f"{length} and {length + 1}. Never repeat theirs.")
+
+
 # ---------------------------------------------------------------------------
 # Assembly
 # ---------------------------------------------------------------------------
@@ -501,8 +533,14 @@ def build_team_status(team_key: str, injuries: list[dict] | None,
             entry["uncounted_results"] = uncounted
             entry["completed_games"] = len(results)
         entry["last_5"] = last_n_summary(results, 5)
-        streak = compute_streak(results)
+        # The official streak is the standings' streak, so a game that does not
+        # count toward the record is skipped, neither extending nor ending it.
+        # 2026-12-20: counting the NBA Cup final made the Celtics W9 while the
+        # standings said W8, and Dan wrote "ten in a row" for that night's game.
+        counted = [r for r in results if r.get("counts_toward_record") is not False]
+        streak = compute_streak(counted)
         if streak:
+            _note_uncounted_in_run(streak, counted, results)
             entry["streak"] = streak
     if starter:
         entry["starter"] = starter

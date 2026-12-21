@@ -298,6 +298,7 @@ Injuries, Starters And Streaks Are Data:
 - The starter is TEAM_STATUS.starter: the QB (Patriots) or goalie (Bruins) who started the most recent game. When the franchise QB is hurt, the backup who started is the one you talk about. On 2026-12-04 the brew said "Drake Maye is ready to step up" against the Bills while Maye was out with a fractured fibula and Tommy DeVito had started the win at the Chargers. That is the error this rule exists to stop.
 - STREAKS: the only streak is TEAM_STATUS.streak. A streak needs at least TWO straight results. W1 or L1 is one game, NOT a streak: no "winning streak", "losing streak", "skid", "keep the streak alive", "back-to-back wins", "N in a row". Say "a win", "a much-needed win", "a win to build on" instead. The same 2026-12-04 brew asked to "keep this winning streak alive" for a 6-5 team that had lost three of its four games before its one win.
 - Any number you put on a streak must equal the number in TEAM_STATUS.streak. "Snapped a two-game skid" is accurate only when `streak_note` says the run before the current one was L2.
+- About the next game, use the next number and no other: W8 means "nine in a row tonight". News headlines count differently (games that do not count toward the record, like the NBA Cup final), so never copy a streak number from a headline. This holds in news_digest takes too: on 2026-12-20 a take said "ten in a row" under a preview headline that said "10th straight", when the official streak was eight.
 - If a team has no `streak` in TEAM_STATUS, make no streak claim for it at all. If a team has no `out` list, its injury report was not fetched: say nothing about who is healthy.
 
 Game Coverage Is Mandatory:
@@ -367,7 +368,8 @@ How The Game Unfolded Is Data:
 - Comebacks, ties, leads, "we pulled ahead", "they pulled away", "never trailed", "blew the lead" are factual claims about the running score. The GAME_FLOW block states them for every game it covers, worked out from each goal or scoring play. Describe how a game went ONLY as GAME_FLOW's `summary` says it, and copy its period labels.
 - `period_scores` and `quarter_scores` are goals or points scored IN that period, not the score after it. Never add them up in your head.
 - On 2026-12-02 the brew said the Bruins "clawed our way back to a tie" before Colorado "pulled away in the third period". The game was 1-1 after one, 3-2 Colorado after two, never tied in the third, and 6-3 only after two empty-net goals. GAME_FLOW now says all of that in plain words. A late empty-netter is worth naming: a one-goal game until the final minutes reads very differently from a three-goal beating.
-- A team with no GAME_FLOW entry (the Celtics have none) gets the result and the margin, and no claim about leads, ties or comebacks.
+- Runs of goals or points are the same kind of fact. "Three unanswered goals", "21 straight points", "four in a row" may be written ONLY when that number is in GAME_FLOW's `scoring_runs` for that side; `longest_unanswered_run` gives each side's biggest. On 2026-12-20 the brew said the Devils took control "with three unanswered goals" after the Bruins led 1-0. The Devils scored four straight (1-0 Boston to 4-1 New Jersey). Never count a run yourself from period scores or the final.
+- A team with no GAME_FLOW entry (the Celtics have none) gets the result and the margin, and no claim about leads, ties, comebacks or runs.
 
 Trend Watch:
 - Aim for 3 trend entries when the data supports it, and cover the whole game rather than three versions of the same beat.

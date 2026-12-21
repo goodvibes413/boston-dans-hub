@@ -5,6 +5,36 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-21 — Runs of goals and streak counts are computed, not inferred
+
+The Dec 20 brew said the Devils took control "with three unanswered goals" after the
+Bruins led 1-0. The real sequence (game 401892961) was 1-0 Boston, four straight New
+Jersey goals (4-1), 4-2, then an empty-netter for 5-2. GAME_FLOW already had the score
+after each period and a largest deficit of 3, and the model turned those into a run.
+The same post's news take said "Ten in a row would be a hell of a statement" under ESPN's
+"aims for 10th straight win". The official streak was eight, so a win that night made nine.
+- `game_flow.py` now records every score in order (period, time, team, power play,
+  shorthanded, empty net, score after it), each unanswered run with the score it started
+  and ended at, and each side's longest run (goals for the Bruins, points for the
+  Patriots). The summary says all of it in plain words.
+- The writer is told that `scoring_runs` holds the only runs that happened, and never to
+  state a run of goals or points that is not there (the Celtics have no sequence at all).
+- Judge rule 20 now covers runs: `detect_scoring_run_contradiction()` fails a numbered run
+  claim that matches none of that side's runs. Kept on rule 20 rather than a new number
+  because it checks the same game_flow at the same severity.
+- The streak check already read news takes, but missed this one twice over. First, the
+  computed streak counted the NBA Cup final, which does not count toward the record, so
+  it said W9 and "ten in a row tonight" looked right. `fetch_team_status` now skips
+  uncounted games and says so in the note. Second, the take named no team and "ten in a
+  row" matched no pattern. Takes now take their item's team, and bare and ordinal counts
+  are claims, with the next-game number allowed and nothing else.
+- The judge prompt's rule range said 1-23 since rule 24 was added; it says 1-24 now.
+- Tests: `TestScoringSequenceAndRuns`, `TestScoringRunClaims` and
+  `TestStreakSkipsUncountedGamesAndNewsTakes`, on the real NHL score payload for Dec 19
+  and ESPN's Celtics schedule through Dec 21 (both trimmed, in `tests/fixtures`).
+
+---
+
 ## 2026-12-10 — The NBA Cup final is a neutral-site special game
 
 The Dec 10 brew listed Friday's NBA Cup final as "San Antonio Spurs at Boston Celtics"

@@ -1985,10 +1985,15 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "GAME_FLOW (worked out from every score in the game — the ONLY source "
             "for comebacks, ties, leads, 'pulled away', 'never trailed' and similar. "
             "Describe how a game unfolded ONLY as its `summary` states it. "
+            "`scoring_sequence` lists every goal or score in order; `scoring_runs` "
+            "and `longest_unanswered_run` are the only runs that happened. Never "
+            "state a run of goals or points ('three unanswered goals', '21 straight "
+            "points', 'four in a row') unless that exact number is in scoring_runs "
+            "for that side, and never work one out yourself. "
             "`period_scores` / `quarter_scores` in ROLLING_7DAY are goals or points "
             "scored IN each period, not the score; never add them up yourself. A team "
             "with no entry here (the Celtics always) has no flow data: say who won "
-            "and by how much, and make no tie, lead or comeback claim):\n"
+            "and by how much, and make no tie, lead, comeback or scoring-run claim):\n"
             f"{json.dumps(game_flows, indent=2)}\n\n"
         )
     if emotional_context:
@@ -2018,8 +2023,11 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "- `streak`: the ONLY source for any streak claim. W1 or L1 is a single "
             "result and is NOT a streak: never write \"winning streak\", \"losing "
             "streak\", \"skid\", \"keep the streak alive\" or \"N in a row\" for "
-            "it. A number on a streak must equal the number in this code. A team "
-            "with no `streak` here gets no streak claim at all. Read `streak_note`.\n"
+            "it. A number on a streak must equal the number in this code; about the "
+            "next game, use the next number and no other. A headline in LATEST_NEWS "
+            "that counts differently (\"10th straight\") is not the streak: this "
+            "applies to your news_digest takes too. A team with no `streak` here "
+            "gets no streak claim at all. Read `streak_note`.\n"
             f"{json.dumps(team_status, indent=2)}\n\n"
         )
     # Boston-time fields only: see schedule_for_prompt() for the UTC timestamp
