@@ -1,0 +1,227 @@
+{
+  "date": "2026-12-21",
+  "generated_at": "2026-12-21T17:18:28.320567+00:00",
+  "headline": "Primetime test in Kansas City looms for the seven and six Patriots",
+  "morning_brew": [
+    "It is a massive Monday for the Patriots as they head into Arrowhead Stadium to tangle with the Kansas City Chiefs. After the tough loss to the Vikings, we are sitting at seven and six and looking for any spark to keep the playoff hunt alive. This is the kind of stage that defines a season, and with our backs against the wall, I am hoping to see some real fight out of this group in primetime.",
+    "I have been staring at the betting lines and trying to figure out how we match up, but frankly, it all comes down to execution in the trenches. My neighbor Rick has been pacing his living room since yesterday, convinced the FPI projections are just setting us up for another heartbreak, but I am choosing to stay focused on the game plan. We need a clean game with zero turnovers to even have a prayer against a team like Kansas City in their own yard.",
+    "The Celtics continue to be the brightest spot in the Hub, surviving a scare against the Pistons on Sunday night to push their winning streak to ten. Jayson Tatum carried the load with thirty-five points, and even though that game took a few years off my life, a win is a win. Meanwhile, the Bruins are in a dark place after a rough loss to the Flyers, dropping their third straight as the offense remains stuck in the mud."
+  ],
+  "news_digest": [
+    {
+      "headline": "Patriots-Chiefs betting preview: Tips, analysis and our top prop plays",
+      "url": "https://www.espn.com/espn/betting/story/_/id/50675992/nfl-week-15-odds-patriots-chiefs-betting-preview-props",
+      "dans_take": "I do not care what the prop bets say, I just need a win to keep our postseason dreams breathing."
+    },
+    {
+      "headline": "Tatum pours in 35 as the Celtics survive the Pistons 118-115 for 9th straight win",
+      "url": "http://www.espn.com/nba/recap?gameId=401910156",
+      "dans_take": "Make that ten straight now, and frankly, I am running out of ways to describe how special this run feels."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Jayson Tatum",
+      "trend": "Tatum dropped thirty-five points on the Pistons including fourteen in the closing minutes of Sunday's win.",
+      "dans_take": "That is absolute superstar stuff, and honestly, the man is the only reason I haven't needed a cardiologist during this ten-game heater."
+    },
+    {
+      "category": "Bench Spark",
+      "player": "Mitchell Robinson",
+      "trend": "Robinson was a defensive force on Sunday, racking up twelve points and five blocks in twenty-six minutes of work.",
+      "dans_take": "We needed every single one of those blocks to survive that fourth quarter, and he delivered big time."
+    },
+    {
+      "category": "Cold Snap",
+      "player": "Jeremy Swayman",
+      "trend": "Swayman took the loss against the Flyers after turning aside twenty-six of twenty-nine shots.",
+      "dans_take": "The scoreboard doesn't lie, and even with those saves, it is a brutal afternoon when you cannot get any run support from the guys in front of you."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": "Boston Celtics",
+      "away_team": "Detroit Pistons",
+      "home_score": 118,
+      "away_score": 115,
+      "game_date": "2026-12-20",
+      "played": true,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Boston Bruins",
+      "away_team": "Flyers",
+      "home_score": 1,
+      "away_score": 4,
+      "game_date": "2026-12-20",
+      "played": true,
+      "season_type": "regular"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-20",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-20",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-21",
+      "matchup": "New England Patriots at Kansas City Chiefs",
+      "day_of_week": "Monday",
+      "time_et": "8:15 PM ET"
+    },
+    {
+      "date": "2026-12-22",
+      "matchup": "Boston Bruins at New York Islanders",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-23",
+      "matchup": "Portland Trail Blazers at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-25",
+      "matchup": "Miami Heat at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "2:30 PM ET"
+    },
+    {
+      "date": "2026-12-26",
+      "matchup": "New York Islanders at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "New England Patriots at New York Jets",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "Boston Bruins at New Jersey Devils",
+      "day_of_week": "Sunday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-28",
+      "matchup": "Cleveland Cavaliers at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "8:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-21",
+    "teams": [
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "7-6",
+        "last": null,
+        "next": {
+          "date": "2026-12-21",
+          "day_of_week": "Monday",
+          "time_et": "8:15 PM ET",
+          "opponent": "Kansas City Chiefs",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-22T01:15:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "21-8",
+        "last": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "opponent": "Detroit Pistons",
+          "home": true,
+          "boston_score": 118,
+          "opponent_score": 115,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-23",
+          "day_of_week": "Wednesday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Portland Trail Blazers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-24T00:30:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-16-1",
+        "last": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "opponent": "Flyers",
+          "home": true,
+          "boston_score": 1,
+          "opponent_score": 4,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-22",
+          "day_of_week": "Tuesday",
+          "time_et": "7:00 PM ET",
+          "opponent": "New York Islanders",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-23T00:00:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}

@@ -1,59 +1,60 @@
 {
-  "headline": "Bruins lay an egg in Jersey while C's keep rolling",
+  "headline": "Primetime test in Kansas City looms for the seven and six Patriots",
   "morning_brew": [
-    "Saturday was a total kick in the teeth for Boston sports fans as the Bruins looked like they were skating in mud against the Devils, dropping a five to two decision on the road. We grabbed an early pulse thanks to a power-play strike from JJ Peterka, but the game went south fast as New Jersey took control with three unanswered goals. We never found the gear to stage a real rally, and watching the Devils pull away was the kind of frustration that has me staring at the ceiling at two in the morning.",
-    "The Bruins are back at it at TD Garden this afternoon against the Philadelphia Flyers, and they better wake up if they want to stop this two-game slide. It is a one o'clock puck drop and we need a much tighter performance in front of Michael DiPietro if we want to send the fans home happy. I am looking for a full sixty-minute effort because this roster has too much talent to be sitting where they are in the standings.",
-    "Rounding out the local action, the Celtics host the Detroit Pistons at TD Garden tonight. It is an eight o'clock tip, and with the way the C's are playing, I expect them to keep this momentum rolling and put on another clinic for the home crowd. The team is clicking on all cylinders right now, and as long as they stay focused, I like our chances to extend this winning streak even further."
+    "It is a massive Monday for the Patriots as they head into Arrowhead Stadium to tangle with the Kansas City Chiefs. After the tough loss to the Vikings, we are sitting at seven and six and looking for any spark to keep the playoff hunt alive. This is the kind of stage that defines a season, and with our backs against the wall, I am hoping to see some real fight out of this group in primetime.",
+    "I have been staring at the betting lines and trying to figure out how we match up, but frankly, it all comes down to execution in the trenches. My neighbor Rick has been pacing his living room since yesterday, convinced the FPI projections are just setting us up for another heartbreak, but I am choosing to stay focused on the game plan. We need a clean game with zero turnovers to even have a prayer against a team like Kansas City in their own yard.",
+    "The Celtics continue to be the brightest spot in the Hub, surviving a scare against the Pistons on Sunday night to push their winning streak to ten. Jayson Tatum carried the load with thirty-five points, and even though that game took a few years off my life, a win is a win. Meanwhile, the Bruins are in a dark place after a rough loss to the Flyers, dropping their third straight as the offense remains stuck in the mud."
   ],
   "trend_watch": [
     {
-      "category": "Depth Watch",
-      "player": "Jonathan Aspirot",
-      "trend": "Jonathan Aspirot scored his first goal of the game late in the third period but it was not enough to spark a comeback.",
-      "dans_take": "Nice to see him find the net, but we need the stars to start carrying their weight if we want to get back on track."
+      "category": "Heater",
+      "player": "Jayson Tatum",
+      "trend": "Tatum dropped thirty-five points on the Pistons including fourteen in the closing minutes of Sunday's win.",
+      "dans_take": "That is absolute superstar stuff, and honestly, the man is the only reason I haven't needed a cardiologist during this ten-game heater."
+    },
+    {
+      "category": "Bench Spark",
+      "player": "Mitchell Robinson",
+      "trend": "Robinson was a defensive force on Sunday, racking up twelve points and five blocks in twenty-six minutes of work.",
+      "dans_take": "We needed every single one of those blocks to survive that fourth quarter, and he delivered big time."
     },
     {
       "category": "Cold Snap",
-      "player": "Michael DiPietro",
-      "trend": "Michael DiPietro stopped thirty-four of thirty-eight shots faced during his fifty-eight minutes of work.",
-      "dans_take": "He was on an island all night, but even the best goalies need to steal a few more of those tough chances when the defense decides to go on vacation."
+      "player": "Jeremy Swayman",
+      "trend": "Swayman took the loss against the Flyers after turning aside twenty-six of twenty-nine shots.",
+      "dans_take": "The scoreboard doesn't lie, and even with those saves, it is a brutal afternoon when you cannot get any run support from the guys in front of you."
     }
   ],
   "news_digest": [
     {
-      "headline": "Devils surge past Bruins for 5-2 victory",
-      "url": "http://www.espn.com/nhl/recap?gameId=401892961",
-      "dans_take": "My neighbor Rick has a conspiracy theory that the ice was tilted, and honestly, after that defensive disaster, I am starting to believe him."
+      "headline": "Patriots-Chiefs betting preview: Tips, analysis and our top prop plays",
+      "url": "https://www.espn.com/espn/betting/story/_/id/50675992/nfl-week-15-odds-patriots-chiefs-betting-preview-props",
+      "dans_take": "I do not care what the prop bets say, I just need a win to keep our postseason dreams breathing."
     },
     {
-      "headline": "Boston faces Detroit, aims for 10th straight win",
-      "url": "http://www.espn.com/nba/preview?gameId=401910156",
-      "dans_take": "Ten in a row would be a hell of a statement for this group, and I'm ready to clear my schedule for the celebration."
-    },
-    {
-      "headline": "Patriots notebook: QB Behren Morton's relationship with mentor Patrick Mahomes",
-      "url": "https://www.espn.com/nfl/story/_/id/50820408/new-england-patriots-notebook-qb-morton-patrick-mahomes",
-      "dans_take": "It is nice to have a mentor, but on Monday night, I just need Morton to protect the ball like his life depends on it."
+      "headline": "Tatum pours in 35 as the Celtics survive the Pistons 118-115 for 9th straight win",
+      "url": "http://www.espn.com/nba/recap?gameId=401910156",
+      "dans_take": "Make that ten straight now, and frankly, I am running out of ways to describe how special this run feels."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-19",
-      "played": false,
+      "home_team": "Boston Celtics",
+      "away_team": "Detroit Pistons",
+      "home_score": 118,
+      "away_score": 115,
+      "game_date": "2026-12-20",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Devils",
-      "away_team": "Boston Bruins",
-      "home_score": 5,
-      "away_score": 2,
-      "game_date": "2026-12-19",
+      "home_team": "Boston Bruins",
+      "away_team": "Flyers",
+      "home_score": 1,
+      "away_score": 4,
+      "game_date": "2026-12-20",
       "played": true,
       "season_type": "regular"
     },
@@ -63,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-19",
+      "game_date": "2026-12-20",
       "played": false,
       "season_type": "offseason"
     },
@@ -73,24 +74,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-19",
+      "game_date": "2026-12-20",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-20",
-      "matchup": "Philadelphia Flyers at Boston Bruins",
-      "day_of_week": "Sunday",
-      "time_et": "1:00 PM ET"
-    },
-    {
-      "date": "2026-12-20",
-      "matchup": "Detroit Pistons at Boston Celtics",
-      "day_of_week": "Sunday",
-      "time_et": "8:00 PM ET"
-    },
     {
       "date": "2026-12-21",
       "matchup": "New England Patriots at Kansas City Chiefs",
@@ -132,96 +121,49 @@
       "matchup": "Boston Bruins at New Jersey Devils",
       "day_of_week": "Sunday",
       "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-28",
+      "matchup": "Cleveland Cavaliers at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "8:00 PM ET"
     }
+  ],
+  "_trend_relabels": [
+    "Mitchell Robinson: Depth Watch -> Bench Spark (\"Depth Watch\" is not one of the NBA categories)"
   ],
   "_timings": [
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.47,
-      "prompt_tokens": 46045,
-      "output_tokens": 1355,
+      "seconds": 5.35,
+      "prompt_tokens": 47354,
+      "output_tokens": 1341,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.94,
-      "prompt_tokens": 20361,
-      "output_tokens": 1402,
+      "seconds": 3.34,
+      "prompt_tokens": 20347,
+      "output_tokens": 1355,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-20T13:51:44.841386+00:00",
+  "generated_at": "2026-12-21T17:18:28.320567+00:00",
   "_quality_warning": true,
   "_quality_flags": [
     {
-      "rule": 17,
-      "detail": "The content incorrectly identifies the Bruins game against the Devils as occurring on 'Saturday' when it was played on Friday, 2026-12-19."
+      "rule": 21,
+      "detail": "time split: Mitchell Robinson's card says \"fourth quarter\", but nothing in the input splits those stats by half, quarter or period; they are full-game totals (only NHL goals carry a period). Drop the qualifier. Text: We needed every single one of those blocks to survive that fourth quarter, and he delivered big time."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-20",
+    "as_of": "2026-12-21",
     "teams": [
-      {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "20-8",
-        "last": {
-          "date": "2026-12-18",
-          "day_of_week": "Friday",
-          "opponent": "Utah Jazz",
-          "home": true,
-          "boston_score": 144,
-          "opponent_score": 129,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-20",
-          "day_of_week": "Sunday",
-          "time_et": "8:00 PM ET",
-          "opponent": "Detroit Pistons",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-21T01:00:00Z"
-        }
-      },
-      {
-        "team": "bruins",
-        "label": "Bruins",
-        "sport": "NHL",
-        "phase": "regular",
-        "opener": false,
-        "record": "19-15-1",
-        "last": {
-          "date": "2026-12-19",
-          "day_of_week": "Saturday",
-          "opponent": "Devils",
-          "home": false,
-          "boston_score": 2,
-          "opponent_score": 5,
-          "result": "L",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-20",
-          "day_of_week": "Sunday",
-          "time_et": "1:00 PM ET",
-          "opponent": "Philadelphia Flyers",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-20T18:00:00Z"
-        }
-      },
       {
         "team": "patriots",
         "label": "Patriots",
@@ -237,8 +179,64 @@
           "opponent": "Kansas City Chiefs",
           "home": false,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-22T01:15:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "21-8",
+        "last": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "opponent": "Detroit Pistons",
+          "home": true,
+          "boston_score": 118,
+          "opponent_score": 115,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-23",
+          "day_of_week": "Wednesday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Portland Trail Blazers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-24T00:30:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-16-1",
+        "last": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "opponent": "Flyers",
+          "home": true,
+          "boston_score": 1,
+          "opponent_score": 4,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-22",
+          "day_of_week": "Tuesday",
+          "time_et": "7:00 PM ET",
+          "opponent": "New York Islanders",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-23T00:00:00Z"
         }
       },
       {
@@ -253,5 +251,5 @@
       }
     ]
   },
-  "date": "2026-12-20"
+  "date": "2026-12-21"
 }

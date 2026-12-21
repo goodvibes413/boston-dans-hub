@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-21",
+  "generated_at": "2026-12-21T17:17:05.961644+00:00",
+  "outcome": "retry",
+  "winning_attempt": 1,
+  "total_attempts": 3,
+  "generation_seconds": 82.4,
+  "pre_pass": {
+    "repetition_check": "pass",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "out_claim_check": "pass",
+    "flagged_phrases": []
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 21,
+          "detail": "time split: Mitchell Robinson's card says \"fourth quarter\", but nothing in the input splits those stats by half, quarter or period; they are full-game totals (only NHL goals carry a period). Drop the qualifier. Text: We needed every single one of those blocks to survive that fourth quarter, and he delivered big time."
+        }
+      ],
+      "duration_seconds": 1.6
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "high",
+      "flags": [
+        {
+          "rule": 12,
+          "detail": "The morning_brew fails to mention the Bruins' game against the Flyers that took place yesterday, December 20."
+        },
+        {
+          "rule": 12,
+          "detail": "coverage window: the celtics played Detroit Pistons on 2026-12-20 and the morning_brew never mentions that game. Recap THAT game. Do not write up a game played today, even if you know the result."
+        },
+        {
+          "rule": 12,
+          "detail": "coverage window: the bruins played Flyers on 2026-12-20 and the morning_brew never mentions that game. Recap THAT game. Do not write up a game played today, even if you know the result."
+        }
+      ],
+      "duration_seconds": 7.2
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 7,
+          "detail": "The headline claims the Celtics are on a '9th straight win' while the source data and news digest confirm it is the 10th straight win."
+        }
+      ],
+      "duration_seconds": 1.5
+    }
+  ]
+}
