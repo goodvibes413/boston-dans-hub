@@ -260,6 +260,10 @@ def parse_espn_results(data, team_id: str, before: date) -> list[dict]:
             "result": result,
             "game_id": event.get("id"),
         }
+        st = _ESPN_SEASON_TYPES.get((event.get("seasonType") or {}).get("type")
+                                    if isinstance(event.get("seasonType"), dict) else None)
+        if st:
+            row["season_type"] = st
         # The NBA Cup final is marked counts_toward_record: False; see
         # build_team_status() and publish._without_uncounted().
         ctx = espn_game_context(event, comp)
@@ -269,6 +273,26 @@ def parse_espn_results(data, team_id: str, before: date) -> list[dict]:
         results.append(row)
     results.sort(key=lambda r: r["date"], reverse=True)
     return results
+
+
+# ESPN event seasonType.type -> the season_type a result row carries.
+_ESPN_SEASON_TYPES = {1: "preseason", 2: "regular", 3: "postseason", 5: "play-in"}
+
+
+def streak_results(results: list[dict]) -> list[dict]:
+    """
+    The games the official streak is counted over: those that count toward the
+    record, of one season type. That is the regular season (no preseason,
+    play-in or NBA Cup final), unless the most recent counted game is a
+    postseason game, when it is the postseason run. A row with no season_type
+    is regular season.
+    """
+    counted = [r for r in results or [] if r.get("counts_toward_record") is not False]
+    counted = [r for r in counted if r.get("season_type", "regular") in ("regular", "postseason")]
+    if not counted:
+        return []
+    phase = "postseason" if counted[0].get("season_type") == "postseason" else "regular"
+    return [r for r in counted if r.get("season_type", "regular") == phase]
 
 
 def parse_nhl_results(data, before: date) -> list[dict]:
@@ -315,6 +339,7 @@ def parse_nhl_results(data, before: date) -> list[dict]:
             "their_score": theirs,
             "result": result,
             "game_id": g.get("id"),
+            "season_type": "postseason" if g.get("gameType") == 3 else "regular",
         })
     results.sort(key=lambda r: r["date"], reverse=True)
     return results
@@ -366,8 +391,13 @@ def compute_streak(results: list[dict]) -> dict | None:
                      f"'Snapped a {_COUNT_WORDS.get(pn, pn)}-game {pword} streak' is accurate.")
     else:
         streak_word = {"W": "winning", "L": "losing", "T": "unbeaten"}[kind]
-        note = (f"{kind}{length}: a {count}-game {streak_word} streak. Any number "
+        article = "an" if count[:1] in "ae8" or count in ("11", "18") else "a"
+        note = (f"{kind}{length}: {article} {count}-game {streak_word} streak. Any number "
                 f"put on it must be {count}.")
+        if kind in ("W", "L"):
+            nxt = _COUNT_WORDS.get(length + 1, str(length + 1))
+            note += (f" A {'win' if kind == 'W' else 'loss'} in the next game would make "
+                     f"it {nxt}, never more.")
     return {
         "code": f"{kind}{length}",
         "type": kind,
@@ -479,6 +509,34 @@ def starter_entry(role: str, name: str | None, game: dict | None,
     return entry
 
 
+def _note_uncounted_in_run(streak: dict, counted: list[dict], results: list[dict]) -> None:
+    """
+    Say so in the note when a game that does not count toward the record was
+    played during the current run: outlets that count it (ESPN's 2026-12-20
+    preview: "aims for 10th straight win") are one or more higher than the
+    official streak, and Dan must not copy their number.
+    """
+    length = streak.get("length") or 0
+    if length < 1 or length > len(counted):
+        return
+    run_start = counted[length - 1].get("date", "")
+    kept = {id(r) for r in counted}
+    inside = [r for r in results if id(r) not in kept
+              and str(r.get("date", "")) >= str(run_start)]
+    if not inside:
+        return
+    games = "; ".join(
+        f"{r.get('label') or (r.get('season_type') or 'a') + ' game'} {r.get('result', '')} "
+        f"vs {r.get('opponent', '')} on {r.get('date', '')}" for r in inside)
+    streak["uncounted_in_run"] = len(inside)
+    k = len(inside)
+    streak["note"] += (f" Not counted: {games}. It is not a regular-season game in the "
+                       f"standings, so it is not part of this streak. Headlines and previews that "
+                       f"count it are {k} higher (they call this run {length + k} and the "
+                       f"next game number {length + k + 1}); the official numbers are "
+                       f"{length} and {length + 1}. Never repeat theirs.")
+
+
 # ---------------------------------------------------------------------------
 # Assembly
 # ---------------------------------------------------------------------------
@@ -501,8 +559,14 @@ def build_team_status(team_key: str, injuries: list[dict] | None,
             entry["uncounted_results"] = uncounted
             entry["completed_games"] = len(results)
         entry["last_5"] = last_n_summary(results, 5)
-        streak = compute_streak(results)
+        # The official streak is the standings' streak, so a game that does not
+        # count toward the record is skipped, neither extending nor ending it.
+        # 2026-12-20: counting the NBA Cup final made the Celtics W9 while the
+        # standings said W8, and Dan wrote "ten in a row" for that night's game.
+        counted = streak_results(results)
+        streak = compute_streak(counted)
         if streak:
+            _note_uncounted_in_run(streak, counted, results)
             entry["streak"] = streak
     if starter:
         entry["starter"] = starter

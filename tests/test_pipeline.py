@@ -4279,7 +4279,7 @@ class TestSeasonPhaseFraming(unittest.TestCase):
     def test_rule_19_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[19], "Season-phase framing")
         self.assertIn("\n19. Season-phase framing", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-24", safety_judge.JUDGE_PROMPT)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("season_phase_check === 'fail') status[19]", html)
         self.assertIn('"season_phase_check"', (REPO / "scripts" / "publish.py").read_text())
@@ -4711,6 +4711,7 @@ class TestUpcomingDropsGamesThatAlreadyHappened(unittest.TestCase):
 FIXTURES = REPO / "tests" / "fixtures"
 
 import game_flow  # noqa: E402
+import game_context  # noqa: E402
 
 NHL_DEC1 = json.loads((FIXTURES / "nhl_score_2026-12-01_col_at_bos.json").read_text())["games"][0]
 NFL_NOV29 = json.loads((FIXTURES / "espn_nfl_summary_2026-11-29_ne_at_lac.json").read_text())
@@ -4929,7 +4930,7 @@ class TestGameFlowContradiction(unittest.TestCase):
     def test_rule_20_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[20], "Game-flow contradiction")
         self.assertIn("\n20. Game-flow contradiction", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-24", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule("game flow: \"to a tie\" contradicts"), 20)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("game_flow_check === 'fail') status[20]", html)
@@ -5073,7 +5074,7 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
     def test_rule_21_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[21], "Invented time split")
         self.assertIn("\n21. Invented time split", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-23", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-24", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule('time split: "second half" on a card'), 21)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("time_split_check === 'fail') status[21]", html)
@@ -6396,6 +6397,454 @@ class TestNbaCupFinalIsANeutralSiteSpecialGame(unittest.TestCase):
         plain = {"days": [{"date": "2026-12-12", "celtics": {"boxscore": {
             k: v for k, v in box.items() if k not in ("neutral_site", "site", "label")}}}]}
         self.assertEqual(len(safety_judge.detect_venue_contradiction(brew, plain, "2026-12-12")), 1)
+
+
+# ---------------------------------------------------------------------------
+# 2026-12-20: "three unanswered goals" (it was four) and "ten in a row" (it was
+# eight, nine with a win that night).
+# ---------------------------------------------------------------------------
+NHL_DEC19 = json.loads((FIXTURES / "nhl_score_2026-12-19_bos_at_njd.json").read_text())["games"][0]
+
+# The published 2026-12-20 sentences, verbatim (docs/data/posts/2026-12-20.json).
+DEC20_RUN_SENTENCE = (
+    "Saturday was a total kick in the teeth for Boston sports fans as the Bruins looked "
+    "like they were skating in mud against the Devils, dropping a five to two decision on "
+    "the road. We grabbed an early pulse thanks to a power-play strike from JJ Peterka, but "
+    "the game went south fast as New Jersey took control with three unanswered goals.")
+DEC20_TEN_IN_A_ROW = {
+    "headline": "Boston faces Detroit, aims for 10th straight win",
+    "url": "http://www.espn.com/nba/preview?gameId=401910156",
+    "dans_take": ("Ten in a row would be a hell of a statement for this group, and I'm "
+                  "ready to clear my schedule for the celebration."),
+}
+
+
+def _dec19_rolling(flow=None):
+    flow = game_flow.nhl_game_flow(NHL_DEC19) if flow is None else flow
+    return {"days": [{"date": "2026-12-20", "bruins": {"boxscore": {
+        "game_date": "2026-12-19", "played": True, "home": False,
+        "opponent": "New Jersey Devils", "bruins_score": 2, "opponent_score": 5,
+        "game_flow": flow}}}]}
+
+
+class TestScoringSequenceAndRuns(unittest.TestCase):
+    """The scoring order and unanswered runs are computed, never inferred."""
+
+    def test_devils_game_sequence(self):
+        flow = game_flow.nhl_game_flow(NHL_DEC19)
+        seq = flow["scoring_sequence"]
+        self.assertEqual([(r["period"], r["time_in_period"], r["team"], r["score"]) for r in seq], [
+            ("1st", "4:24", "Bruins", "Bruins 1-0"),
+            ("1st", "9:20", "Devils", "tied 1-1"),
+            ("1st", "12:35", "Devils", "Devils 2-1"),
+            ("2nd", "7:24", "Devils", "Devils 3-1"),
+            ("2nd", "16:42", "Devils", "Devils 4-1"),
+            ("3rd", "16:39", "Bruins", "Devils 4-2"),
+            ("3rd", "19:51", "Devils", "Devils 5-2"),
+        ])
+        self.assertEqual([r["power_play"] for r in seq], [True, False, True, True, False, False, False])
+        self.assertEqual([r["empty_net"] for r in seq], [False] * 6 + [True])
+        self.assertEqual([(r["team"], r["goals"]) for r in flow["scoring_runs"]],
+                         [("Bruins", 1), ("Devils", 4), ("Bruins", 1), ("Devils", 1)])
+        self.assertEqual(flow["scoring_runs"][1]["from"], "Bruins 1-0")
+        self.assertEqual(flow["scoring_runs"][1]["to"], "Devils 4-1")
+        self.assertEqual(flow["longest_unanswered_run"], {"bruins": 1, "opponent": 4, "unit": "goals"})
+        self.assertEqual(flow["lead_changes"], 1)
+        self.assertIn("Longest run of unanswered goals by the Devils: 4 "
+                      "(from Bruins 1-0 to Devils 4-1).", flow["summary"])
+        self.assertIn("Bruins goal (1st 4:24, power play), Bruins 1-0", flow["summary"])
+        self.assertIn("Devils goal (3rd 19:51, empty net), Devils 5-2", flow["summary"])
+        self.assertNotIn("—", flow["summary"])
+
+    def test_football_runs_count_points(self):
+        flow = game_flow.nfl_game_flow(NFL_NOV29, "NE")
+        self.assertEqual(flow["longest_unanswered_run"], {"patriots": 28, "opponent": 7, "unit": "points"})
+        run = flow["scoring_runs"][1]
+        self.assertEqual((run["team"], run["points"], run["scores"], run["from"], run["to"]),
+                         ("Patriots", 28, 4, "Chargers 7-0", "Patriots 28-7"))
+        self.assertEqual(flow["scoring_sequence"][0]["clock_remaining"], "3:23")
+        self.assertEqual(flow["scoring_sequence"][0]["points"], 7)
+        self.assertIn("Longest run of unanswered points by the Patriots: 28", flow["summary"])
+
+    def test_a_scoreless_side_has_a_run_of_zero(self):
+        flow = game_flow.build_game_flow(
+            [{"period": 1, "boston": 1, "opponent": 0, "empty_net": False}],
+            team_key="bruins", team_name="Bruins", opponent_name="Rangers", periods_played=3,
+            period_labels=game_flow.NHL_PERIOD_LABELS, sport="NHL", track_empty_net=True)
+        self.assertEqual(flow["longest_unanswered_run"], {"bruins": 1, "opponent": 0, "unit": "goals"})
+        self.assertIn("Longest run of unanswered goals by the Rangers: 0.", flow["summary"])
+
+    def test_writer_is_told_runs_come_only_from_the_facts(self):
+        message = generate_rant.build_user_message(_dec19_rolling(), [], [], {}, today_iso="2026-12-20")
+        block = message.split("GAME_FLOW (")[1].split("\n\n")[0]
+        self.assertIn("never work one out yourself", block)
+        self.assertIn('"longest_unanswered_run"', message)
+        self.assertIn("Longest run of unanswered goals by the Devils: 4", message)
+        persona = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        section = persona.split("How The Game Unfolded Is Data:")[1].split("Trend Watch:")[0]
+        self.assertIn("scoring_runs", section)
+        self.assertNotIn("—", section)
+
+
+class TestScoringRunClaims(unittest.TestCase):
+    """Rule 20's run check: a numbered run must equal a computed one."""
+
+    def _detect(self, *paragraphs, rolling=None, digest=None):
+        today = {"headline": "", "morning_brew": list(paragraphs), "news_digest": digest or []}
+        return safety_judge.detect_scoring_run_contradiction(
+            today, _dec19_rolling() if rolling is None else rolling, "2026-12-20")
+
+    def test_the_published_sentence_is_flagged(self):
+        flags = self._detect(DEC20_RUN_SENTENCE)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn('"three unanswered goals"', flags[0])
+        self.assertIn("Devils scoring runs: 4, 1; Bruins scoring runs: 1; in goals", flags[0])
+        self.assertTrue(flags[0].startswith("game flow:"))
+        self.assertEqual(safety_judge.flag_rule(flags[0]), 20)
+
+    def test_the_whole_published_post_is_flagged_once(self):
+        post = json.loads((REPO / "docs" / "data" / "posts" / "2026-12-20.json").read_text())
+        flags = safety_judge.detect_scoring_run_contradiction(post, _dec19_rolling(), "2026-12-20")
+        self.assertEqual(len(flags), 1, flags)
+
+    def test_claims_the_sequence_rules_out(self):
+        for text in ("The Bruins fell behind when the Devils scored three straight goals.",
+                     "The Bruins gave up three goals in a row.",
+                     "The Bruins scored two unanswered goals in the third.",
+                     "The Bruins lost and the Devils had a five-goal burst.",
+                     "The Bruins watched Jersey rattle off five unanswered."):
+            with self.subTest(text=text):
+                self.assertEqual(len(self._detect(text)), 1)
+
+    def test_claims_the_sequence_supports(self):
+        for text in (
+                "The Bruins led 1-0 before the Devils scored four unanswered goals.",
+                "The Bruins gave up four straight goals after Peterka's power-play strike.",
+                "Four unanswered goals from New Jersey buried the Bruins.",
+                "The Bruins scored first, then New Jersey took control with four goals in a row."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_sentences_it_must_leave_alone(self):
+        for text in (
+                "The Bruins need to stop giving up three straight goals tonight.",
+                "Back in 2011 the Bruins scored five unanswered goals in Game 7.",
+                "Pastrnak has points in five straight games for the Bruins.",
+                "The Bruins have lost two straight."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_football_runs_are_points(self):
+        rolling = _flow_rolling(patriots_flow=game_flow.nfl_game_flow(NFL_NOV29))
+        detect = safety_judge.detect_scoring_run_contradiction
+        ok = {"morning_brew": ["The Patriots answered the Chargers with 28 unanswered points."]}
+        bad = {"morning_brew": ["The Patriots answered the Chargers with 21 unanswered points."]}
+        self.assertEqual(detect(ok, rolling, "2026-12-01"), [])
+        self.assertEqual(len(detect(bad, rolling, "2026-12-01")), 1)
+        tds = {"morning_brew": ["The Patriots scored four straight touchdowns after falling behind."]}
+        self.assertEqual(detect(tds, rolling, "2026-12-01"), [])
+
+    def test_celtics_runs_have_no_source(self):
+        flags = self._detect("The Celtics went on a 14-0 run in the third to bury Utah.")
+        self.assertEqual(len(flags), 1)
+        self.assertIn("no scoring sequence", flags[0])
+
+    def test_a_flow_without_runs_is_not_checked(self):
+        flow = game_flow.nhl_game_flow(NHL_DEC19)
+        for key in ("scoring_runs", "scoring_sequence", "longest_unanswered_run"):
+            flow.pop(key)
+        self.assertEqual(self._detect(DEC20_RUN_SENTENCE, rolling=_dec19_rolling(flow)), [])
+
+    def test_runs_are_wired_into_rule_20(self):
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("game_flow_flags += [make_flag(20, f) for f in detect_scoring_run_contradiction(",
+                      judge_src)
+        self.assertIn("N unanswered goals", safety_judge.JUDGE_PROMPT)
+        self.assertIn("three unanswered", safety_judge.JUDGE_PROMPT)
+
+
+class TestStreakSkipsUncountedGamesAndNewsTakes(unittest.TestCase):
+    """2026-12-20: 'Ten in a row would be a hell of a statement', in a news take,
+    for a team whose official streak was W8 (nine with a win that night)."""
+
+    def setUp(self):
+        sched = _fixture("espn_nba_celtics_schedule_2026-12-20_streak.json")
+        self.results = fetch_team_status.parse_espn_results(sched, "2", date(2026, 12, 20))
+
+    def _status(self, streak):
+        return {"celtics": {"streak": streak["code"], "streak_note": streak["note"],
+                            "previous_streak": streak.get("previous")}}
+
+    def test_the_cup_final_is_not_part_of_the_streak(self):
+        self.assertEqual(fetch_team_status.compute_streak(self.results)["code"], "W9")  # all games
+        streak = fetch_team_status.build_team_status("celtics", None, self.results)["streak"]
+        self.assertEqual(streak["code"], "W8")
+        self.assertEqual(streak["uncounted_in_run"], 1)
+        self.assertIn("an eight-game winning streak", streak["note"])
+        self.assertIn("would make it nine, never more", streak["note"])
+        self.assertIn("NBA Cup Final", streak["note"])
+        self.assertIn("call this run 9 and the next game number 10", streak["note"])
+
+    def test_the_published_take_is_flagged(self):
+        streak = fetch_team_status.build_team_status("celtics", None, self.results)["streak"]
+        post = {"headline": "", "morning_brew": [], "news_digest": [DEC20_TEN_IN_A_ROW]}
+        flags = safety_judge.detect_streak_contradiction(post, self._status(streak))
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("Ten in a row", flags[0])
+        self.assertIn("W8", flags[0])
+        self.assertIn("make it 9", flags[0])
+
+    def test_with_the_old_count_it_slipped_through(self):
+        old = fetch_team_status.compute_streak(self.results)   # W9, Cup final included
+        post = {"headline": "", "morning_brew": [], "news_digest": [DEC20_TEN_IN_A_ROW]}
+        self.assertEqual(safety_judge.detect_streak_contradiction(post, self._status(old)), [])
+
+    def test_counts_about_tonight(self):
+        status = {"celtics": {"streak": "W8", "streak_note": ""},
+                  "patriots": {"streak": "W1", "streak_note": ""}}
+        detect = safety_judge.detect_streak_contradiction
+
+        def take(text, headline="Boston faces Detroit", url="https://www.espn.com/nba/preview"):
+            return {"news_digest": [{"headline": headline, "url": url, "dans_take": text}]}
+
+        for text in ("Nine in a row tonight would be a statement.",
+                     "Eight in a row and counting.",
+                     "Going for a ninth straight win tonight, and I like it."):
+            with self.subTest(text=text):
+                self.assertEqual(detect(take(text), status), [])
+        for text in ("Ten in a row would be a hell of a statement.",
+                     "A 10th straight win tonight would be huge.",
+                     "Nine in a row and counting."):
+            with self.subTest(text=text):
+                self.assertEqual(len(detect(take(text), status)), 1)
+        # One win, and a hope for a second: that is the next number, not a streak claim.
+        self.assertEqual(detect({"morning_brew": [
+            "The Patriots need to make it two in a row against the Chiefs."]}, status), [])
+
+    def test_counts_that_are_not_the_team_streak(self):
+        status = {"redsox": {"streak": "L1", "streak_note": ""}}
+        detect = safety_judge.detect_streak_contradiction
+        for text in (
+                # Real 2026 posts: innings, a split, and another team's run.
+                "It is frustrating to watch the Red Sox bullpen throw zeros for four straight "
+                "innings only to lose it in the tenth.",
+                "The Red Sox would love five straight at home.",
+                "The Red Sox have taken three straight in this series.",
+                "Ryan Watson surrendered three more for the Red Sox, and the Rays cruised to "
+                "their seventh straight victory."):
+            with self.subTest(text=text):
+                self.assertEqual(detect({"morning_brew": [text]}, status), [])
+
+    def test_a_take_gets_its_team_from_the_item(self):
+        item = safety_judge._digest_item_team
+        self.assertEqual(item(DEC20_TEN_IN_A_ROW), "celtics")
+        self.assertEqual(item({"headline": "Devils surge past Bruins for 5-2 victory"}), "bruins")
+        self.assertEqual(item({"headline": "Boston aims for a sweep",
+                               "url": "https://www.espn.com/nfl/story/_/id/1"}), "patriots")
+        self.assertIsNone(item({"headline": "Boston sports roundup", "url": "https://example.com"}))
+
+    def test_prompts_say_it(self):
+        persona = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        self.assertIn("never copy a streak number from a headline", persona)
+        self.assertIn("next number and no other", safety_judge.JUDGE_PROMPT)
+        src = (REPO / "scripts" / "generate_rant.py").read_text()
+        self.assertIn("use the next number and no other", src)
+
+
+class TestJudgeWeekdayArithmetic(unittest.TestCase):
+    """2026-10-05..2026-12-20: 40 of the judge's 43 rule-17 flags called a
+    correct weekday wrong, because rule 17's game_day_of_week fields and
+    YESTERDAY line never reached its prompt. Flags below are verbatim."""
+
+    ROLLING = {"days": [{"date": d, "x": {"boxscore": {"game_date": g}}} for d, g in (
+        ("2026-10-11", "2026-10-10"), ("2026-10-12", "2026-10-11"), ("2026-10-30", "2026-10-29"),
+        ("2026-11-01", "2026-10-31"), ("2026-12-14", "2026-12-13"), ("2026-12-18", "2026-12-17"),
+        ("2026-12-20", "2026-12-19"))]}
+
+    def _split(self, detail, today):
+        return safety_judge.drop_disproved_weekday_flags(
+            [{"rule": 17, "detail": detail}], self.ROLLING, today)
+
+    def test_wrong_flags_are_dropped(self):
+        for today, detail in (
+                ("2026-12-20", "The content incorrectly identifies the Bruins game against the "
+                               "Devils as occurring on 'Saturday' when it was played on Friday, "
+                               "2026-12-19."),
+                ("2026-12-18", "The morning brew incorrectly refers to the Bruins game as "
+                               "'Thursday night' when it was played on Wednesday, December 17."),
+                ("2026-10-11", "The content incorrectly identifies the Celtics and Bruins games as "
+                               "occurring on 'Saturday' (2026-10-11), but the game_date in the "
+                               "source data is 2026-10-10, which was a Friday."),
+                ("2026-12-14", "The content incorrectly identifies the Celtics' game against the "
+                               "Nets as occurring on 'Sunday' (2026-12-14), but the game date in "
+                               "the source data is 2026-12-13, which was a Saturday.")):
+            with self.subTest(today=today):
+                kept, dropped = self._split(detail, today)
+                self.assertEqual((len(kept), len(dropped)), (0, 1))
+
+    def test_real_flags_are_kept(self):
+        for today, detail in (
+                ("2026-10-12", "The content incorrectly identifies the Patriots game as occurring "
+                               "on 'Saturday', but the game_date in the source data is 2026-10-11, "
+                               "which was a Sunday."),
+                ("2026-11-01", "The output incorrectly identifies the Bruins game as occurring on "
+                               "'Friday night' when the source data confirms it was played on "
+                               "2026-10-31, which was a Saturday."),
+                ("2026-10-30", "The output incorrectly identifies the Bruins game played on "
+                               "Tuesday, 2026-10-29 as occurring on 'Wednesday night'."),
+                # Nothing to check against: no quoted weekday, or a series claim.
+                ("2026-12-20", "The Bruins game is called the series opener but nothing says so."),
+                ("2026-12-20", "Calls Saturday's game 'the series opener' on 2026-12-19.")):
+            with self.subTest(today=today, detail=detail[:40]):
+                kept, dropped = self._split(detail, today)
+                self.assertEqual((len(kept), len(dropped)), (1, 0))
+
+    def test_other_rules_pass_through(self):
+        flag = {"rule": 18, "detail": "'Saturday' 2026-12-19"}
+        self.assertEqual(safety_judge.drop_disproved_weekday_flags([flag], self.ROLLING, "2026-12-20"),
+                         ([flag], []))
+
+    def test_main_sends_the_weekdays_and_applies_the_backstop(self):
+        src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("annotate_rolling_venues(\n        annotate_rolling_weekdays(", src)
+        self.assertIn('f"YESTERDAY: {_yesterday.isoformat()}', src)
+        self.assertIn("drop_disproved_weekday_flags(\n        verdict[\"flags\"]", src)
+        self.assertIn('"discarded_flags"', src)
+
+
+# The published 2026-12-21 lines, verbatim (main: docs/data/posts/2026-12-21.json).
+DEC21_POST = {
+    "headline": "Primetime test in Kansas City looms for the seven and six Patriots",
+    "morning_brew": [
+        "The Celtics continue to be the brightest spot in the Hub, surviving a scare against the "
+        "Pistons on Sunday night to push their winning streak to ten. Jayson Tatum carried the "
+        "load with thirty-five points, and even though that game took a few years off my life, a "
+        "win is a win. Meanwhile, the Bruins are in a dark place after a rough loss to the "
+        "Flyers, dropping their third straight as the offense remains stuck in the mud."],
+    "trend_watch": [{
+        "category": "Heater", "player": "Jayson Tatum",
+        "trend": ("Tatum dropped thirty-five points on the Pistons including fourteen in the "
+                  "closing minutes of Sunday's win."),
+        "dans_take": ("That is absolute superstar stuff, and honestly, the man is the only reason "
+                      "I haven't needed a cardiologist during this ten-game heater.")}],
+    "news_digest": [{
+        "headline": "Tatum pours in 35 as the Celtics survive the Pistons 118-115 for 9th straight win",
+        "url": "http://www.espn.com/nba/recap?gameId=401910156",
+        "dans_take": ("Make that ten straight now, and frankly, I am running out of ways to "
+                      "describe how special this run feels.")}],
+}
+DEC21_ROSTERS = {"celtics": [{"name": "Jayson Tatum"}]}
+
+
+class TestOfficialStreakIsTheStandingsStreak(unittest.TestCase):
+    """2026-12-21: 'ten' in the rant, a trend card and a news take, for the
+    Celtics' official nine. The NBA Cup final (2026-12-11) sat inside the run."""
+
+    def _row(self, d, result="W", **extra):
+        return {"date": d, "result": result, "opponent": "X", **extra}
+
+    def test_cup_final_inside_a_winning_run(self):
+        # Most recent first: four wins, the Cup final (a win), five wins, a loss.
+        results = ([self._row(f"2026-12-{d:02d}", season_type="regular") for d in (20, 18, 16, 14)]
+                   + [self._row("2026-12-11", label="NBA Cup Final", counts_toward_record=False,
+                                season_type="regular")]
+                   + [self._row(f"2026-12-{d:02d}", season_type="regular") for d in (8, 5, 2)]
+                   + [self._row("2026-11-30", season_type="regular"),
+                      self._row("2026-11-28", season_type="regular"),
+                      self._row("2026-11-27", "L", season_type="regular")])
+        streak = fetch_team_status.build_team_status("celtics", None, results)["streak"]
+        self.assertEqual(streak["code"], "W9")
+        self.assertEqual(fetch_team_status.compute_streak(results)["code"], "W10")   # the old count
+        self.assertIn("NBA Cup Final", streak["note"])
+        self.assertIn("never more", streak["note"])
+
+    def test_preseason_never_counts_and_playoffs_stand_alone(self):
+        sr = fetch_team_status.streak_results
+        pre = [self._row("2026-10-24", season_type="regular"),
+               self._row("2026-10-15", season_type="preseason"),
+               self._row("2026-10-12", "L", season_type="regular")]
+        self.assertEqual(fetch_team_status.compute_streak(sr(pre))["code"], "W1")
+        # Two playoff wins after a regular season that ended on three wins.
+        playoffs = [self._row("2027-04-22", season_type="postseason"),
+                    self._row("2027-04-20", season_type="postseason"),
+                    self._row("2027-04-13", season_type="regular"),
+                    self._row("2027-04-11", season_type="regular"),
+                    self._row("2027-04-09", season_type="regular")]
+        self.assertEqual(fetch_team_status.compute_streak(sr(playoffs))["code"], "W2")
+        self.assertEqual(fetch_team_status.compute_streak(sr(playoffs[2:]))["code"], "W3")
+
+    def test_real_schedule_gives_nine_on_dec_21(self):
+        sched = _fixture("espn_nba_celtics_schedule_2026-12-20_streak.json")
+        results = fetch_team_status.parse_espn_results(sched, "2", date(2026, 12, 21))
+        self.assertTrue(all(r.get("season_type") == "regular" for r in results))
+        self.assertEqual(fetch_team_status.build_team_status("celtics", None, results)["streak"]["code"],
+                         "W9")
+
+    def test_commissioners_cup_type_marks_the_final(self):
+        ctx = game_context.espn_game_context(
+            {"competitions": [{"type": {"id": "39", "slug": "commissioners-cup",
+                                        "text": "Commissioner's Cup"}, "notes": []}]})
+        self.assertEqual(ctx.get("label"), "NBA Cup Final")
+        self.assertIs(ctx.get("counts_toward_record"), False)
+        semi = game_context.espn_game_context(
+            {"competitions": [{"type": {"slug": "standard"},
+                               "notes": [{"headline": "NBA Cup - Semifinals"}]}]})
+        self.assertNotIn("counts_toward_record", semi)
+
+    def test_writer_gets_the_official_streak_in_words(self):
+        self.assertEqual(generate_rant.official_streak_fact("W9"),
+                         "Nine straight wins (W9). A win in the next game would make it ten.")
+        self.assertTrue(generate_rant.official_streak_fact("L1").startswith("No streak"))
+        block = generate_rant.team_status_for_prompt(
+            {"teams": {"celtics": {"streak": {"code": "W9", "note": ""}}}},
+            {"celtics": {"status": "regular_season"}})
+        message = generate_rant.build_user_message({"days": []}, [], [], {}, today_iso="2026-12-21",
+                                                   team_status=block)
+        section = message.split("OFFICIAL_STREAKS (")[1].split("\n\n")[0]
+        self.assertIn("- Celtics: Nine straight wins (W9).", section)
+        self.assertIn("never the NBA Cup final", section)
+        self.assertIn("N-game heater", section)
+
+    def test_every_published_ten_is_flagged(self):
+        status = {"celtics": {"streak": "W9", "streak_note": ""},
+                  "bruins": {"streak": "L3", "streak_note": ""}}
+        flags = safety_judge.detect_streak_contradiction(DEC21_POST, status, None, DEC21_ROSTERS)
+        self.assertEqual(len(flags), 3, flags)
+        joined = " ".join(flags)
+        for phrase in ("winning streak to ten", "ten-game heater", "Make that ten straight now"):
+            self.assertIn(phrase, joined)
+        self.assertNotIn("third straight", joined)   # the Bruins' L3 is right
+
+    def test_the_same_lines_with_nine_pass(self):
+        status = {"celtics": {"streak": "W9", "streak_note": ""},
+                  "bruins": {"streak": "L3", "streak_note": ""}}
+        fixed = json.loads(json.dumps(DEC21_POST).replace("streak to ten", "streak to nine")
+                           .replace("ten-game heater", "nine-game heater")
+                           .replace("ten straight now", "nine straight now"))
+        self.assertEqual(safety_judge.detect_streak_contradiction(fixed, status, None, DEC21_ROSTERS), [])
+
+    def test_phrasings_and_vetoes(self):
+        detect = safety_judge.detect_streak_contradiction
+        w7 = {"celtics": {"streak": "W7", "streak_note": ""},
+              "bruins": {"streak": "L2", "streak_note": ""},
+              "redsox": {"streak": "W2", "streak_note": ""}}
+        # Dan's own 2026-12-17 headline, counted the Cup final in.
+        self.assertEqual(len(detect({"headline": "Tatum ice cold as C's survive Wizards for "
+                                                 "eighth straight"}, w7)), 1)
+        for text in ("The Celtics have a 9-game streak going.",
+                     "The Celtics extended their winning streak to eight.",
+                     "The Bruins losing streak hits four."):
+            with self.subTest(text=text):
+                self.assertEqual(len(detect({"morning_brew": [text]}, w7)), 1)
+        for text in (
+                "Ceddanne Rafaela is on a different planet, launching a homer for the Red Sox "
+                "for the third straight game.",
+                "Getting beat by Montreal is bad enough for the Bruins, but blowing a "
+                "seven-game streak to them is just insulting.",
+                "Tonight the Celtics host the Wizards for a second straight matchup.",
+                "Tatum is riding his five-game heater from deep for the Celtics."):
+            with self.subTest(text=text):
+                self.assertEqual(detect({"morning_brew": [text]}, w7), [])
 
 
 if __name__ == "__main__":

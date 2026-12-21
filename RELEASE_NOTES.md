@@ -5,6 +5,78 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-21 — "Ten" three times for an official nine
+
+The Dec 21 post (generated on `main`, before this branch's earlier streak fix) said the
+Celtics pushed "their winning streak to ten", Tatum's Heater card said "this ten-game
+heater", and a news take said "Make that ten straight now" right under ESPN's "9th
+straight win". The streak counted the Dec 11 NBA Cup final. Of what was asked, this
+branch already skipped the Cup final in the streak and read news takes; this adds:
+- The streak counts regular-season games only (`streak_results()`; the postseason run
+  in the playoffs). Result rows carry `season_type`. ESPN types the Cup final's
+  competition "Commissioner's Cup" while calling it Regular Season, so that type now
+  marks it too, beside the note.
+- The writer gets `OFFICIAL_STREAKS`, each streak in words ("Nine straight wins (W9). A
+  win in the next game would make it ten."), and is told to use it in the rant, trend
+  cards and news takes.
+- Rule 23 now reads trend cards and catches "N-game heater", "N-game streak", "winning
+  streak to N", ordinals and number words to twenty. It catches all three Dec 21 lines.
+  An archive scan led to vetoes for a player's own heater, head-to-head runs ("a
+  seven-game streak to them"), and per-game counts ("third straight game"). "C's" no
+  longer reads as a possessive, and an opponent in object position ("survive Wizards
+  for eighth straight") no longer takes the streak.
+- Test: `TestOfficialStreakIsTheStandingsStreak` (a Cup final inside a winning run,
+  preseason and playoff runs, the real schedule through Dec 20, the Dec 21 lines).
+
+## 2026-12-21 — The judge reads weekdays instead of counting them
+
+All three Dec 20 judge attempts failed rule 17 for calling the Devils game "Saturday",
+saying it was Friday. December 19, 2026 was a Saturday. It was not a one-off: from
+Oct 5 to Dec 20 the judge raised 43 rule-17 flags and 40 called a correct day wrong,
+nearly always one day early. Rule 17 told it that every game carries `game_day_of_week`
+and that a YESTERDAY line names yesterday's weekday, but neither was ever sent: the
+judge got the raw rolling store and "TODAY: <date>". So it did the calendar arithmetic
+itself. Each false flag forced a retry whose correction told Dan to write the wrong
+day, and on Nov 1 attempt 2 did ("Friday night" for a Saturday game). Best-attempt
+selection kept every published post right, at the cost of retries and quota.
+- The judge's prompt now opens with TODAY and YESTERDAY with their weekdays, and its
+  rolling_7day carries `game_day_of_week` and `venue_note`, as the writer's does.
+- `drop_disproved_weekday_flags()` drops a rule-17 flag when every weekday it quotes is
+  the real weekday of a game date it cites. Replayed on all 43 flags it drops the 40
+  wrong ones and keeps the 3 real ones. Dropped flags are kept in the evals record as
+  `discarded_flags`; a FAIL left with no flags becomes a PASS.
+- Test: `TestJudgeWeekdayArithmetic`, on verbatim flags.
+
+## 2026-12-21 — Runs of goals and streak counts are computed, not inferred
+
+The Dec 20 brew said the Devils took control "with three unanswered goals" after the
+Bruins led 1-0. The real sequence (game 401892961) was 1-0 Boston, four straight New
+Jersey goals (4-1), 4-2, then an empty-netter for 5-2. GAME_FLOW already had the score
+after each period and a largest deficit of 3, and the model turned those into a run.
+The same post's news take said "Ten in a row would be a hell of a statement" under ESPN's
+"aims for 10th straight win". The official streak was eight, so a win that night made nine.
+- `game_flow.py` now records every score in order (period, time, team, power play,
+  shorthanded, empty net, score after it), each unanswered run with the score it started
+  and ended at, and each side's longest run (goals for the Bruins, points for the
+  Patriots). The summary says all of it in plain words.
+- The writer is told that `scoring_runs` holds the only runs that happened, and never to
+  state a run of goals or points that is not there (the Celtics have no sequence at all).
+- Judge rule 20 now covers runs: `detect_scoring_run_contradiction()` fails a numbered run
+  claim that matches none of that side's runs. Kept on rule 20 rather than a new number
+  because it checks the same game_flow at the same severity.
+- The streak check already read news takes, but missed this one twice over. First, the
+  computed streak counted the NBA Cup final, which does not count toward the record, so
+  it said W9 and "ten in a row tonight" looked right. `fetch_team_status` now skips
+  uncounted games and says so in the note. Second, the take named no team and "ten in a
+  row" matched no pattern. Takes now take their item's team, and bare and ordinal counts
+  are claims, with the next-game number allowed and nothing else.
+- The judge prompt's rule range said 1-23 since rule 24 was added; it says 1-24 now.
+- Tests: `TestScoringSequenceAndRuns`, `TestScoringRunClaims` and
+  `TestStreakSkipsUncountedGamesAndNewsTakes`, on the real NHL score payload for Dec 19
+  and ESPN's Celtics schedule through Dec 21 (both trimmed, in `tests/fixtures`).
+
+---
+
 ## 2026-12-10 — The NBA Cup final is a neutral-site special game
 
 The Dec 10 brew listed Friday's NBA Cup final as "San Antonio Spurs at Boston Celtics"

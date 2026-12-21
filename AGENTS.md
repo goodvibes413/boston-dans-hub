@@ -612,9 +612,18 @@ from every scoring play and `fetch_nhl.py` / `fetch_nfl.py` attach it:
   "largest_boston_lead": 0, "largest_deficit": 3,
   "empty_net_goals": {"bruins": 0, "opponent": 2},          // NHL only
   "score_without_empty_net_goals": {"bruins": 3, "opponent": 4},  // NHL only
+  "scoring_sequence": [{"period": "1st", "time_in_period": "4:24", "team": "Bruins",
+                        "power_play": true, "empty_net": false, "bruins": 1, "opponent": 0,
+                        "score": "Bruins 1-0"}, ...],  // NFL: clock_remaining, points, play
+  "scoring_runs": [{"team": "Devils", "goals": 4, "from": "Bruins 1-0", "to": "Devils 4-1"}, ...],
+  "longest_unanswered_run": {"bruins": 1, "opponent": 4, "unit": "goals"},  // NFL: points
   "summary": "Score after each period: 1st 1-1; 2nd Avalanche 3-2; 3rd Avalanche 6-3. ..."
 }
 ```
+`scoring_runs` lists each stretch of consecutive scores by one side (2026-12-20: "three
+unanswered goals" for a four-goal Devils run). Hockey runs count goals, football runs
+count points (with `scores` beside them). The summary states the scoring order and each
+side's longest run, so Dan never works one out.
 A period counts as "tied" if the score was level at any point in it, including entering
 it level. A shootout is never a tied period. The key is **absent** (never empty) when the
 data has a gap. ESPN's NBA summary has no running score per play, so the Celtics get no
@@ -933,7 +942,14 @@ front of Dan or the judge said who was hurt, and the only streak anywhere was
   completed games before the run's as-of day only. An OT/SO loss is `OTL` and counts as a
   loss for the streak.
 - **Streak**: a run of one is `is_streak: false`. `previous` is the run before the current
-  one, so "snapped a two-game skid" is checkable.
+  one, so "snapped a two-game skid" is checkable. `streak_results()` counts regular-season
+  games only (each result row carries `season_type`; in the playoffs, the postseason run).
+  A game marked `counts_toward_record: false` (the NBA Cup final, found by its note or by
+  ESPN's "commissioners-cup" competition type, since its seasonType says Regular Season)
+  is skipped, as the standings skip it: on 2026-12-20 counting it made
+  the Celtics W9 against the official W8. When one falls inside the run, `uncounted_in_run`
+  is set and the note says headlines that count it are one higher. The note also says what
+  the next result would make it, the only other number Dan may use about the next game.
 - **Starter**: the Patriots QB with the most pass attempts in the last game's ESPN summary;
   the Bruins goalie with `starter: true` in the last NHL boxscore (full name via the roster).
 
@@ -1374,6 +1390,26 @@ two", "into the third") is outside `periods_tied`. Lead, comeback and never-led 
 need "we" or a Boston name as the subject, so "Colorado took the lead" is never read as
 a Bruins claim. Forward-looking, modal and other-season sentences are skipped. Across all
 252 published posts, a flow built to fail every claim matched two sentences.
+`detect_scoring_run_contradiction()` adds runs to the same rule and flag list: "N
+unanswered goals", "N straight points", "N goals in a row", "an N-goal burst" must equal
+one of that side's `scoring_runs` (either side's when the sentence names both, since the
+nearest name can be an object). A numbered run about the Celtics has no source and fails.
+A flow built before `scoring_runs` existed is not checked.
+
+**Rule 17's LLM flags are checked against the calendar.** The judge's prompt carries
+TODAY and YESTERDAY with weekdays and an annotated rolling_7day (`game_day_of_week`,
+`venue_note`). `drop_disproved_weekday_flags()` then drops any rule-17 flag whose quoted
+weekdays are all the real weekdays of game dates it cites; they land in the evals
+record as `discarded_flags`.
+
+**Rule 23 reads news takes and trend cards with their team.** A take rarely names its
+team, so `_judged_segments()` pairs each one with `_digest_item_team()` (the item's `team`,
+then its headline, then the sport in its link), and each trend card's `trend` and
+`dans_take` with `trend_card_team()`. "N-game heater", "N-game streak" and "winning
+streak to N" are claims too, in digits or number words. The writer gets the same number
+as an `OFFICIAL_STREAKS` block ("Celtics: Nine straight wins (W9). ..."). Bare and ordinal counts ("ten in a row", "a 10th
+straight win") are claims too; about the next game the count may be one more than the
+streak and no other.
 
 **Rule 21: trend card stats are full-game totals.** No fetcher splits a player's stats
 by half, quarter or period; the one per-player split is NHL `goal_scorers` (the period of

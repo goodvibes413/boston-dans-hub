@@ -64,6 +64,8 @@ from generate_rant import (  # noqa: E402
     MAX_RETRIES,
     REQUEST_TIMEOUT_S,
     TEAM_SPORT,
+    annotate_rolling_venues,
+    annotate_rolling_weekdays,
     compute_game_flows,
     player_surname,
     team_status_for_prompt,
@@ -397,7 +399,7 @@ Review the following sports commentary and return ONLY a JSON object with keys:
   verdict   ("PASS" or "FAIL")
   severity  ("low", "medium" or "high")
   flags     (list of objects — empty list if PASS. Each object is
-             {"rule": <the NUMBER of the rule below that this violates, 1-23>,
+             {"rule": <the NUMBER of the rule below that this violates, 1-24>,
               "detail": "<one sentence naming what in the output violates it,
                           quoting the offending phrase>"})
 
@@ -588,6 +590,11 @@ FAIL if ANY of these are present:
       YESTERDAY line at the top of this prompt names yesterday's date and weekday.
       A named day must match one of those. Do not accept a weekday the model could
       only have reached by counting back from an ISO date.
+    - Never work out a weekday yourself either: read `game_day_of_week`. Until
+      2026-12-21 those fields were missing here, and 40 of this rule's 43 flags
+      called a correct day wrong ("'Saturday' when it was played on Friday,
+      2026-12-19": December 19, 2026 is a Saturday). Quote the output's weekday
+      and the game's `game_date` in every flag under this rule.
     - On 2026-09-28 (a Monday) both of the previous day's games — Cubs at Fenway and
       Patriots at Jacksonville, `game_date` 2026-09-27, a Sunday — were written up as
       "Saturday was a tough day for Boston sports fans". Two days off, in the lead
@@ -648,11 +655,22 @@ FAIL if ANY of these are present:
 
 20. Game-flow contradiction — a claim about HOW a game unfolded (tied it, a tie
     game, came back, comeback, rallied, took the lead, never trailed, wire to wire,
-    blew the lead) that the game's `game_flow` in rolling_7day does not support.
+    blew the lead, N unanswered goals, N straight points) that the game's
+    `game_flow` in rolling_7day does not support.
     - fetch_nhl.py and fetch_nfl.py compute game_flow from the play-by-play scoring
       events: score_after_period, boston_ever_led, boston_ever_trailed,
       periods_tied, tied_in_final_period, lead_changes, largest_deficit, empty-net
-      goals, and a plain-English `summary`. It is the ONLY source for these claims.
+      goals, scoring_sequence (every score in order, with period, time, team,
+      power play and empty net), scoring_runs, longest_unanswered_run, and a
+      plain-English `summary`. It is the ONLY source for these claims.
+    - Runs: any "N unanswered goals", "N straight goals", "N goals in a row",
+      "N unanswered points" or "an N-goal burst" must equal the size of one of
+      that side's scoring_runs (goals for the Bruins, points for the Patriots).
+      On 2026-12-20 the brew said the Devils took control "with three unanswered
+      goals" after the Bruins led 1-0; the sequence was 1-0 Boston, then four
+      straight New Jersey goals (4-1), then 4-2, then an empty-netter for 5-2.
+      Three is this rule's error even though three goals in a row did happen
+      inside the four: the run was four. Lead changes must equal lead_changes.
     - period_scores (NHL) and quarter_scores (NFL) are goals/points scored IN each
       period, not the running score. Summing or reading them as a scoreline is how
       the 2026-12-02 brew invented "we had clawed our way back to a tie" before the
@@ -660,8 +678,10 @@ FAIL if ANY of these are present:
     - Flag: a tie or comeback the flow does not contain, a tie placed in a period
       not in periods_tied, "took the lead" when boston_ever_led is false, "never
       trailed" when boston_ever_trailed is true, "blew the lead" when Boston never led.
-    - Fine: any claim the flow supports, and any claim about a team or game with no
-      game_flow (the NBA feed has none; do not flag Celtics flow claims under this rule).
+    - Fine: any claim the flow supports, and tie, lead or comeback claims about a
+      team or game with no game_flow (the NBA feed has none; do not flag Celtics
+      tie or lead claims under this rule). A NUMBERED run about the Celtics ("a
+      12-0 run", "ten straight points") has no source at all: flag it.
 
 21. Invented time split — a Celtics, Patriots or Bruins trend_watch card that ties
     a player's stats to part of a game ("in the second half", "in the fourth", "a
@@ -713,6 +733,23 @@ FAIL if ANY of these are present:
     - A number on a streak must equal the code's number ("three straight wins"
       needs W3). "Snapped a two-game skid" is about the run BEFORE the current
       one; check it against streak_note.
+    - Check the headline, morning_brew, every trend_watch card (`trend` and
+      `dans_take`) and every news_digest take. "N straight", "N in a row",
+      "N-game streak", "N-game heater", "winning streak to N" and ordinals
+      ("ninth straight") are all streak numbers, in digits or words ("ten").
+      On 2026-12-21 the brew ("push their winning streak to ten"), Tatum's
+      Heater card ("this ten-game heater") and a news take ("Make that ten
+      straight now", under ESPN's "9th straight win") all said ten for the
+      Celtics' official W9. A player's own run ("his five-game heater") and a
+      head-to-head run ("a seven-game streak against Montreal") are not this rule's.
+    - A claim about the next game may use the next number and no other: W8
+      makes "nine in a row tonight" right and "ten in a row would be a
+      statement" wrong (2026-12-20, in a news take). Check news_digest takes
+      too: a take that names no team is about its item's team.
+    - team_status.streak counts regular-season games only (the postseason run
+      in the playoffs): the NBA Cup final and preseason games are not part of
+      it. A headline or preview that counts it is one higher;
+      streak_note says so. Dan repeating that number is this rule's error.
     - Player streaks (a hitting streak, a point streak) are not this rule's
       business. Neither is another team's streak, or a hope for a streak to come
       ("let's start a winning streak"). Skip a team with no streak in team_status.
@@ -753,7 +790,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead or comeback contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead, comeback or scoring run contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -2160,6 +2197,181 @@ def detect_game_flow_contradiction(today: dict, rolling, today_iso: str | None =
 
 
 # ---------------------------------------------------------------------------
+# Rule 20, runs — "N unanswered goals" (2026-12-20)
+# ---------------------------------------------------------------------------
+# "New Jersey took control with three unanswered goals." The Bruins led 1-0,
+# then the Devils scored four straight (4-1), the Bruins got one back (4-2) and
+# an empty-netter made it 5-2. game_flow.py now lists every scoring run; a
+# numbered run claim must equal one of that side's runs. Same rule, same
+# severity and same flag prefix as the tie/lead checks above.
+
+_RUN_N = r"(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|seventeen|twenty-one|twenty-four|twenty-eight)"
+_RUN_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+              "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fourteen": 14,
+              "seventeen": 17, "twenty-one": 21, "twenty-four": 24, "twenty-eight": 28}
+_RUN_NOUN = r"(goals?|points?|scores?|touchdowns?|tallies|markers|lamp-lighters)"
+# (pattern, group of N, group of the noun or None)
+RUN_CLAIMS = [
+    (rf"\b{_RUN_N} (?:unanswered|straight|consecutive|successive|uncontested) {_RUN_NOUN}", 1, 2),
+    (rf"\b{_RUN_N} unanswered\b", 1, None),
+    (rf"\b{_RUN_N} {_RUN_NOUN} in a row\b", 1, 2),
+    (rf"\bthe (?:game's )?next {_RUN_N} {_RUN_NOUN}", 1, 2),
+    (rf"\b{_RUN_N}[- ](?:goal|point) (?:run|burst|outburst|barrage|flurry|spurt|avalanche)\b", 1, None),
+    (r"\b(\d{1,2})-0 (?:run|burst|spurt)\b", 1, None),
+]
+# A player's own run ("his third straight goal") is not the game's.
+RUN_SKIP = [r"\b(?:his|her) (?:\w+ )?(?:straight|consecutive|unanswered)\b",
+            r"\bin (?:\w+ )?(?:straight|consecutive) games\b"]
+
+
+_RUN_CONCEDED = re.compile(r"\b(?:gave up|giving up|give up|allowed|allowing|allow|surrendered|"
+                           r"conceded|coughed up|yielded|let in|watched|watching|ate|suffered)\b",
+                           re.IGNORECASE)
+
+
+def _run_num(token: str) -> int | None:
+    t = token.lower()
+    return int(t) if t.isdigit() else _RUN_WORDS.get(t)
+
+
+def _side_marks(sentence: str, team_key: str, opponents: list) -> list[tuple[int, str]]:
+    """
+    Where each side is named, as (position, "boston" | "opponent"). First
+    person and Boston names are Boston; the opponent's full name, city or
+    nickname, or they/them, the other side.
+    """
+    opp_names = set()
+    for full in opponents:
+        words = str(full or "").split()
+        if not words:
+            continue
+        opp_names.add(" ".join(words))               # "New Jersey Devils"
+        opp_names.add(words[-1])                     # "Devils"
+        if len(words) >= 2:
+            opp_names.add(" ".join(words[:-1]))      # "New Jersey"
+            opp_names.add(words[-2])                 # "Jersey"
+    opp_alts = sorted((re.escape(n) for n in opp_names if len(n) > 2), key=len, reverse=True)
+    opp_rx = r"\b(?:they|them|their)\b"
+    if opp_alts:
+        opp_rx = r"\b(?:" + "|".join(opp_alts) + r")\b|" + opp_rx
+    boston_rx = "|".join([r"\b(?:we|us|our|boston)\b"] + PHANTOM_TEAM_ALIASES.get(team_key, []))
+    return sorted((m.start(), side)
+                  for side, rx in (("boston", boston_rx), ("opponent", opp_rx))
+                  for m in re.finditer(rx, sentence, re.IGNORECASE))
+
+
+def _run_side(sentence: str, start: int, end: int, marks: list) -> str | None:
+    """
+    Whose run a claim is: the nearest side named before it ("New Jersey took
+    control with three unanswered"), else the first named after it ("three
+    unanswered goals from the Devils"). "We gave up four straight" is the
+    other side's.
+    """
+    before = [m for m in marks if m[0] < start]
+    if before:
+        pos, side = max(before)
+        if side == "boston" and _RUN_CONCEDED.search(sentence[pos:start]):
+            return "opponent"
+        return side
+    after = [m for m in marks if m[0] >= end]
+    return min(after)[1] if after else None
+
+
+def detect_scoring_run_contradiction(today: dict, rolling, today_iso: str | None = None) -> list[str]:
+    """
+    Rule 20's run check: "three unanswered goals", "21 straight points", "a
+    four-goal burst" about the most recent Bruins or Patriots game must equal
+    a run in its game_flow.scoring_runs, for the side the sentence gives it to
+    (either side when it names none). The Celtics have no scoring sequence, so
+    any numbered run claim about them is unsupported. Forward-looking and
+    other-season sentences are skipped, as for the tie and lead claims.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    latest: dict = {}
+    for entry in compute_game_flows(rolling, today_iso):
+        latest.setdefault(entry["team"], entry)
+    skip_rx = [re.compile(p, re.IGNORECASE) for p in FLOW_SKIP + RUN_SKIP]
+    flags: list[str] = []
+    seen = set()
+    for text, item_team in _judged_segments(today) if isinstance(today, dict) else []:
+        text_teams = _teams_named(text, include_venues=True)
+        for sentence in _split_sentences(text):
+            claims = []
+            for pattern, ng, nounc in RUN_CLAIMS:
+                for m in re.finditer(pattern, sentence, re.IGNORECASE):
+                    if any(m.start() < c[0].end() and c[0].start() < m.end() for c in claims):
+                        continue
+                    claims.append((m, _run_num(m.group(ng)),
+                                   (m.group(nounc) or "").lower() if nounc else ""))
+            if not claims or any(rx.search(sentence) for rx in skip_rx):
+                continue
+            teams = (_teams_named(sentence, include_venues=True) or _sport_words_named(sentence)
+                     or text_teams or ({item_team} if item_team else set()))
+            teams = {t for t in teams if t in latest or t == "celtics"}
+            if len(teams) != 1:
+                continue
+            team_key = next(iter(teams))
+            if team_key not in latest:
+                key = (team_key, sentence)
+                if key not in seen:
+                    seen.add(key)
+                    flags.append(
+                        f"game flow: \"{claims[0][0].group(0)}\" is a scoring run, but the "
+                        f"{BOSTON_TEAM_DISPLAY.get(team_key, team_key)} game has no scoring "
+                        f"sequence in the data, so no run of goals or points may be stated. "
+                        f"Sentence: {sentence[:160]}")
+                continue
+            game = latest[team_key]
+            flow = game["game_flow"]
+            runs = flow.get("scoring_runs")
+            if not isinstance(runs, list):
+                continue   # a flow from before 2026-12-21 has no runs to check against
+            named_days = {d for d in WEEKDAY_NAMES if re.search(rf"\b{d}\b", sentence, re.IGNORECASE)}
+            if named_days and named_days != {game.get("game_day_of_week")}:
+                continue
+            name = _FLOW_TEAM_NAME[team_key]
+            opp_name = next((r["team"] for r in runs if r.get("team") != name), "")
+            unit = (flow.get("longest_unanswered_run") or {}).get("unit", "goals")
+            for m, n, noun in claims:
+                if n is None:
+                    continue
+                marks = _side_marks(sentence, team_key, [game.get("opponent"), opp_name])
+                side = _run_side(sentence, m.start(), m.end(), marks)
+                # Football counts a run in points; "three straight touchdowns" or
+                # "scores" counts plays.
+                field = unit
+                if unit == "points" and noun and not noun.startswith("point"):
+                    field = "scores"
+                # Which side a run belongs to is read from the nearest name, which
+                # an object can fool ("the Patriots answered the Chargers with 28
+                # unanswered points"). So the side counts only when the sentence
+                # names one side; naming both lets a run of either side stand.
+                if len({sd for _, sd in marks}) == 2:
+                    side = None
+                by_side = {"boston": sorted({int(r.get(field, 0)) for r in runs
+                                             if r["team"] == name and r.get(field)}, reverse=True),
+                           "opponent": sorted({int(r.get(field, 0)) for r in runs
+                                               if r["team"] != name and r.get(field)}, reverse=True)}
+                allowed = by_side[side] if side else by_side["boston"] + by_side["opponent"]
+                if n in allowed:
+                    continue
+                key = (team_key, m.group(0).lower(), sentence)
+                if key in seen:
+                    continue
+                seen.add(key)
+                whose = (f"run given to the {name if side == 'boston' else opp_name or 'opponent'}; "
+                         if side else "")
+                flags.append(
+                    f"game flow: \"{m.group(0)}\" contradicts the {name} game vs "
+                    f"{game.get('opponent') or 'the opponent'} on {game['game_date']} ({whose}"
+                    f"{opp_name or 'opponent'} scoring runs: "
+                    f"{', '.join(map(str, by_side['opponent'])) or 'none'}; {name} scoring runs: "
+                    f"{', '.join(map(str, by_side['boston'])) or 'none'}; in {field}). "
+                    f"Sentence: {sentence[:160]}")
+    return flags
+
+# ---------------------------------------------------------------------------
 # Rule 21 — invented time splits on trend cards (2026-12-03)
 # ---------------------------------------------------------------------------
 # Pritchard's card said his 16 points on 6-of-9 and 2-of-3 from three came "in
@@ -2403,6 +2615,64 @@ def _judged_texts(today: dict) -> list[str]:
     return texts
 
 
+# A news item's sport from its link: ESPN, NHL.com and most outlets put it in the path.
+_URL_SPORT_TEAM = (
+    (r"/nba/|\bnba\.com\b", "celtics"), (r"/nhl/|\bnhl\.com\b", "bruins"),
+    (r"/nfl/|\bnfl\.com\b", "patriots"), (r"/mlb/|\bmlb\.com\b", "redsox"),
+)
+
+
+def _digest_item_team(item: dict) -> str | None:
+    """
+    The one Boston team a news item is about, for a take that names none.
+    2026-12-20: "Ten in a row would be a hell of a statement for this group"
+    sat under "Boston faces Detroit, aims for 10th straight win", whose only
+    team word is "Boston". The item's own team field, then its headline, then
+    the sport in its link decide.
+    """
+    team = str(item.get("team") or "").strip().lower()
+    if team in PHANTOM_TEAM_ALIASES:
+        return team
+    headline = str(item.get("headline") or "")
+    for found in (_teams_named(headline, include_venues=True), _sport_words_named(headline)):
+        if len(found) == 1:
+            return next(iter(found))
+        if len(found) > 1:
+            return None
+    url = str(item.get("url") or "").lower()
+    hits = {t for pattern, t in _URL_SPORT_TEAM if re.search(pattern, url)}
+    return next(iter(hits)) if len(hits) == 1 else None
+
+
+def _judged_segments(today: dict, rolling=None, rosters=None) -> list[tuple[str, str | None]]:
+    """
+    _judged_texts() with, for each news take, the team its item is about: a
+    take is a reply to its headline and rarely names the team itself. Trend
+    cards come too, `trend` and `dans_take`, with the card's team
+    (2026-12-21: Tatum's Heater card called the Celtics' run "this ten-game
+    heater" when the official streak was nine).
+    """
+    segments: list[tuple[str, str | None]] = []
+    if isinstance(today.get("headline"), str):
+        segments.append((today["headline"], None))
+    brew = today.get("morning_brew")
+    if isinstance(brew, list):
+        segments += [(p, None) for p in brew if isinstance(p, str)]
+    elif isinstance(brew, str):
+        segments.append((brew, None))
+    for item in today.get("news_digest") or []:
+        if isinstance(item, dict) and isinstance(item.get("dans_take"), str):
+            segments.append((item["dans_take"], _digest_item_team(item)))
+    for card in today.get("trend_watch") or []:
+        if not isinstance(card, dict):
+            continue
+        team = trend_card_team(card, rolling, rosters)
+        for key in ("trend", "dans_take"):
+            if isinstance(card.get(key), str):
+                segments.append((card[key], team))
+    return segments
+
+
 def detect_out_player_playing(today: dict, status_block) -> list[str]:
     """
     Sentences that put an OUT player in an upcoming game. A sentence fails when
@@ -2445,8 +2715,16 @@ BOSTON_TEAM_DISPLAY = {"redsox": "Red Sox", "celtics": "Celtics",
 
 _STREAK_NUM_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
                      "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
-                     "twelve": 12, "back-to-back": 2, "consecutive": None}
-_N = r"(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+                     "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+                     "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+                     "twenty": 20, "back-to-back": 2, "consecutive": None}
+_N = (r"(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
+      r"fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)")
+_NTH_WORDS = {"second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7,
+              "eighth": 8, "ninth": 9, "tenth": 10, "eleventh": 11, "twelfth": 12,
+              "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16,
+              "seventeenth": 17, "eighteenth": 18, "nineteenth": 19, "twentieth": 20}
+_NTH = r"(\d{1,2}(?:st|nd|rd|th)|" + "|".join(_NTH_WORDS) + ")"
 
 # (pattern, kind) — kind W or L; a numbered pattern captures the count.
 STREAK_CLAIMS = [
@@ -2456,6 +2734,13 @@ STREAK_CLAIMS = [
     (rf"\b{_N} (?:straight|consecutive) (?:wins|victories|w's)\b", "W"),
     (rf"\b(?:lost|losing|losses?|dropped) {_N} (?:straight|in a row)\b", "L"),
     (rf"\b{_N} (?:straight|consecutive) (?:losses|defeats|l's)\b", "L"),
+    # 2026-12-21: "push their winning streak to ten", "this ten-game heater".
+    (rf"\bwin(?:ning)? streak (?:to|at|of|now at|up to|stands at|reached|hit|hits|sits at) {_N}\b", "W"),
+    (rf"\b(?:losing|winless) streak (?:to|at|of|now at|up to|stands at|reached|hit|hits|sits at) {_N}\b", "L"),
+    (rf"\b(?:skid|slide) (?:to|at|of|now at|up to|reached|hit|hits) {_N}\b", "L"),
+    (rf"\b{_N}[- ]game (?:heater|tear|roll|surge|run|hot streak|winning run|win run|unbeaten run)\b", "W"),
+    (rf"\b{_N}[- ]game (?:losing run|cold streak|funk)\b", "L"),
+    (rf"\b{_N}[- ]game streak\b", "?"),
     (r"\bback-to-back wins\b", "W2"),
     (r"\bback-to-back losses\b", "L2"),
     (r"\bwin(?:ning)? streak\b", "W"),
@@ -2463,7 +2748,33 @@ STREAK_CLAIMS = [
     (r"\blosing skid\b|\bskid\b", "L"),
     (r"\b(?:keep|keeping|kept|extend|extending|extended) (?:this|the|our|that|their)? ?streak (?:alive|going)\b", "W"),
     (r"\bstreak (?:alive|going)\b", "W"),
+    # "aims for a 10th straight win", "their eighth consecutive loss".
+    (rf"\b{_NTH} (?:straight|consecutive|successive) (?:win|victory|w)\b", "Wo"),
+    (rf"\b{_NTH} (?:straight|consecutive|successive) (?:loss|defeat|l)\b", "Lo"),
+    # "Ten in a row would be a hell of a statement" (2026-12-20). No verb or noun
+    # says which kind, so _bare_kind() reads it from the sentence.
+    # Not innings, days or a split ("four straight innings", "five straight at
+    # home", "three straight in this series"): those are not the team's streak.
+    (rf"\b{_N} (?:straight|in a row)\b(?! (?:goals?|points?|games? with|hits?|starts?|saves?|"
+     r"shots?|seasons?|years?|nights? with|times?|innings?|frames?|days?|weeks?|months?|"
+     r"quarters?|periods?|halves|at[- ]bats?|plate appearances?|appearances?|outings?|batters?|"
+     r"outs?|strikeouts?|sets?|series|road|home|at home|on the road|away|in (?:this|the|that) "
+     r"series|against|vs\.?|versus|over|to (?:open|start|close))\b)", "?"),
 ]
+STREAK_CLAIMS.append(
+    (rf"\b{_NTH} (?:straight|in a row|consecutive)\b(?! (?:goals?|points?|games? with|hits?|starts?|"
+     r"saves?|shots?|seasons?|years?|innings?|days?|weeks?|quarters?|periods?|outings?|"
+     r"appearances?|road|home|at home|on the road|in (?:this|the|that) series|win|victory|w|"
+     r"loss|defeat|l|games?|matchups?|meetings?|nights?|sellouts?|starts?|times?)\b)", "?"))
+# A claim about the game to come may use the next number: W8 today makes "nine
+# in a row tonight" right, and "ten in a row" wrong.
+STREAK_AHEAD = re.compile(
+    r"\b(?:would|could|can|will|\w+'ll|tonight|today|aims?|aiming|going for|go for|goes for|"
+    r"chase|chasing|shot at|bid for|try(?:ing)? for|seek(?:s|ing)?|look(?:s|ing)? for|make it|"
+    r"makes it|next)\b", re.IGNORECASE)
+_STREAK_LOSS_WORDS = re.compile(r"\b(?:los[et]|losing|loss|losses|dropped|drop|drops|dropping|"
+                                r"fell|falling|skid|slide|winless|l's)\b",
+                                re.IGNORECASE)
 # "Snapped a three-game skid" is a claim about the run BEFORE the current one.
 STREAK_SNAP = re.compile(
     r"\b(?:snap(?:s|ped|ping)?|end(?:s|ed|ing)?|broke|break(?:s|ing)?|stop(?:s|ped)?|kill(?:s|ed|ing)?)\b"
@@ -2481,6 +2792,9 @@ STREAK_SKIP = [
     r"\b(?:a|any|every|another) (?:\w+ )?team (?:with|on|riding)\b",
     r"\b(?:hitting|point|points|scoring|goal|assist|shutout|sack|touchdown|td|save|on-base|hit|heater)[- ]streak\b",
     r"\b(?:his|her) (?:\w+ )?streak\b",
+    r"\b(?:his|her) (?:[\w-]+ ){0,2}(?:heater|tear|hot streak|run)\b",
+    # A head-to-head run ("blowing a seven-game streak to them") is not the record's.
+    r"\b(?:streak|run|heater) (?:to|against|over|vs\.?|versus) (?:them|the (?-i:[A-Z])\w+|(?-i:[A-Z])\w+)\b",
     r"\b(?:start|begin|build|string together|put together|turn (?:this|it|that) into|rattle off|go on)\b[^.!?]{0,25}\bstreak\b",
     r"\b(?:longest|franchise|record|club-record)\b[^.!?]{0,20}\bstreak\b",
     r"\b(?:could|would|might|hope|hoping|wish|dream)\b[^.!?]{0,30}\bstreak\b",
@@ -2495,6 +2809,10 @@ def _num(token) -> int | None:
     t = str(token).lower()
     if t.isdigit():
         return int(t)
+    if t in _NTH_WORDS:
+        return _NTH_WORDS[t]
+    if t[:-2].isdigit() and t[-2:] in ("st", "nd", "rd", "th"):
+        return int(t[:-2])
     return _STREAK_NUM_WORDS.get(t)
 
 
@@ -2514,6 +2832,11 @@ def _streak_team_for(sentences: list[str], i: int) -> str | None:
     return None
 
 
+# Capitalized only because they open the sentence: "A 10th straight win tonight".
+_STREAK_LEAD_WORDS = {"i", "we", "a", "an", "our", "this", "that", "another", "one", "what",
+                      "make", "going", "chasing", "eight", "nine", "ten"}
+
+
 def _someone_elses_streak(sentence: str, start: int) -> bool:
     """
     The streak belongs to another team: a non-Boston possessive ("the Bills'
@@ -2524,17 +2847,55 @@ def _someone_elses_streak(sentence: str, start: int) -> bool:
     before = sentence[max(0, start - 30):start]
     m = re.search(r"\b([A-Z][\w.]*(?: [A-Z][\w.]*)?)(?:'s|s')\s+(?:\w+[- ]){0,3}$", before)
     if m:
-        return not _teams_named(m.group(1))
+        # "C's" is the Celtics, not a possessive of "C".
+        return not (_teams_named(m.group(1)) or _teams_named(m.group(1) + "'s"))
     words = before.split()
-    for w in words[-2:]:
-        bare = w.strip(".,'\"")
-        if (bare[:1].isupper() and bare.lower() not in _NAME_LEAD_STOP | {"i", "we"}
+    for k in range(max(0, len(words) - 2), len(words)):
+        bare = words[k].strip(".,'\"")
+        prev = words[k - 1].strip(".,'\"").lower() if k else ""
+        if prev in _OBJECT_MARKERS:
+            continue   # "C's survive Wizards for eighth straight": Wizards is the object
+        if (bare[:1].isupper() and bare.lower() not in _NAME_LEAD_STOP | _STREAK_LEAD_WORDS
                 and not _teams_named(bare)):
             return True
     return False
 
 
-def detect_streak_contradiction(today: dict, status_block) -> list[str]:
+_OBJECT_MARKERS = {"against", "over", "past", "vs", "versus", "beat", "beats", "beating",
+                   "survive", "survives", "surviving", "top", "tops", "edge", "edges", "down",
+                   "downs", "host", "hosts", "hosting", "face", "faces", "facing", "to", "from",
+                   "at", "in", "on", "by", "of", "after", "than", "with", "sweep", "swept",
+                   "crush", "crushes", "rout", "routs", "blank", "blanks", "outlast", "outlasts"}
+
+
+def _other_team_leads_up_to(sentence: str, start: int) -> bool:
+    """
+    The last name before an ordinal or bare count is not Boston's, with no
+    Boston word after it: "and the Rays cruised to their seventh straight
+    victory" is the Rays' run. A sentence's first word does not count.
+    """
+    before = sentence[:start]
+    last = None
+    for m in re.finditer(r"\b[A-Z][\w.'-]*", before):
+        if m.start() == 0 or m.group(0).lower() in _NAME_LEAD_STOP | _STREAK_LEAD_WORDS:
+            continue
+        # An object, not a subject: "C's survive Wizards for eighth straight",
+        # "a rough loss to the Flyers, dropping their third straight".
+        lead_in = re.findall(r"[\w']+", before[max(0, m.start() - 20):m.start()].lower())[-2:]
+        if any(w in _OBJECT_MARKERS for w in lead_in):
+            continue
+        if _teams_named(m.group(0), include_venues=True) or re.match(
+                r"(?:Fenway|Garden|Gillette|Foxborough|Foxboro|TD)\b", m.group(0)):
+            last = None
+            continue
+        last = m
+    if last is None:
+        return False
+    return not re.search(r"\b(?:we|us|our|boston)\b", before[last.end():], re.IGNORECASE) and \
+        not _teams_named(before[last.end():])
+
+
+def detect_streak_contradiction(today: dict, status_block, rolling=None, rosters=None) -> list[str]:
     """
     Streak claims about a Boston team that team_status's computed streak does
     not support: any streak at all for a run of one, the wrong kind, the wrong
@@ -2544,15 +2905,16 @@ def detect_streak_contradiction(today: dict, status_block) -> list[str]:
     if not status_block or not isinstance(today, dict):
         return []
     flags = []
-    for text in _judged_texts(today):
+    for text, item_team in _judged_segments(today, rolling, rosters):
         sentences = _split_sentences(text)
         for i, sentence in enumerate(sentences):
-            if not re.search(r"streak|skid|straight|in a row|consecutive|back-to-back|slide",
+            if not re.search(r"streak|skid|straight|in a row|consecutive|successive|back-to-back|slide|"
+                             r"heater|tear|game run|game roll|game surge|funk",
                              sentence, re.IGNORECASE):
                 continue
             if any(re.search(p, sentence, re.IGNORECASE) for p in STREAK_SKIP):
                 continue
-            team = _streak_team_for(sentences, i)
+            team = _streak_team_for(sentences, i) or item_team
             blk = (status_block.get(team) or {}) if team else {}
             code = blk.get("streak")
             if not code:
@@ -2610,15 +2972,25 @@ def detect_streak_contradiction(today: dict, status_block) -> list[str]:
                     continue
                 if _someone_elses_streak(sentence, m.start()):
                     break
+                if claim in ("Wo", "Lo", "?") and _other_team_leads_up_to(sentence, m.start()):
+                    break
                 claim_kind = claim[0]
-                n = int(claim[1:]) if len(claim) > 1 else (_num(m.group(1)) if m.groups() else None)
-                ok = (kind == claim_kind and length >= 2 and (n is None or n == length))
+                if claim_kind == "?":
+                    claim_kind = "L" if _STREAK_LOSS_WORDS.search(sentence) else "W"
+                n = (int(claim[1:]) if len(claim) > 1 and claim[1:].isdigit()
+                     else (_num(m.group(1)) if m.groups() else None))
+                ahead = bool(STREAK_AHEAD.search(sentence))
+                ok = (kind == claim_kind and (
+                    (length >= 2 and (n is None or n == length))
+                    or (ahead and n is not None and n == length + 1)))
                 if not ok:
                     what = "winning" if claim_kind == "W" else "losing"
+                    nxt = (f" (a {'win' if kind == 'W' else 'loss'} in the next game would "
+                           f"make it {length + 1})" if ahead and kind == claim_kind else "")
                     flags.append(
                         f"streak: \"{sentence}\" claims a {what} streak"
                         f"{f' of {n}' if n else ''} for the {name}, but their computed "
-                        f"streak is {code}. {note}"
+                        f"streak is {code}{nxt}. {note}"
                     )
                 break
     return flags
@@ -2852,6 +3224,96 @@ def _at_least(severity: str | None, floor: str) -> str:
     return _SEVERITY_ORDER[max(current, _SEVERITY_ORDER.index(floor))]
 
 
+# ---------------------------------------------------------------------------
+# Rule 17 backstop: the judge's own weekday arithmetic
+# ---------------------------------------------------------------------------
+# Rule 17 told the judge that every game carries `game_day_of_week` and that a
+# YESTERDAY line names yesterday's weekday. Neither reached it: source_data
+# held the raw rolling store and the prompt opened with TODAY's ISO date only.
+# So the model did the calendar arithmetic itself and was a day early, every
+# time. From 2026-10-05 to 2026-12-20 it raised 43 rule-17 flags and 40 were
+# wrong ("'Saturday' when it was played on Friday, 2026-12-19", a Saturday).
+# Each forced a retry whose correction told Dan to write the wrong day, and on
+# 2026-11-01 attempt 2 did. main() now sends the weekdays; this drops any
+# rule-17 flag the calendar itself disproves, in case the model counts anyway.
+
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_MONTHS = {m: i for i, m in enumerate(
+    ("january", "february", "march", "april", "may", "june", "july", "august",
+     "september", "october", "november", "december"), start=1)}
+# An opening quote follows no letter, so the apostrophe in "Celtics' game" is not one.
+_QUOTED = re.compile(r"(?<!\w)['\"\u2018\u201c]([^'\"\u2018\u2019\u201c\u201d]{1,60})"
+                     r"['\"\u2019\u201d](?!\w)")
+
+
+def _rolling_game_dates(rolling) -> set:
+    found: set = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("game_date"):
+                found.add(str(node["game_date"])[:10])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(rolling)
+    return found
+
+
+def _dates_cited(text: str, today_iso: str) -> set:
+    """ISO dates and 'December 19' style dates in a flag, as date objects."""
+    out = set()
+    for m in re.finditer(r"\b(20\d\d-\d\d-\d\d)\b", text):
+        try:
+            out.add(date.fromisoformat(m.group(1)))
+        except ValueError:
+            pass
+    try:
+        today = date.fromisoformat(today_iso)
+    except (TypeError, ValueError):
+        return out
+    for m in re.finditer(r"\b(" + "|".join(_MONTHS) + r")\s+(\d{1,2})\b", text, re.IGNORECASE):
+        for year in (today.year, today.year - 1):
+            try:
+                d = date(year, _MONTHS[m.group(1).lower()], int(m.group(2)))
+            except ValueError:
+                continue
+            if today - timedelta(days=10) <= d <= today:
+                out.add(d)
+                break
+    return out
+
+
+def drop_disproved_weekday_flags(flags: list, rolling, today_iso: str) -> tuple[list, list]:
+    """
+    Split the judge's flags into (kept, dropped). A rule-17 flag is dropped when
+    every weekday it quotes from the output is the real weekday of a game date
+    the flag itself cites: the output named the right day and the judge's
+    arithmetic was wrong. Anything it cannot check is kept: no quoted weekday,
+    no cited date that is a game in rolling_7day, or a series-position claim.
+    """
+    game_dates = _rolling_game_dates(rolling)
+    kept, dropped = [], []
+    for f in flags:
+        if flag_rule(f) != 17:
+            kept.append(f)
+            continue
+        text = flag_text(f)
+        quoted = {d for span in _QUOTED.findall(text) for d in _WEEKDAYS
+                  if re.search(rf"\b{d}\b", span, re.IGNORECASE)}
+        cited = {d for d in _dates_cited(text, today_iso) if d.isoformat() in game_dates}
+        real = {d.strftime("%A") for d in cited}
+        if (quoted and cited and quoted <= real
+                and not re.search(r"\b(?:series|opener|finale|rubber|game (?:one|two|three|\d))\b",
+                                  text, re.IGNORECASE)):
+            dropped.append(f)
+        else:
+            kept.append(f)
+    return kept, dropped
+
+
 def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     all_flags: list | None = None, phantom_flags: list | None = None,
                     gameday_flags: list | None = None,
@@ -2862,7 +3324,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     time_split_flags: list | None = None,
                     out_player_flags: list | None = None,
                     streak_flags: list | None = None,
-                    out_claim_flags: list | None = None) -> None:
+                    out_claim_flags: list | None = None,
+                    discarded_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -2905,6 +3368,9 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "streak_flags": streak,
         "out_claim_flags": out_claim,
         "llm_flags": list(llm_flags),
+        # Judge flags the data disproves (drop_disproved_weekday_flags); kept
+        # for the record, never counted against the output.
+        "discarded_flags": list(discarded_flags or []),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
     try:
@@ -3068,6 +3534,10 @@ def main():
     # error (2026-12-02), and game_flow is computed from the scoring plays.
     game_flow_flags = [make_flag(20, f) for f in detect_game_flow_contradiction(
         today_obj, source_data.get("rolling_7day"), today_iso)]
+    # Runs ride on rule 20 too: "three unanswered goals" when the Devils scored
+    # four straight is a checkable claim about the same game_flow (2026-12-20).
+    game_flow_flags += [make_flag(20, f) for f in detect_scoring_run_contradiction(
+        today_obj, source_data.get("rolling_7day"), today_iso)]
     if game_flow_flags:
         print(f"  pre-pass: {len(game_flow_flags)} game-flow flag(s) detected", file=sys.stderr)
     pre_pass_flags += game_flow_flags
@@ -3091,7 +3561,8 @@ def main():
     # Streak pre-pass — MEDIUM: "keep this winning streak alive" about a W1 team
     # contradicts a record any reader can look up (2026-12-04).
     streak_flags = [make_flag(23, f) for f in detect_streak_contradiction(
-        today_obj, source_data["team_status"])]
+        today_obj, source_data["team_status"], source_data.get("rolling_7day"),
+        source_data.get("rosters"))]
     if streak_flags:
         print(f"  pre-pass: {len(streak_flags)} streak flag(s) detected", file=sys.stderr)
     pre_pass_flags += streak_flags
@@ -3105,10 +3576,26 @@ def main():
         print(f"  pre-pass: {len(out_claim_flags)} out-claim flag(s) detected", file=sys.stderr)
     pre_pass_flags += out_claim_flags
 
+    # What rule 17 (and 12, 18) promise the judge: each game's weekday, a
+    # YESTERDAY line, and each boxscore's venue_note, the same annotations the
+    # writer reads. Only the prompt's copy is annotated; the pre-passes above
+    # read the raw store, as their tests do.
+    prompt_source = dict(source_data)
+    prompt_source["rolling_7day"] = annotate_rolling_venues(
+        annotate_rolling_weekdays(source_data.get("rolling_7day")))
+    try:
+        _today = date.fromisoformat(today_iso)
+        _yesterday = _today - timedelta(days=1)
+        day_lines = (f"TODAY: {today_iso} ({_today.strftime('%A')})\n"
+                     f"YESTERDAY: {_yesterday.isoformat()} ({_yesterday.strftime('%A')}). "
+                     f"Every game in rolling_7day carries game_day_of_week. Never work a "
+                     f"weekday out from a date yourself: copy it from those fields.\n\n")
+    except (TypeError, ValueError):
+        day_lines = f"TODAY: {today_iso}\n\n"
     full_prompt = (
-        f"TODAY: {today_iso}\n\n"
+        day_lines
         + JUDGE_PROMPT
-        + json.dumps(source_data, indent=2)
+        + json.dumps(prompt_source, indent=2)
         + "\n\nCONTENT TO REVIEW:\n"
         + content
     )
@@ -3175,6 +3662,15 @@ def main():
     # Normalize first: without response_schema (the fallback path above) the model
     # returns prose, and every consumer downstream expects {"rule", "detail"}.
     verdict["flags"] = normalize_flags(verdict.get("flags", []))
+    kept, discarded_flags = drop_disproved_weekday_flags(
+        verdict["flags"], source_data.get("rolling_7day"), today_iso)
+    for f in discarded_flags:
+        print(f"  note: dropped a rule-17 flag the calendar disproves: "
+              f"{flag_text(f)[:160]}", file=sys.stderr)
+    verdict["flags"] = kept
+    if discarded_flags and not kept and verdict.get("verdict") == "FAIL":
+        verdict["verdict"] = "PASS"
+        verdict["severity"] = "low"
     llm_flags = list(verdict["flags"])
     for f in llm_flags:
         if f["rule"] == UNCLASSIFIED_RULE:
@@ -3199,7 +3695,7 @@ def main():
                     venue_flags=venue_flags, season_phase_flags=season_phase_flags,
                     game_flow_flags=game_flow_flags, time_split_flags=time_split_flags,
                     out_player_flags=out_player_flags, streak_flags=streak_flags,
-                    out_claim_flags=out_claim_flags)
+                    out_claim_flags=out_claim_flags, discarded_flags=discarded_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

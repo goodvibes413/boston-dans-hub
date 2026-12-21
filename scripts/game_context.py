@@ -99,6 +99,13 @@ def espn_game_context(event, comp=None, *extra) -> dict:
     if site:
         ctx["site"] = site
     label = cup_label(_note_texts(comp, event, *extra))
+    # ESPN types the Cup final's competition "Commissioner's Cup" (slug
+    # commissioners-cup) while its seasonType still says Regular Season, so a
+    # season-type filter alone keeps it. The quarterfinals and semifinals are
+    # typed "standard". A second signal for the day the note wording changes.
+    ctype = comp.get("type") if isinstance(comp.get("type"), dict) else {}
+    if not label and str(ctype.get("slug") or "").lower() == "commissioners-cup":
+        label = "NBA Cup Final"
     if label:
         ctx["label"] = label
         if label in UNCOUNTED_LABELS:

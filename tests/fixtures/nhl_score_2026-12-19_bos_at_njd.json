@@ -1,0 +1,177 @@
+{
+ "_fixture_notes": "api-web.nhle.com/v1/score/2026-12-19, the Bruins game only, trimmed to the fields game_flow.py reads. ESPN/AP recap gameId 401892961. The 2026-12-20 brew said the Devils took control 'with three unanswered goals' after the Bruins led 1-0; the sequence was BOS 1-0, four straight NJ goals (4-1), BOS 4-2, NJ empty-netter 5-2.",
+ "games": [
+  {
+   "id": 2026020567,
+   "season": 20262027,
+   "gameType": 2,
+   "gameDate": "2026-12-19",
+   "gameState": "OFF",
+   "awayTeam": {
+    "id": 6,
+    "name": {
+     "default": "Bruins"
+    },
+    "abbrev": "BOS",
+    "score": 2,
+    "sog": 29
+   },
+   "homeTeam": {
+    "id": 1,
+    "name": {
+     "default": "Devils"
+    },
+    "abbrev": "NJD",
+    "score": 5,
+    "sog": 39
+   },
+   "periodDescriptor": {
+    "number": 3,
+    "periodType": "REG",
+    "maxRegulationPeriods": 3
+   },
+   "goals": [
+    {
+     "period": 1,
+     "periodDescriptor": {
+      "number": 1,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "timeInPeriod": "04:24",
+     "name": {
+      "default": "J. Peterka"
+     },
+     "lastName": {
+      "default": "Peterka"
+     },
+     "goalModifier": "none",
+     "teamAbbrev": "BOS",
+     "awayScore": 1,
+     "homeScore": 0,
+     "strength": "pp"
+    },
+    {
+     "period": 1,
+     "periodDescriptor": {
+      "number": 1,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "timeInPeriod": "09:20",
+     "name": {
+      "default": "A. Gritsyuk"
+     },
+     "lastName": {
+      "default": "Gritsyuk"
+     },
+     "goalModifier": "none",
+     "teamAbbrev": "NJD",
+     "awayScore": 1,
+     "homeScore": 1,
+     "strength": "ev"
+    },
+    {
+     "period": 1,
+     "periodDescriptor": {
+      "number": 1,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "timeInPeriod": "12:35",
+     "name": {
+      "default": "N. Hischier"
+     },
+     "lastName": {
+      "default": "Hischier"
+     },
+     "goalModifier": "none",
+     "teamAbbrev": "NJD",
+     "awayScore": 1,
+     "homeScore": 2,
+     "strength": "pp"
+    },
+    {
+     "period": 2,
+     "periodDescriptor": {
+      "number": 2,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "timeInPeriod": "07:24",
+     "name": {
+      "default": "A. Mantha"
+     },
+     "lastName": {
+      "default": "Mantha"
+     },
+     "goalModifier": "none",
+     "teamAbbrev": "NJD",
+     "awayScore": 1,
+     "homeScore": 3,
+     "strength": "pp"
+    },
+    {
+     "period": 2,
+     "periodDescriptor": {
+      "number": 2,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "timeInPeriod": "16:42",
+     "name": {
+      "default": "L. Hughes"
+     },
+     "lastName": {
+      "default": "Hughes"
+     },
+     "goalModifier": "none",
+     "teamAbbrev": "NJD",
+     "awayScore": 1,
+     "homeScore": 4,
+     "strength": "ev"
+    },
+    {
+     "period": 3,
+     "periodDescriptor": {
+      "number": 3,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "timeInPeriod": "16:39",
+     "name": {
+      "default": "J. Aspirot"
+     },
+     "lastName": {
+      "default": "Aspirot"
+     },
+     "goalModifier": "none",
+     "teamAbbrev": "BOS",
+     "awayScore": 2,
+     "homeScore": 4,
+     "strength": "ev"
+    },
+    {
+     "period": 3,
+     "periodDescriptor": {
+      "number": 3,
+      "periodType": "REG",
+      "maxRegulationPeriods": 3
+     },
+     "timeInPeriod": "19:51",
+     "name": {
+      "default": "J. Hughes"
+     },
+     "lastName": {
+      "default": "Hughes"
+     },
+     "goalModifier": "empty-net",
+     "teamAbbrev": "NJD",
+     "awayScore": 2,
+     "homeScore": 5,
+     "strength": "ev"
+    }
+   ]
+  }
+ ]
+}
