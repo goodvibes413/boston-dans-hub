@@ -6650,5 +6650,66 @@ class TestStreakSkipsUncountedGamesAndNewsTakes(unittest.TestCase):
         self.assertIn("use the next number and no other", src)
 
 
+class TestJudgeWeekdayArithmetic(unittest.TestCase):
+    """2026-10-05..2026-12-20: 40 of the judge's 43 rule-17 flags called a
+    correct weekday wrong, because rule 17's game_day_of_week fields and
+    YESTERDAY line never reached its prompt. Flags below are verbatim."""
+
+    ROLLING = {"days": [{"date": d, "x": {"boxscore": {"game_date": g}}} for d, g in (
+        ("2026-10-11", "2026-10-10"), ("2026-10-12", "2026-10-11"), ("2026-10-30", "2026-10-29"),
+        ("2026-11-01", "2026-10-31"), ("2026-12-14", "2026-12-13"), ("2026-12-18", "2026-12-17"),
+        ("2026-12-20", "2026-12-19"))]}
+
+    def _split(self, detail, today):
+        return safety_judge.drop_disproved_weekday_flags(
+            [{"rule": 17, "detail": detail}], self.ROLLING, today)
+
+    def test_wrong_flags_are_dropped(self):
+        for today, detail in (
+                ("2026-12-20", "The content incorrectly identifies the Bruins game against the "
+                               "Devils as occurring on 'Saturday' when it was played on Friday, "
+                               "2026-12-19."),
+                ("2026-12-18", "The morning brew incorrectly refers to the Bruins game as "
+                               "'Thursday night' when it was played on Wednesday, December 17."),
+                ("2026-10-11", "The content incorrectly identifies the Celtics and Bruins games as "
+                               "occurring on 'Saturday' (2026-10-11), but the game_date in the "
+                               "source data is 2026-10-10, which was a Friday."),
+                ("2026-12-14", "The content incorrectly identifies the Celtics' game against the "
+                               "Nets as occurring on 'Sunday' (2026-12-14), but the game date in "
+                               "the source data is 2026-12-13, which was a Saturday.")):
+            with self.subTest(today=today):
+                kept, dropped = self._split(detail, today)
+                self.assertEqual((len(kept), len(dropped)), (0, 1))
+
+    def test_real_flags_are_kept(self):
+        for today, detail in (
+                ("2026-10-12", "The content incorrectly identifies the Patriots game as occurring "
+                               "on 'Saturday', but the game_date in the source data is 2026-10-11, "
+                               "which was a Sunday."),
+                ("2026-11-01", "The output incorrectly identifies the Bruins game as occurring on "
+                               "'Friday night' when the source data confirms it was played on "
+                               "2026-10-31, which was a Saturday."),
+                ("2026-10-30", "The output incorrectly identifies the Bruins game played on "
+                               "Tuesday, 2026-10-29 as occurring on 'Wednesday night'."),
+                # Nothing to check against: no quoted weekday, or a series claim.
+                ("2026-12-20", "The Bruins game is called the series opener but nothing says so."),
+                ("2026-12-20", "Calls Saturday's game 'the series opener' on 2026-12-19.")):
+            with self.subTest(today=today, detail=detail[:40]):
+                kept, dropped = self._split(detail, today)
+                self.assertEqual((len(kept), len(dropped)), (1, 0))
+
+    def test_other_rules_pass_through(self):
+        flag = {"rule": 18, "detail": "'Saturday' 2026-12-19"}
+        self.assertEqual(safety_judge.drop_disproved_weekday_flags([flag], self.ROLLING, "2026-12-20"),
+                         ([flag], []))
+
+    def test_main_sends_the_weekdays_and_applies_the_backstop(self):
+        src = (REPO / "scripts" / "safety_judge.py").read_text()
+        self.assertIn("annotate_rolling_venues(\n        annotate_rolling_weekdays(", src)
+        self.assertIn('f"YESTERDAY: {_yesterday.isoformat()}', src)
+        self.assertIn("drop_disproved_weekday_flags(\n        verdict[\"flags\"]", src)
+        self.assertIn('"discarded_flags"', src)
+
+
 if __name__ == "__main__":
     unittest.main()

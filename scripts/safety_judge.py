@@ -64,6 +64,8 @@ from generate_rant import (  # noqa: E402
     MAX_RETRIES,
     REQUEST_TIMEOUT_S,
     TEAM_SPORT,
+    annotate_rolling_venues,
+    annotate_rolling_weekdays,
     compute_game_flows,
     player_surname,
     team_status_for_prompt,
@@ -588,6 +590,11 @@ FAIL if ANY of these are present:
       YESTERDAY line at the top of this prompt names yesterday's date and weekday.
       A named day must match one of those. Do not accept a weekday the model could
       only have reached by counting back from an ISO date.
+    - Never work out a weekday yourself either: read `game_day_of_week`. Until
+      2026-12-21 those fields were missing here, and 40 of this rule's 43 flags
+      called a correct day wrong ("'Saturday' when it was played on Friday,
+      2026-12-19": December 19, 2026 is a Saturday). Quote the output's weekday
+      and the game's `game_date` in every flag under this rule.
     - On 2026-09-28 (a Monday) both of the previous day's games — Cubs at Fenway and
       Patriots at Jacksonville, `game_date` 2026-09-27, a Sunday — were written up as
       "Saturday was a tough day for Boston sports fans". Two days off, in the lead
@@ -3160,6 +3167,96 @@ def _at_least(severity: str | None, floor: str) -> str:
     return _SEVERITY_ORDER[max(current, _SEVERITY_ORDER.index(floor))]
 
 
+# ---------------------------------------------------------------------------
+# Rule 17 backstop: the judge's own weekday arithmetic
+# ---------------------------------------------------------------------------
+# Rule 17 told the judge that every game carries `game_day_of_week` and that a
+# YESTERDAY line names yesterday's weekday. Neither reached it: source_data
+# held the raw rolling store and the prompt opened with TODAY's ISO date only.
+# So the model did the calendar arithmetic itself and was a day early, every
+# time. From 2026-10-05 to 2026-12-20 it raised 43 rule-17 flags and 40 were
+# wrong ("'Saturday' when it was played on Friday, 2026-12-19", a Saturday).
+# Each forced a retry whose correction told Dan to write the wrong day, and on
+# 2026-11-01 attempt 2 did. main() now sends the weekdays; this drops any
+# rule-17 flag the calendar itself disproves, in case the model counts anyway.
+
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_MONTHS = {m: i for i, m in enumerate(
+    ("january", "february", "march", "april", "may", "june", "july", "august",
+     "september", "october", "november", "december"), start=1)}
+# An opening quote follows no letter, so the apostrophe in "Celtics' game" is not one.
+_QUOTED = re.compile(r"(?<!\w)['\"\u2018\u201c]([^'\"\u2018\u2019\u201c\u201d]{1,60})"
+                     r"['\"\u2019\u201d](?!\w)")
+
+
+def _rolling_game_dates(rolling) -> set:
+    found: set = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("game_date"):
+                found.add(str(node["game_date"])[:10])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(rolling)
+    return found
+
+
+def _dates_cited(text: str, today_iso: str) -> set:
+    """ISO dates and 'December 19' style dates in a flag, as date objects."""
+    out = set()
+    for m in re.finditer(r"\b(20\d\d-\d\d-\d\d)\b", text):
+        try:
+            out.add(date.fromisoformat(m.group(1)))
+        except ValueError:
+            pass
+    try:
+        today = date.fromisoformat(today_iso)
+    except (TypeError, ValueError):
+        return out
+    for m in re.finditer(r"\b(" + "|".join(_MONTHS) + r")\s+(\d{1,2})\b", text, re.IGNORECASE):
+        for year in (today.year, today.year - 1):
+            try:
+                d = date(year, _MONTHS[m.group(1).lower()], int(m.group(2)))
+            except ValueError:
+                continue
+            if today - timedelta(days=10) <= d <= today:
+                out.add(d)
+                break
+    return out
+
+
+def drop_disproved_weekday_flags(flags: list, rolling, today_iso: str) -> tuple[list, list]:
+    """
+    Split the judge's flags into (kept, dropped). A rule-17 flag is dropped when
+    every weekday it quotes from the output is the real weekday of a game date
+    the flag itself cites: the output named the right day and the judge's
+    arithmetic was wrong. Anything it cannot check is kept: no quoted weekday,
+    no cited date that is a game in rolling_7day, or a series-position claim.
+    """
+    game_dates = _rolling_game_dates(rolling)
+    kept, dropped = [], []
+    for f in flags:
+        if flag_rule(f) != 17:
+            kept.append(f)
+            continue
+        text = flag_text(f)
+        quoted = {d for span in _QUOTED.findall(text) for d in _WEEKDAYS
+                  if re.search(rf"\b{d}\b", span, re.IGNORECASE)}
+        cited = {d for d in _dates_cited(text, today_iso) if d.isoformat() in game_dates}
+        real = {d.strftime("%A") for d in cited}
+        if (quoted and cited and quoted <= real
+                and not re.search(r"\b(?:series|opener|finale|rubber|game (?:one|two|three|\d))\b",
+                                  text, re.IGNORECASE)):
+            dropped.append(f)
+        else:
+            kept.append(f)
+    return kept, dropped
+
+
 def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     all_flags: list | None = None, phantom_flags: list | None = None,
                     gameday_flags: list | None = None,
@@ -3170,7 +3267,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     time_split_flags: list | None = None,
                     out_player_flags: list | None = None,
                     streak_flags: list | None = None,
-                    out_claim_flags: list | None = None) -> None:
+                    out_claim_flags: list | None = None,
+                    discarded_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
     Safe to call at any exit point — failure is logged but never propagated.
@@ -3213,6 +3311,9 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "streak_flags": streak,
         "out_claim_flags": out_claim,
         "llm_flags": list(llm_flags),
+        # Judge flags the data disproves (drop_disproved_weekday_flags); kept
+        # for the record, never counted against the output.
+        "discarded_flags": list(discarded_flags or []),
         "rule_titles": {str(k): v for k, v in RULE_TITLES.items()},
     }
     try:
@@ -3417,10 +3518,26 @@ def main():
         print(f"  pre-pass: {len(out_claim_flags)} out-claim flag(s) detected", file=sys.stderr)
     pre_pass_flags += out_claim_flags
 
+    # What rule 17 (and 12, 18) promise the judge: each game's weekday, a
+    # YESTERDAY line, and each boxscore's venue_note, the same annotations the
+    # writer reads. Only the prompt's copy is annotated; the pre-passes above
+    # read the raw store, as their tests do.
+    prompt_source = dict(source_data)
+    prompt_source["rolling_7day"] = annotate_rolling_venues(
+        annotate_rolling_weekdays(source_data.get("rolling_7day")))
+    try:
+        _today = date.fromisoformat(today_iso)
+        _yesterday = _today - timedelta(days=1)
+        day_lines = (f"TODAY: {today_iso} ({_today.strftime('%A')})\n"
+                     f"YESTERDAY: {_yesterday.isoformat()} ({_yesterday.strftime('%A')}). "
+                     f"Every game in rolling_7day carries game_day_of_week. Never work a "
+                     f"weekday out from a date yourself: copy it from those fields.\n\n")
+    except (TypeError, ValueError):
+        day_lines = f"TODAY: {today_iso}\n\n"
     full_prompt = (
-        f"TODAY: {today_iso}\n\n"
+        day_lines
         + JUDGE_PROMPT
-        + json.dumps(source_data, indent=2)
+        + json.dumps(prompt_source, indent=2)
         + "\n\nCONTENT TO REVIEW:\n"
         + content
     )
@@ -3487,6 +3604,15 @@ def main():
     # Normalize first: without response_schema (the fallback path above) the model
     # returns prose, and every consumer downstream expects {"rule", "detail"}.
     verdict["flags"] = normalize_flags(verdict.get("flags", []))
+    kept, discarded_flags = drop_disproved_weekday_flags(
+        verdict["flags"], source_data.get("rolling_7day"), today_iso)
+    for f in discarded_flags:
+        print(f"  note: dropped a rule-17 flag the calendar disproves: "
+              f"{flag_text(f)[:160]}", file=sys.stderr)
+    verdict["flags"] = kept
+    if discarded_flags and not kept and verdict.get("verdict") == "FAIL":
+        verdict["verdict"] = "PASS"
+        verdict["severity"] = "low"
     llm_flags = list(verdict["flags"])
     for f in llm_flags:
         if f["rule"] == UNCLASSIFIED_RULE:
@@ -3511,7 +3637,7 @@ def main():
                     venue_flags=venue_flags, season_phase_flags=season_phase_flags,
                     game_flow_flags=game_flow_flags, time_split_flags=time_split_flags,
                     out_player_flags=out_player_flags, streak_flags=streak_flags,
-                    out_claim_flags=out_claim_flags)
+                    out_claim_flags=out_claim_flags, discarded_flags=discarded_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

@@ -1393,6 +1393,12 @@ one of that side's `scoring_runs` (either side's when the sentence names both, s
 nearest name can be an object). A numbered run about the Celtics has no source and fails.
 A flow built before `scoring_runs` existed is not checked.
 
+**Rule 17's LLM flags are checked against the calendar.** The judge's prompt carries
+TODAY and YESTERDAY with weekdays and an annotated rolling_7day (`game_day_of_week`,
+`venue_note`). `drop_disproved_weekday_flags()` then drops any rule-17 flag whose quoted
+weekdays are all the real weekdays of game dates it cites; they land in the evals
+record as `discarded_flags`.
+
 **Rule 23 reads news takes with their item's team.** A take rarely names its team, so
 `_judged_segments()` pairs each one with `_digest_item_team()` (the item's `team`, then its
 headline, then the sport in its link). Bare and ordinal counts ("ten in a row", "a 10th

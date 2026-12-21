@@ -5,6 +5,25 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-21 — The judge reads weekdays instead of counting them
+
+All three Dec 20 judge attempts failed rule 17 for calling the Devils game "Saturday",
+saying it was Friday. December 19, 2026 was a Saturday. It was not a one-off: from
+Oct 5 to Dec 20 the judge raised 43 rule-17 flags and 40 called a correct day wrong,
+nearly always one day early. Rule 17 told it that every game carries `game_day_of_week`
+and that a YESTERDAY line names yesterday's weekday, but neither was ever sent: the
+judge got the raw rolling store and "TODAY: <date>". So it did the calendar arithmetic
+itself. Each false flag forced a retry whose correction told Dan to write the wrong
+day, and on Nov 1 attempt 2 did ("Friday night" for a Saturday game). Best-attempt
+selection kept every published post right, at the cost of retries and quota.
+- The judge's prompt now opens with TODAY and YESTERDAY with their weekdays, and its
+  rolling_7day carries `game_day_of_week` and `venue_note`, as the writer's does.
+- `drop_disproved_weekday_flags()` drops a rule-17 flag when every weekday it quotes is
+  the real weekday of a game date it cites. Replayed on all 43 flags it drops the 40
+  wrong ones and keeps the 3 real ones. Dropped flags are kept in the evals record as
+  `discarded_flags`; a FAIL left with no flags becomes a PASS.
+- Test: `TestJudgeWeekdayArithmetic`, on verbatim flags.
+
 ## 2026-12-21 — Runs of goals and streak counts are computed, not inferred
 
 The Dec 20 brew said the Devils took control "with three unanswered goals" after the
