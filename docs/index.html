@@ -1770,7 +1770,7 @@
        replaces: it mislabelled every flag the judge worded unexpectedly, and it
        also mapped *any* medium severity to rule 11 regardless of cause. */
     var LEGACY_FLAG_RULES = [
-      ['streak:', 23], ['out-player', 22], ['time split', 21], ['game flow', 20], ['season-phase', 19], ['phantom game', 15], ['off-roster', 11], ['coverage window', 12],
+      ['game-winner:', 26], ['day word:', 25], ['streak:', 23], ['out-player', 22], ['time split', 21], ['game flow', 20], ['season-phase', 19], ['phantom game', 15], ['off-roster', 11], ['coverage window', 12],
       ['coverage gap', 12], ['repetition', 10]
     ];
 
@@ -1808,6 +1808,8 @@
       if (evalsData.pre_pass && evalsData.pre_pass.out_player_check === 'fail') status[22] = 'flag';
       if (evalsData.pre_pass && evalsData.pre_pass.streak_check === 'fail') status[23] = 'flag';
       if (evalsData.pre_pass && evalsData.pre_pass.out_claim_check === 'fail') status[24] = 'flag';
+      if (evalsData.pre_pass && evalsData.pre_pass.day_word_check === 'fail') status[25] = 'flag';
+      if (evalsData.pre_pass && evalsData.pre_pass.game_winner_check === 'fail') status[26] = 'flag';
       (evalsData.attempts || []).forEach(a => {
         if (a.verdict === 'PASS') return;
         (a.flags || []).forEach(flag => { const n = flagRule(flag); if (n) status[n] = 'flag'; });

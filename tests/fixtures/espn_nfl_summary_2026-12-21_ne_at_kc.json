@@ -1,0 +1,511 @@
+{
+ "_fixture_notes": "From https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873139 (Patriots 23, Chiefs 20, 2026-12-21), fetched 2026-12-22: header competitors, the scoringPlays list as served, and the last four drives with each play's id and text only.",
+ "header": {
+  "competitions": [
+   {
+    "competitors": [
+     {
+      "homeAway": "home",
+      "score": "20",
+      "team": {
+       "id": "12",
+       "abbreviation": "KC",
+       "displayName": "Kansas City Chiefs"
+      },
+      "linescores": [
+       {
+        "displayValue": "7"
+       },
+       {
+        "displayValue": "7"
+       },
+       {
+        "displayValue": "6"
+       },
+       {
+        "displayValue": "0"
+       }
+      ]
+     },
+     {
+      "homeAway": "away",
+      "score": "23",
+      "team": {
+       "id": "17",
+       "abbreviation": "NE",
+       "displayName": "New England Patriots"
+      },
+      "linescores": [
+       {
+        "displayValue": "7"
+       },
+       {
+        "displayValue": "6"
+       },
+       {
+        "displayValue": "0"
+       },
+       {
+        "displayValue": "10"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "scoringPlays": [
+  {
+   "id": "401873139329",
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Eli Raridon 49 Yd pass from Tommy DeVito (Andy Borregales Kick)",
+   "awayScore": 7,
+   "homeScore": 0,
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 589.0,
+    "displayValue": "9:49"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "17",
+    "abbreviation": "NE",
+    "displayName": "New England Patriots"
+   }
+  },
+  {
+   "id": "401873139719",
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Kenneth Walker III 2 Yd Rush (Justin Tucker Kick)",
+   "awayScore": 7,
+   "homeScore": 7,
+   "period": {
+    "number": 1
+   },
+   "clock": {
+    "value": 248.0,
+    "displayValue": "4:08"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "12",
+    "abbreviation": "KC",
+    "displayName": "Kansas City Chiefs"
+   }
+  },
+  {
+   "id": "4018731391060",
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Andy Borregales 45 Yd Field Goal",
+   "awayScore": 10,
+   "homeScore": 7,
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 808.0,
+    "displayValue": "13:28"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "17",
+    "abbreviation": "NE",
+    "displayName": "New England Patriots"
+   }
+  },
+  {
+   "id": "4018731391335",
+   "type": {
+    "id": "68",
+    "text": "Rushing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Kenneth Walker III 10 Yd Rush (Justin Tucker Kick)",
+   "awayScore": 10,
+   "homeScore": 14,
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 531.0,
+    "displayValue": "8:51"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "12",
+    "abbreviation": "KC",
+    "displayName": "Kansas City Chiefs"
+   }
+  },
+  {
+   "id": "4018731392201",
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Andy Borregales 35 Yd Field Goal ",
+   "awayScore": 13,
+   "homeScore": 14,
+   "period": {
+    "number": 2
+   },
+   "clock": {
+    "value": 2.0,
+    "displayValue": "0:02"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "17",
+    "abbreviation": "NE",
+    "displayName": "New England Patriots"
+   }
+  },
+  {
+   "id": "4018731392728",
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Justin Tucker 27 Yd Field Goal",
+   "awayScore": 13,
+   "homeScore": 17,
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "value": 369.0,
+    "displayValue": "6:09"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "12",
+    "abbreviation": "KC",
+    "displayName": "Kansas City Chiefs"
+   }
+  },
+  {
+   "id": "4018731392972",
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Justin Tucker 48 Yd Field Goal",
+   "awayScore": 13,
+   "homeScore": 20,
+   "period": {
+    "number": 3
+   },
+   "clock": {
+    "value": 186.0,
+    "displayValue": "3:06"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "12",
+    "abbreviation": "KC",
+    "displayName": "Kansas City Chiefs"
+   }
+  },
+  {
+   "id": "4018731393835",
+   "type": {
+    "id": "59",
+    "text": "Field Goal Good",
+    "abbreviation": "FG"
+   },
+   "text": "Andy Borregales 56 Yd Field Goal ",
+   "awayScore": 16,
+   "homeScore": 20,
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 129.0,
+    "displayValue": "2:09"
+   },
+   "scoringType": {
+    "name": "field-goal",
+    "displayName": "Field Goal",
+    "abbreviation": "FG"
+   },
+   "team": {
+    "id": "17",
+    "abbreviation": "NE",
+    "displayName": "New England Patriots"
+   }
+  },
+  {
+   "id": "4018731394374",
+   "type": {
+    "id": "67",
+    "text": "Passing Touchdown",
+    "abbreviation": "TD"
+   },
+   "text": "Hunter Henry 9 Yd pass from Tommy DeVito (Andy Borregales Kick)",
+   "awayScore": 23,
+   "homeScore": 20,
+   "period": {
+    "number": 4
+   },
+   "clock": {
+    "value": 8.0,
+    "displayValue": "0:08"
+   },
+   "scoringType": {
+    "name": "touchdown",
+    "displayName": "Touchdown",
+    "abbreviation": "TD"
+   },
+   "team": {
+    "id": "17",
+    "abbreviation": "NE",
+    "displayName": "New England Patriots"
+   }
+  }
+ ],
+ "drives": {
+  "previous": [
+   {
+    "id": "40187313918",
+    "team": {
+     "abbreviation": "NE"
+    },
+    "displayResult": "Field Goal",
+    "plays": [
+     {
+      "id": "4018731393534",
+      "text": "(Shotgun) R.Stevenson up the middle to NE 10 for 2 yards (N.Bolton; C.Conner)."
+     },
+     {
+      "id": "4018731393563",
+      "text": "(Shotgun) T.DeVito pass short left to M.Hollins to NE 17 for 7 yards (M.Delane; D.Tranquill)."
+     },
+     {
+      "id": "4018731393588",
+      "text": "(No Huddle, Shotgun) R.Stevenson right tackle to NE 22 for 5 yards (N.Williams; C.Roland-Wallace)."
+     },
+     {
+      "id": "4018731393610",
+      "text": "(Shotgun) T.DeVito pass short right to E.Raridon pushed ob at NE 36 for 14 yards (F.Anudike-Uzomah) [A.Gillotte]."
+     },
+     {
+      "id": "4018731393640",
+      "text": "R.Stevenson up the middle to NE 37 for 1 yard (N.Bolton; D.Tranquill). KC-F.Anudike-Uzomah was injured during the play."
+     },
+     {
+      "id": "4018731393653",
+      "text": "Official Timeout at 05:43."
+     },
+     {
+      "id": "4018731393665",
+      "text": "(Shotgun) T.DeVito pass short right to M.Hollins to NE 45 for 8 yards (N.Williams)."
+     },
+     {
+      "id": "4018731393697",
+      "text": "(No Huddle, Shotgun) T.DeVito pass short right to R.Doubs to KC 41 for 14 yards (A.Gilman)."
+     },
+     {
+      "id": "4018731393722",
+      "text": "(Shotgun) T.DeVito pass incomplete short right to K.Williams [G.Karlaftis]."
+     },
+     {
+      "id": "4018731393745",
+      "text": "(Shotgun) T.DeVito pass short middle to H.Henry to KC 31 for 10 yards (C.Conner)."
+     },
+     {
+      "id": "4018731393770",
+      "text": "R.Stevenson up the middle to KC 26 for 5 yards (M.Delane)."
+     },
+     {
+      "id": "4018731393792",
+      "text": "T.DeVito sacked at KC 38 for -12 yards (D.Tranquill)."
+     },
+     {
+      "id": "4018731393812",
+      "text": "(Shotgun) T.DeVito pass incomplete short right to R.Stevenson [C.Jones]."
+     },
+     {
+      "id": "4018731393835",
+      "text": " A.Borregales 56 yard field goal is GOOD, Center-J.Ashby, Holder-M.Wishnowsky."
+     }
+    ]
+   },
+   {
+    "id": "40187313919",
+    "team": {
+     "abbreviation": "KC"
+    },
+    "displayResult": "Downs",
+    "plays": [
+     {
+      "id": "4018731393855",
+      "text": "A.Borregales kicks 64 yards from NE 35 to KC 1. E.Johnson pushed ob at 50 for 49 yards (J.Reed)."
+     },
+     {
+      "id": "4018731393872",
+      "text": "Official Timeout at 02:01."
+     },
+     {
+      "id": "4018731393889",
+      "text": "P.Mahomes pass short middle to K.Walker to NE 45 for 5 yards (M.Williams)."
+     },
+     {
+      "id": "4018731393905",
+      "text": "Two-Minute Warning"
+     },
+     {
+      "id": "4018731393921",
+      "text": "K.Walker left end to NE 40 for 5 yards (C.Gonzalez). PENALTY on KC-K.Suamataia, Offensive Holding, 10 yards, enforced at NE 45 - No Play."
+     },
+     {
+      "id": "4018731393961",
+      "text": "(Shotgun) P.Mahomes scrambles right end pushed ob at NE 41 for 14 yards (C.Woodson). The Replay Official reviewed the short of the line to gain ruling, and the play was Upheld. The ruling on the field stands."
+     },
+     {
+      "id": "4018731393988",
+      "text": "K.Walker right tackle to NE 41 for no gain (R.Spillane)."
+     },
+     {
+      "id": "4018731394013",
+      "text": "Timeout #2 by NE at 01:34."
+     },
+     {
+      "id": "4018731394037",
+      "text": "P.Mahomes pass incomplete short middle to T.Kelce (D.Muasau)."
+     }
+    ]
+   },
+   {
+    "id": "40187313920",
+    "team": {
+     "abbreviation": "NE"
+    },
+    "displayResult": "Touchdown",
+    "plays": [
+     {
+      "id": "4018731394067",
+      "text": "(Shotgun) T.DeVito pass short left to R.Stevenson ran ob at 50 for 9 yards (R.Thomas)."
+     },
+     {
+      "id": "4018731394097",
+      "text": "(Shotgun) T.DeVito pass short middle to D.Douglas to KC 39 for 11 yards (R.Thomas)."
+     },
+     {
+      "id": "4018731394122",
+      "text": "(No Huddle, Shotgun) T.DeVito sacked at KC 48 for -9 yards (L.Sneed). FUMBLES (L.Sneed) [L.Sneed], touched at KC 46, RECOVERED by KC-L.Sneed at KC 48. L.Sneed to KC 48 for no gain (R.Stevenson). The Replay Official reviewed the fumble ruling, and the play was REVERSED. (No Huddle, Shotgun) T.DeVito pass incomplete short right to M.Hollins (L.Sneed) [L.Sneed]."
+     },
+     {
+      "id": "4018731394196",
+      "text": "(Shotgun) T.DeVito pass incomplete short right to E.Raridon [A.Gillotte]."
+     },
+     {
+      "id": "4018731394227",
+      "text": "(Shotgun) T.DeVito pass incomplete short right to R.Stevenson [C.Jones]."
+     },
+     {
+      "id": "4018731394250",
+      "text": "(Shotgun) T.DeVito pass short left to D.Douglas to KC 25 for 14 yards (L.Sneed) [G.Karlaftis]."
+     },
+     {
+      "id": "4018731394275",
+      "text": "(No Huddle, Shotgun) T.DeVito pass incomplete deep left to K.Williams."
+     },
+     {
+      "id": "4018731394298",
+      "text": "(Shotgun) T.DeVito pass incomplete short right to D.Douglas. PENALTY on KC-L.Sneed, Illegal Contact, 5 yards, enforced at KC 25 - No Play."
+     },
+     {
+      "id": "4018731394315",
+      "text": "Timeout #1 by KC at 00:23."
+     },
+     {
+      "id": "4018731394332",
+      "text": "(Shotgun) T.DeVito pass short middle to M.Hollins to KC 19 for 1 yard. Lateral to R.Stevenson to KC 9 for 10 yards (C.Roland-Wallace; C.Conner)."
+     },
+     {
+      "id": "4018731394353",
+      "text": "Timeout #3 by NE at 00:13."
+     },
+     {
+      "id": "4018731394374",
+      "text": "(Shotgun) T.DeVito pass short right to H.Henry for 9 yards, TOUCHDOWN. A.Borregales extra point is GOOD, Center-J.Ashby, Holder-M.Wishnowsky."
+     }
+    ]
+   },
+   {
+    "id": "40187313921",
+    "team": {
+     "abbreviation": "KC"
+    },
+    "displayResult": "Missed FG",
+    "plays": [
+     {
+      "id": "4018731394422",
+      "text": "A.Borregales kicks 65 yards from NE 35 to end zone, Touchback to the KC 35."
+     },
+     {
+      "id": "4018731394439",
+      "text": "(Shotgun) P.Mahomes pass incomplete short middle to X.Worthy."
+     },
+     {
+      "id": "4018731394462",
+      "text": "(Shotgun) P.Mahomes to KC 30 for -5 yards (R.Spillane). FUMBLES (R.Spillane), recovered by KC-K.Suamataia at KC 23. K.Suamataia to KC 21 for -2 yards. Lateral to K.Walker to KC 22 for 1 yard (R.Spillane; C.Woodson). FUMBLES (R.Spillane), RECOVERED by NE-K.Byard at KC 21. PENALTY on NE-C.Gonzalez, Unnecessary Roughness, 15 yards, enforced at KC 35 - No Play."
+     },
+     {
+      "id": "4018731394514",
+      "text": " J.Tucker 68 yard field goal is No Good, Short, Center-J.Winchester, Holder-M.Araiza."
+     },
+     {
+      "id": "4018731394535",
+      "text": "END GAME"
+     }
+    ]
+   }
+  ]
+ }
+}

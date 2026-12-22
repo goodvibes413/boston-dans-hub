@@ -497,6 +497,8 @@ something out from it:
 | 2026-09-20 | which of these games is today? | `GAMES_TODAY` |
 | 2026-09-28 | what weekday is `2026-09-27`? | `game_day_of_week`, `YESTERDAY:` |
 | 2026-09-26 | where does `"home": true` put us? | `venue_note`, `home_or_away` |
+| 2026-12-22 | is `2026-12-22` tonight or tomorrow? | `day_word`, `GAME_DAYS` |
+| 2026-12-22 | which touchdown won it, and whose was it? | `decisive_plays`, `DECISIVE_PLAYS` |
 
 **If you put a fact in front of Dan that needs a second step to be useful, take the
 second step in Python first.** A derivation he performs correctly nine days out of ten is
@@ -617,9 +619,19 @@ from every scoring play and `fetch_nhl.py` / `fetch_nfl.py` attach it:
                         "score": "Bruins 1-0"}, ...],  // NFL: clock_remaining, points, play
   "scoring_runs": [{"team": "Devils", "goals": 4, "from": "Bruins 1-0", "to": "Devils 4-1"}, ...],
   "longest_unanswered_run": {"bruins": 1, "opponent": 4, "unit": "goals"},  // NFL: points
+  "decisive_plays": {"game_winning": "Hunter Henry (Patriots), 9-yard touchdown pass from Tommy DeVito, Q4 with 0:08 left, Patriots 23-20",
+                     "go_ahead": [...], "late": [...], "final_drive": [...]},
   "summary": "Score after each period: 1st 1-1; 2nd Avalanche 3-2; 3rd Avalanche 6-3. ..."
 }
 ```
+Each `scoring_sequence` row also names who scored: `scorer` with `passer`, `yards` and `how`
+(NFL, parsed from the ESPN play text) or `assists` (NHL), and carries `game_winning`,
+`go_ahead`, `late` or `final_drive` when true. Definitions: NHL `game_winning` is the
+official one (the winner's goal number loser's-final + 1, none after a shootout); NFL's is
+the score that put the winner ahead for good **in the fourth quarter or overtime**, so a
+blowout has none. `late` is the last five minutes of regulation or any overtime.
+`go_ahead` leaves out the first score of a game unless it won it.
+`compute_decisive_plays()` hoists these into a `DECISIVE_PLAYS` prompt block.
 `scoring_runs` lists each stretch of consecutive scores by one side (2026-12-20: "three
 unanswered goals" for a four-goal Devils run). Hockey runs count goals, football runs
 count points (with `scores` beside them). The summary states the scoring order and each
@@ -1080,6 +1092,8 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
     "out_player_check": "pass", // detect_out_player_playing (rule 22)
     "streak_check": "pass",     // detect_streak_contradiction (rule 23)
     "out_claim_check": "pass",  // detect_wrong_out_claim (rule 24)
+    "day_word_check": "pass",   // detect_wrong_day_word (rule 25)
+    "game_winner_check": "pass", // detect_wrong_game_winner (rule 26)
     "flagged_phrases": []       // every deterministic pre-pass flag, all checks merged
   },
   "attempts": [
@@ -1466,6 +1480,23 @@ The LLM judge caught the Hampus half under rule 11 on one attempt and missed Pas
   past claims ("last season") are skipped, so are opponents and teams with no `out` list.
   Across the archive the cues fired only on real out claims.
 
+**Rule 25: "tonight" and "tomorrow" are data.** 2026-12-22 said the Bruins were "back at
+it tomorrow" about a game that night. `pipeline_dates.day_word()` is the one place the word
+is worked out (tonight / today / tomorrow / last night or yesterday / weekday). It goes on
+every schedule and rolling game as `day_word` and into the `GAME_DAYS` block, at prompt
+time only: never store it in `data/`, a saved "tomorrow" is wrong a day later.
+`detect_wrong_day_word()` (MEDIUM, `day word:`) compares each day word with the games of
+the nearest team or opponent in its clause. Box scores carry no start time, so "last
+night" about an afternoon game is not caught.
+
+**Rule 26: who won it is data.** The same post gave Hunter Henry's winning touchdown to Eli
+Raridon, who had scored on the opening drive. `detect_wrong_game_winner()` (MEDIUM,
+`game-winner:`) checks game-winning, go-ahead, late and clutch claims in the headline, brew,
+news takes and trend cards against `decisive_plays`. The scorer must be named if any player
+is; a passer or assist man may stand alone. Games with no `decisive_plays` (Celtics, Red Sox)
+are left to the LLM half. Over 103 archived posts, rule 25 fired on two, both real errors
+(2026-10-08 was the other).
+
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;
 `generate_rant.annotate_rolling_weekdays()` writes `game_day_of_week` beside every
@@ -1478,7 +1509,7 @@ reads, add its weekday next to it.
 
 **Severity logic:**
 - `low` → borderline phrase; retry once with tighter prompt
-- `medium` → factual/coverage error (rules 11–18, 20–24); regenerates, and publishes with a `_quality_warning` if no attempt clears
+- `medium` → factual/coverage error (rules 11–18, 20–26); regenerates, and publishes with a `_quality_warning` if no attempt clears
 - `high` → clear violation; immediate fallback, no retry
 
 ---

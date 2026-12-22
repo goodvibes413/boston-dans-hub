@@ -27,6 +27,7 @@ Stdlib only, per the project's dependency rule.
 """
 
 import os
+import re
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -122,6 +123,54 @@ def et_date_iso(raw) -> str | None:
         return date.fromisoformat(text).isoformat()
     except ValueError:
         return None
+
+
+# ---------------------------------------------------------------------------
+# Relative day words: tonight, tomorrow, last night, Sunday
+# ---------------------------------------------------------------------------
+# On 2026-12-22 the brew said the Bruins were "back at it tomorrow" against the
+# Islanders. The game was that night at 7:00 PM ET. The prompt gave the date and
+# the weekday and left "is that today or tomorrow?" to the model. day_word() is
+# the one place that step is taken; the prompt states its answer beside every
+# game and the judge's day-word check compares the draft against it.
+#
+# Worked out when the prompt is built and never stored in data/: a saved
+# "tomorrow" is wrong a day later (the 2026-12-08 post showed one).
+
+EVENING_STARTS_AT = 17  # 5 PM ET: from here on a game "today" is "tonight"
+
+
+def start_hour_et(time_et) -> float | None:
+    """'7:00 PM ET' as 19.0. None for 'TBD' or anything unreadable."""
+    m = re.match(r"\s*(\d{1,2}):(\d{2})\s*([AP])\.?M", str(time_et or ""), re.IGNORECASE)
+    if not m:
+        return None
+    return int(m.group(1)) % 12 + (12 if m.group(3).upper() == "P" else 0) + int(m.group(2)) / 60
+
+
+def day_word(game_date, today_iso: str, time_et=None) -> str | None:
+    """
+    What a Boston fan calls `game_date` on `today_iso`, both ET calendar dates:
+    "tonight" (or "today" before 5 PM ET or with no time announced), "tomorrow",
+    "last night or yesterday" (box scores carry no start time), a bare weekday
+    within six days either way, and a weekday with its date beyond that.
+    None when either date is unreadable.
+    """
+    game_iso = et_date_iso(game_date)
+    try:
+        game_day, today = date.fromisoformat(game_iso or ""), date.fromisoformat(today_iso)
+    except (TypeError, ValueError):
+        return None
+    offset = (game_day - today).days
+    if offset == 0:
+        hour = start_hour_et(time_et)
+        return "tonight" if hour is not None and hour >= EVENING_STARTS_AT else "today"
+    if offset == 1:
+        return "tomorrow"
+    if offset == -1:
+        return "last night or yesterday"
+    name = game_day.strftime("%A")
+    return name if abs(offset) <= 6 else f"{name}, {game_day.strftime('%B')} {game_day.day}"
 
 
 # ---------------------------------------------------------------------------
