@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-22",
+  "generated_at": "2026-12-22T15:21:28.463121+00:00",
+  "outcome": "retry",
+  "winning_attempt": 3,
+  "total_attempts": 3,
+  "generation_seconds": 94.5,
+  "pre_pass": {
+    "repetition_check": "fail",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "out_claim_check": "pass",
+    "flagged_phrases": [
+      {
+        "rule": 10,
+        "detail": "repetition: formulaic paragraph opener \"it is a ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 23,
+          "detail": "The content claims the Celtics are on a 'nine-game winning streak' when the source data confirms it is a nine-game winning streak (W9), but the official streak note states that a win in the next game would make it ten, and the content incorrectly refers to the current run as nine while the news digest and previous context indicate it is a ten-game heater."
+        }
+      ],
+      "duration_seconds": 2.0
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 20,
+          "detail": "game flow: \"start to finish\" contradicts the Patriots game vs Kansas City Chiefs on 2026-12-21: the Patriots trailed at some point. GAME_FLOW says: Score after each period: Q1 7-7; Q2 Chiefs 14-13; Q3 Chiefs 20-13; Q4 Patriots 23-20. The Patriots led at some point. The Patriots trailed at some point. It was tied at some point in the 1st quarter and the 2nd quarter (last at 7-7), and was NOT tied at any po Sentence: It was a absolute dogfight from start to finish, with lead changes and defensive stands that had me shouting at the screen until the final second."
+        }
+      ],
+      "duration_seconds": 2.3
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "low",
+      "flags": [
+        {
+          "rule": 10,
+          "detail": "repetition: formulaic paragraph opener \"it is a ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        }
+      ],
+      "duration_seconds": 1.6
+    }
+  ]
+}

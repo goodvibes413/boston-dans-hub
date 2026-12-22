@@ -1,0 +1,230 @@
+{
+  "date": "2026-12-22",
+  "generated_at": "2026-12-22T15:23:02.950406+00:00",
+  "headline": "Patriots pull off gritty thriller in Kansas City with late touchdown",
+  "morning_brew": [
+    "What a wild night at Arrowhead. The Patriots walked into Kansas City and scraped out a win, and my heart rate hasn't settled down since the final whistle. I was watching through my fingers like I was checking for a ghost in the basement, but Tommy DeVito kept his composure when it mattered most, finding Eli Raridon in the end zone to steal a win that took three years off my life. It's the kind of performance that shows this group still has a pulse and won't go down without a fight, no matter what the national talking heads are spewing.",
+    "Watching this defense make those stops against the Chiefs was exactly what the doctor ordered. The energy was electric and for once, the breaks actually fell our way on that final drive. My neighbor Rick has been convinced all week that the schedule-makers were trying to bury us in a shallow grave, but after seeing the way the boys battled in the trenches, I think we have a real fighting chance to make some noise. It wasn't pretty for all four quarters, but in this league, you take the W, get to the hotel, and laugh all the way to the airport.",
+    "It is a quiet day for the rest of the Hub, but we have plenty to look forward to on the ice. The Bruins are back at it tomorrow on the road against the Islanders, and they are desperate to snap this losing skid. I'll be tuned in, hoping for a clean game in net and a much-needed bounce-back performance before I lose my mind entirely. Let's hope the boys in black and gold can find their rhythm and stop playing like they've got skates made of concrete."
+  ],
+  "news_digest": [
+    {
+      "headline": "Why the Patriots 'street fighter' mentality led to a win",
+      "url": "https://www.espn.com/video/clip/_/id/50857966/why-patriots-street-fighter-mentality-led-win",
+      "dans_take": "This team plays with a chip on their shoulder and honestly, that is the only way to survive in this league."
+    },
+    {
+      "headline": "NFL Power Rankings: Stacking 32 teams for Week 16, plus offseason wish lists",
+      "url": "https://www.espn.com/nfl/story/_/id/50850166/nfl-power-rankings-week-16-offseason-signings-trades-draft",
+      "dans_take": "I do not care where we are ranked as long as we keep stacking wins like we did last night."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Tommy DeVito",
+      "trend": "Tommy DeVito completed twenty-three of thirty-six passes for two hundred fifty-five yards and two touchdowns in the victory.",
+      "dans_take": "He looked poised under pressure and made every single throw when the game was on the line."
+    },
+    {
+      "category": "Ground Game",
+      "player": "Rhamondre Stevenson",
+      "trend": "Rhamondre Stevenson carried the ball twenty-three times for eighty-one yards against the Chiefs defense.",
+      "dans_take": "He was the absolute workhorse we needed to control the clock and keep their offense off the field."
+    },
+    {
+      "category": "Depth Watch",
+      "player": "Eli Raridon",
+      "trend": "Eli Raridon hauled in three catches for seventy-five yards and the game-winning touchdown reception.",
+      "dans_take": "That catch at the very end was absolute money and exactly the spark this offense has been missing."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-21",
+      "played": false,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-21",
+      "played": false,
+      "season_type": "unknown"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-21",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": "Kansas City Chiefs",
+      "away_team": "New England Patriots",
+      "home_score": 20,
+      "away_score": 23,
+      "game_date": "2026-12-21",
+      "played": true,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-22",
+      "matchup": "Boston Bruins at New York Islanders",
+      "day_of_week": "Tuesday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-23",
+      "matchup": "Portland Trail Blazers at Boston Celtics",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-25",
+      "matchup": "Miami Heat at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "2:30 PM ET"
+    },
+    {
+      "date": "2026-12-26",
+      "matchup": "New York Islanders at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "New England Patriots at New York Jets",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "Boston Bruins at New Jersey Devils",
+      "day_of_week": "Sunday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-28",
+      "matchup": "Cleveland Cavaliers at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "8:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-22",
+    "teams": [
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-16-1",
+        "last": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "opponent": "Flyers",
+          "home": true,
+          "boston_score": 1,
+          "opponent_score": 4,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-22",
+          "day_of_week": "Tuesday",
+          "time_et": "7:00 PM ET",
+          "opponent": "New York Islanders",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-23T00:00:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "8-6",
+        "last": {
+          "date": "2026-12-21",
+          "day_of_week": "Monday",
+          "opponent": "Kansas City Chiefs",
+          "home": false,
+          "boston_score": 23,
+          "opponent_score": 20,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-27",
+          "day_of_week": "Sunday",
+          "time_et": "1:00 PM ET",
+          "opponent": "New York Jets",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-27T18:00:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "21-8",
+        "last": {
+          "date": "2026-12-20",
+          "day_of_week": "Sunday",
+          "opponent": "Detroit Pistons",
+          "home": true,
+          "boston_score": 118,
+          "opponent_score": 115,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-23",
+          "day_of_week": "Wednesday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Portland Trail Blazers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-24T00:30:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}
