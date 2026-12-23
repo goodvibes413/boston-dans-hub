@@ -4279,7 +4279,7 @@ class TestSeasonPhaseFraming(unittest.TestCase):
     def test_rule_19_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[19], "Season-phase framing")
         self.assertIn("\n19. Season-phase framing", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-24", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-26", safety_judge.JUDGE_PROMPT)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("season_phase_check === 'fail') status[19]", html)
         self.assertIn('"season_phase_check"', (REPO / "scripts" / "publish.py").read_text())
@@ -4930,7 +4930,7 @@ class TestGameFlowContradiction(unittest.TestCase):
     def test_rule_20_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[20], "Game-flow contradiction")
         self.assertIn("\n20. Game-flow contradiction", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-24", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-26", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule("game flow: \"to a tie\" contradicts"), 20)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("game_flow_check === 'fail') status[20]", html)
@@ -5074,7 +5074,7 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
     def test_rule_21_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[21], "Invented time split")
         self.assertIn("\n21. Invented time split", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-24", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-26", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule('time split: "second half" on a card'), 21)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("time_split_check === 'fail') status[21]", html)
@@ -6167,7 +6167,7 @@ class TestFix4WrongLindholm(unittest.TestCase):
         self.assertIn("\n24. Player wrongly described as out", safety_judge.JUDGE_PROMPT)
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         self.assertIn("make_flag(24, f) for f in detect_wrong_out_claim(", judge_src)
-        self.assertIn("or out_player_flags or streak_flags or out_claim_flags):", judge_src)
+        self.assertIn("or out_player_flags or streak_flags or out_claim_flags\n", judge_src)
         self.assertIn('source_data["season_memory"]["current_season"],\n        source_data["rosters"])',
                       judge_src)
         publish_src = (REPO / "scripts" / "publish.py").read_text()
@@ -6845,6 +6845,286 @@ class TestOfficialStreakIsTheStandingsStreak(unittest.TestCase):
                 "Tatum is riding his five-game heater from deep for the Celtics."):
             with self.subTest(text=text):
                 self.assertEqual(detect({"morning_brew": [text]}, w7), [])
+
+
+# The published 2026-12-22 lines, verbatim (docs/data/posts/2026-12-22.json).
+NFL_DEC21 = json.loads((FIXTURES / "espn_nfl_summary_2026-12-21_ne_at_kc.json").read_text())
+DEC22_TOMORROW = (
+    "The Bruins are back at it tomorrow on the road against the Islanders, and they are "
+    "desperate to snap this losing skid.")
+DEC22_WRONG_WINNER = (
+    "I was watching through my fingers like I was checking for a ghost in the basement, but "
+    "Tommy DeVito kept his composure when it mattered most, finding Eli Raridon in the end zone "
+    "to steal a win that took three years off my life.")
+DEC22_RARIDON_CARD = {
+    "category": "Depth Watch", "player": "Eli Raridon",
+    "trend": ("Eli Raridon hauled in three catches for seventy-five yards and the game-winning "
+              "touchdown reception."),
+    "dans_take": ("That catch at the very end was absolute money and exactly the spark this "
+                  "offense has been missing."),
+}
+
+
+def _sched_game(iso, team, away, home, time_et):
+    return {"date": iso, "team": team, "away_team": away, "home_team": home, "time_et": time_et,
+            "day_of_week": date.fromisoformat(iso).strftime("%A")}
+
+
+DEC22_SCHEDULE = {"from_date": "2026-12-22", "to_date": "2026-12-29", "games": [
+    _sched_game("2026-12-22", "bruins", "Boston Bruins", "New York Islanders", "7:00 PM ET"),
+    _sched_game("2026-12-23", "celtics", "Portland Trail Blazers", "Boston Celtics", "7:30 PM ET"),
+    _sched_game("2026-12-25", "celtics", "Miami Heat", "Boston Celtics", "2:30 PM ET"),
+    _sched_game("2026-12-26", "bruins", "New York Islanders", "Boston Bruins", "7:00 PM ET"),
+    _sched_game("2026-12-27", "patriots", "New England Patriots", "New York Jets", "1:00 PM ET"),
+]}
+
+
+def _dec22_rolling(flow=None):
+    """Chiefs on Monday night; the Bruins and Celtics last played on Sunday."""
+    def box(iso, played=True, **kw):
+        return {"boxscore": {"game_date": iso, "played": played, **kw}}
+    flow = game_flow.nfl_game_flow(NFL_DEC21) if flow is None else flow
+    return {"days": [
+        {"date": "2026-12-22",
+         "patriots": box("2026-12-21", home=False, opponent="Kansas City Chiefs",
+                         patriots_score=23, opponent_score=20, game_flow=flow),
+         "bruins": box("2026-12-21", False), "celtics": box("2026-12-21", False)},
+        {"date": "2026-12-21",
+         "patriots": box("2026-12-20", False),
+         "bruins": box("2026-12-20", home=True, opponent="Philadelphia Flyers",
+                       bruins_score=1, opponent_score=4),
+         "celtics": box("2026-12-20", home=True, opponent="Detroit Pistons",
+                        celtics_score=118, opponent_score=115)},
+        {"date": "2026-12-20", "patriots": box("2026-12-19", False)}]}
+
+
+class TestDayWordsAreComputed(unittest.TestCase):
+    """2026-12-22: "back at it tomorrow" about a 7:00 PM game that same day."""
+
+    TODAY = "2026-12-22"
+
+    def _detect(self, *paragraphs, schedule=DEC22_SCHEDULE, rolling=None, today=TODAY):
+        return safety_judge.detect_wrong_day_word(
+            {"headline": "", "morning_brew": list(paragraphs)}, schedule,
+            _dec22_rolling() if rolling is None else rolling, today)
+
+    def test_day_word(self):
+        for game_date, time_et, expected in (
+                ("2026-12-22", "7:00 PM ET", "tonight"), ("2026-12-22", "1:00 PM ET", "today"),
+                ("2026-12-22", "TBD", "today"), ("2026-12-23", "7:30 PM ET", "tomorrow"),
+                ("2026-12-21", None, "last night or yesterday"), ("2026-12-20", None, "Sunday"),
+                ("2026-12-27", "1:00 PM ET", "Sunday"), ("2026-12-29", None, "Tuesday, December 29"),
+                # The UTC timestamp of a 7 PM ET start on the 22nd is the 23rd.
+                ("2026-12-23T00:00:00Z", "7:00 PM ET", "tonight"), ("junk", None, None)):
+            with self.subTest(game_date=game_date, time_et=time_et):
+                self.assertEqual(pipeline_dates.day_word(game_date, self.TODAY, time_et), expected)
+
+    def test_the_writer_gets_the_word_with_each_game(self):
+        message = generate_rant.build_user_message(
+            _dec22_rolling(), DEC22_SCHEDULE, [], {}, today_iso=self.TODAY,
+            games_today=generate_rant.compute_games_today(DEC22_SCHEDULE, self.TODAY))
+        block = message.split("GAME_DAYS (")[1].split("\n\n")[0]
+        self.assertIn("- Boston Bruins at New York Islanders: tonight, 7:00 PM ET "
+                      "(Tuesday, 2026-12-22)", block)
+        self.assertIn("Portland Trail Blazers at Boston Celtics: tomorrow, 7:30 PM ET", block)
+        self.assertIn("Patriots vs Kansas City Chiefs: last night or yesterday", block)
+        self.assertIn("Bruins vs Philadelphia Flyers: Sunday", block)
+        self.assertIn("no other", block)
+        self.assertEqual(generate_rant.compute_games_today(DEC22_SCHEDULE, self.TODAY)[0]["day_word"],
+                         "tonight")
+        rolling = generate_rant.annotate_rolling_weekdays(_dec22_rolling(), self.TODAY)
+        self.assertEqual(rolling["days"][0]["patriots"]["boxscore"]["day_word"], "last night or yesterday")
+
+    def test_the_published_sentence_is_flagged(self):
+        flags = self._detect(DEC22_TOMORROW)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn('"tomorrow" is wrong for Boston Bruins at New York Islanders', flags[0])
+        self.assertIn('Write "tonight"', flags[0])
+        self.assertIn("7:00 PM ET", flags[0])
+        self.assertEqual(safety_judge.flag_rule(flags[0]), 25)
+
+    def test_the_whole_published_post_is_flagged_once(self):
+        post = json.loads((REPO / "docs" / "data" / "posts" / "2026-12-22.json").read_text())
+        self.assertEqual(len(safety_judge.detect_wrong_day_word(
+            post, DEC22_SCHEDULE, _dec22_rolling(), self.TODAY)), 1)
+
+    def test_words_that_do_not_match_the_game(self):
+        for text in ("Tomorrow, the Bruins visit Long Island.",
+                     "The Bruins had a rough weekend. We're back at it tomorrow.",
+                     "The Celtics host the Blazers tonight.",
+                     "The Celtics and Bruins are both back at it tomorrow.",
+                     "The Bruins play tonight and the Celtics play the Heat tomorrow.",
+                     "The Bruins lost to the Flyers last night.",
+                     "The Pats beat the Chiefs on Saturday.",
+                     "The Patriots face the Jets on Saturday."):
+            with self.subTest(text=text):
+                self.assertEqual(len(self._detect(text)), 1, self._detect(text))
+
+    def test_words_that_match(self):
+        for text in ("The Bruins are back at it tonight on the road against the Islanders.",
+                     "The Bruins face the Islanders today.",
+                     "The Bruins play tonight and the Celtics host the Blazers tomorrow.",
+                     "The Pats beat the Chiefs last night, and the Jets are up next on Sunday.",
+                     "The Pats beat the Chiefs yesterday.",
+                     "The Bruins lost to the Flyers on Sunday.",
+                     "The Celtics get the Heat on Friday.",
+                     "The Islanders come to the Garden to play the Bruins again Saturday."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_sentences_it_must_leave_alone(self):
+        for text in ("I hope we wake up tomorrow morning with a big Bruins win.",
+                     "Still sour about that Bruins loss today.",
+                     "No game for the Celtics tonight.",
+                     "The Islanders beat the Rangers last night.",
+                     "The Bruins are a mess and I will need a drink tomorrow.",
+                     "Back in 2011 the Bruins won it all on a Wednesday."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_afternoon_and_evening(self):
+        self.assertEqual(len(self._detect("The Celtics host the Heat tonight.", today="2026-12-25")), 1)
+        self.assertEqual(self._detect("The Celtics host the Heat this afternoon.", today="2026-12-25"), [])
+        self.assertEqual(len(self._detect("The Bruins face the Islanders this afternoon.")), 1)
+
+    def test_what_the_data_cannot_say_is_not_flagged(self):
+        self.assertEqual(self._detect(DEC22_TOMORROW, schedule={"games": []}, rolling={"days": []}), [])
+        late = dict(DEC22_SCHEDULE, to_date="2026-12-22", games=DEC22_SCHEDULE["games"][:1])
+        self.assertEqual(self._detect(DEC22_TOMORROW, schedule=late), [])
+        rolling = _dec22_rolling()
+        rolling["days"][0]["bruins"] = {"boxscore": {"game_date": "2026-12-21", "error": "HTTP 503"}}
+        self.assertEqual(self._detect("The Bruins lost to the Flyers last night.", rolling=rolling), [])
+
+
+class TestDecisivePlaysNameTheScorer(unittest.TestCase):
+    """2026-12-22: Raridon given the winner that Hunter Henry caught in Kansas City."""
+
+    HENRY = ("Hunter Henry (Patriots), 9-yard touchdown pass from Tommy DeVito, Q4 with 0:08 left, "
+             "Patriots 23-20")
+
+    def _detect(self, *paragraphs, cards=(), rolling=None, digest=()):
+        return safety_judge.detect_wrong_game_winner(
+            {"headline": "", "morning_brew": list(paragraphs), "trend_watch": list(cards),
+             "news_digest": list(digest)},
+            _dec22_rolling() if rolling is None else rolling,
+            {"patriots": [{"name": "Rhamondre Stevenson"}, {"name": "Hunter Henry"}]}, "2026-12-22")
+
+    def test_this_games_scoring_sequence(self):
+        flow = game_flow.nfl_game_flow(NFL_DEC21)
+        self.assertEqual(
+            [(r["period"], r["clock_remaining"], r["scorer"], r.get("passer"), r["yards"], r["score"])
+             for r in flow["scoring_sequence"]], [
+                ("Q1", "9:49", "Eli Raridon", "Tommy DeVito", 49, "Patriots 7-0"),
+                ("Q1", "4:08", "Kenneth Walker III", None, 2, "tied 7-7"),
+                ("Q2", "13:28", "Andy Borregales", None, 45, "Patriots 10-7"),
+                ("Q2", "8:51", "Kenneth Walker III", None, 10, "Chiefs 14-10"),
+                ("Q2", "0:02", "Andy Borregales", None, 35, "Chiefs 14-13"),
+                ("Q3", "6:09", "Justin Tucker", None, 27, "Chiefs 17-13"),
+                ("Q3", "3:06", "Justin Tucker", None, 48, "Chiefs 20-13"),
+                ("Q4", "2:09", "Andy Borregales", None, 56, "Chiefs 20-16"),
+                ("Q4", "0:08", "Hunter Henry", "Tommy DeVito", 9, "Patriots 23-20")])
+        plays = flow["decisive_plays"]
+        self.assertEqual(plays["game_winning"], self.HENRY)
+        self.assertEqual(plays["final_drive"], [self.HENRY])
+        self.assertEqual(len(plays["late"]), 2)
+        self.assertEqual(len(plays["go_ahead"]), 3)
+        opener = flow["scoring_sequence"][0]
+        for mark in ("game_winning", "go_ahead", "late", "final_drive"):
+            self.assertNotIn(mark, opener)
+
+    def test_a_blowout_has_no_game_winner(self):
+        plays = game_flow.nfl_game_flow(NFL_NOV29)["decisive_plays"]
+        self.assertIsNone(plays["game_winning"])
+        self.assertIn("Rhamondre Stevenson", plays["go_ahead"][0])
+
+    def test_hockey_uses_the_official_rule(self):
+        plays = game_flow.nhl_game_flow(NHL_DEC19)["decisive_plays"]
+        # Lost 5-2: the winner's third goal is the game-winner.
+        self.assertIn("Devils 3-1", plays["game_winning"])
+        self.assertEqual(plays["final_drive"], [])
+
+    def test_scoring_text_shapes(self):
+        parse = game_flow.parse_nfl_scoring_play
+        self.assertEqual(parse("Marcus Jones 87 Yd Punt Return (Andy Borregales Kick)"),
+                         {"scorer": "Marcus Jones", "yards": 87, "how": "punt return touchdown"})
+        self.assertEqual(parse("Kenneth Walker III 2 Yd Rush (Pass failed)")["how"], "touchdown run")
+        self.assertEqual(parse("Team Safety"), {})
+        self.assertEqual(parse(None), {})
+
+    def test_the_writer_is_told_who_won_it(self):
+        message = generate_rant.build_user_message(_dec22_rolling(), [], [], {}, today_iso="2026-12-22")
+        block = message.split("DECISIVE_PLAYS (")[1].split("\n\n")[0]
+        self.assertIn(f"Game-winning score: {self.HENRY}", block)
+        self.assertIn("ONLY license", block)
+        persona = (REPO / "prompts" / "boston_dan_system.txt").read_text()
+        section = persona.split("How The Game Unfolded Is Data:")[1].split("Trend Watch:")[0]
+        self.assertIn("DECISIVE_PLAYS", section)
+
+    def test_the_published_lines_are_flagged(self):
+        flags = self._detect(DEC22_WRONG_WINNER)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn("for Eli Raridon", flags[0])
+        self.assertIn("Hunter Henry (Patriots)", flags[0])
+        self.assertEqual(safety_judge.flag_rule(flags[0]), 26)
+        self.assertEqual(len(self._detect(cards=[DEC22_RARIDON_CARD])), 2)  # trend and take
+
+    def test_the_whole_published_post_is_flagged(self):
+        post = json.loads((REPO / "docs" / "data" / "posts" / "2026-12-22.json").read_text())
+        flags = safety_judge.detect_wrong_game_winner(post, _dec22_rolling(), {}, "2026-12-22")
+        self.assertEqual(len(flags), 3, flags)
+        self.assertTrue(all("Eli Raridon" in f for f in flags))
+
+    def test_claims_the_plays_rule_out(self):
+        for text in ("Raridon caught the go-ahead touchdown against the Chiefs.",
+                     "Stevenson was clutch for the Patriots.",
+                     "The Patriots won on a late touchdown from Raridon.",
+                     "The Patriots got the winning touchdown from DeVito to Raridon."):
+            with self.subTest(text=text):
+                self.assertEqual(len(self._detect(text)), 1)
+
+    def test_claims_the_plays_support(self):
+        for text in ("Hunter Henry caught the game-winning touchdown with eight seconds left.",
+                     "DeVito threw the game-winning touchdown pass.",
+                     "DeVito found Henry in the end zone to steal a win.",
+                     "The Patriots pulled off a thriller with a late touchdown.",
+                     "Raridon got the Pats going with a 49-yard touchdown, then Henry caught the winning score.",
+                     "The breaks fell our way on that final drive for the Patriots.",
+                     "Borregales gave the Pats the go-ahead field goal in the second quarter.",
+                     "The Patriots could not find the end zone when it mattered most.",
+                     "The Patriots need a clutch game from Raridon next week."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect(text), [])
+
+    def test_a_flow_without_decisive_plays_is_not_checked(self):
+        flow = game_flow.nfl_game_flow(NFL_DEC21)
+        flow.pop("decisive_plays")
+        self.assertEqual(self._detect(DEC22_WRONG_WINNER, rolling=_dec22_rolling(flow)), [])
+
+    def test_no_marked_winner_means_no_claim(self):
+        flow = game_flow.nfl_game_flow(NFL_NOV29)
+        text = "Hollins had the game-winning touchdown for the Patriots."
+        self.assertEqual(len(self._detect(text, rolling=_dec22_rolling(flow))), 1)
+
+
+class TestRules25And26AreWired(unittest.TestCase):
+
+    def test_everywhere(self):
+        judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
+        publish_src = (REPO / "scripts" / "publish.py").read_text()
+        html = (REPO / "docs" / "index.html").read_text()
+        for n, name, prefix in ((25, "day_word", "day word"), (26, "game_winner", "game-winner")):
+            self.assertIn(f"\n{n}. {safety_judge.RULE_TITLES[n]}", safety_judge.JUDGE_PROMPT)
+            self.assertIn(f"pre_pass_flags += {name}_flags", judge_src)
+            self.assertIn(f'"{name}_check": "fail" if {name}_flags else "pass"', publish_src)
+            self.assertIn(f"            {n}: ", publish_src)
+            self.assertIn(f"{name}_check === 'fail') status[{n}]", html)
+            self.assertIn(f"['{prefix}:', {n}]", html)
+        self.assertIn("or day_word_flags or game_winner_flags):", judge_src)  # MEDIUM floor
+
+    def test_the_right_answer_in_a_flag_is_not_banned_on_the_retry(self):
+        src = (REPO / "scripts" / "generate_rant.py").read_text()
+        self.assertIn(r"rule (?:25|26) \(", src)
+        self.assertIn("rule 25 (", safety_judge.flag_line(safety_judge.make_flag(25, "x")))
 
 
 if __name__ == "__main__":

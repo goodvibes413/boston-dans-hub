@@ -23,6 +23,13 @@ Jersey goals (4-1), a Bruins goal (4-2) and an empty-netter (5-2). Period
 totals cannot tell three from four, so the sequence and its runs are now facts
 here too (`scoring_sequence`, `scoring_runs`, `longest_unanswered_run`).
 
+2026-12-22: the brew gave the winning touchdown in Kansas City to Eli Raridon.
+He scored on the opening drive; Hunter Henry caught the winner with 0:08 left.
+The sequence said when each touchdown came and not who scored it, so the model
+matched the names in the box score to the moment itself. Each score now carries
+its scorer (and passer and yards, or assists), and the go-ahead, game-winning,
+late and final-drive scores are marked (`decisive_plays`).
+
 Sources, both exact (they list every score in order):
     NHL  — the scoreboard's `goals` list (fetch_nhl.py), each carrying period,
            team, empty-net modifier and the running homeScore/awayScore.
@@ -34,6 +41,8 @@ stay qualitative there.
 
 Stdlib only, per the project's dependency rule.
 """
+
+import re
 
 NHL_PERIOD_LABELS = {1: "1st", 2: "2nd", 3: "3rd", 4: "OT", 5: "SO"}
 NFL_PERIOD_LABELS = {1: "Q1", 2: "Q2", 3: "Q3", 4: "Q4"}
@@ -71,8 +80,9 @@ def build_game_flow(events: list, *, team_key: str, team_name: str, opponent_nam
     "opponent": int, "empty_net": bool}, where boston/opponent are the RUNNING
     score after the event. Optional per event: "time" (NHL: elapsed in the
     period; NFL: clock left), "strength" (NHL "pp" / "sh" / "ev") and "kind"
-    (NFL scoring type, "Touchdown"). Returns None when there is nothing to work
-    from, so a caller can simply leave the key off.
+    (NFL scoring type, "Touchdown"), plus who did it: "scorer", "assists" (NHL),
+    "passer", "yards", "how" (NFL) and "final_drive" (NFL). Returns None when
+    there is nothing to work from, so a caller can simply leave the key off.
     """
     events = [e for e in events if isinstance(e, dict) and isinstance(e.get("period"), int)]
     if not events and not (final_boston == 0 and final_opponent == 0):
@@ -168,6 +178,8 @@ def build_game_flow(events: list, *, team_key: str, team_name: str, opponent_nam
     }
     names = {"boston": team_name, "opponent": opponent_name}
     flow["scoring_sequence"] = _scoring_sequence(sequence, team_key, names, period_labels, sport)
+    flow["decisive_plays"] = _mark_decisive_plays(
+        flow["scoring_sequence"], sequence, sport, final_boston, final_opponent, decided_in)
     flow.update(_scoring_runs(sequence, team_key, names, sport))
     longest_rows = flow.pop("_longest_rows")
     if track_empty_net:
@@ -206,6 +218,9 @@ def _scoring_sequence(sequence: list, team_key: str, names: dict, labels: dict,
         if time:
             row["time_in_period" if sport == "NHL" else "clock_remaining"] = time
         row["team"] = names[scorer]
+        for key in ("scorer", "how", "yards", "passer", "assists"):
+            if e.get(key) not in (None, "", []):
+                row[key] = e[key]
         if sport == "NHL":
             row["power_play"] = e.get("strength") == "pp"
             if e.get("strength") == "sh":
@@ -220,6 +235,101 @@ def _scoring_sequence(sequence: list, team_key: str, names: dict, labels: dict,
         row["score"] = _state(b, o, names)
         out.append(row)
     return out
+
+
+# "Late" is the last five minutes of regulation, or any overtime.
+LATE_SECONDS = 300
+_REGULATION_PERIODS = {"NHL": 3, "NFL": 4}
+
+
+def _is_late(event: dict, sport: str) -> bool:
+    regulation = _REGULATION_PERIODS[sport]
+    if event["period"] != regulation:
+        return event["period"] > regulation
+    if ":" not in str(event.get("time") or ""):
+        return False
+    seconds = _clock_seconds(event["time"])  # NHL counts up, NFL counts down
+    left = 20 * 60 - seconds if sport == "NHL" else seconds
+    return left <= LATE_SECONDS
+
+
+def _mark_decisive_plays(rows: list, sequence: list, sport: str,
+                         final_boston: int, final_opponent: int, decided_in: str) -> dict:
+    """
+    Mark the scores a recap may call decisive, on `rows` in place, and return
+    them gathered: {"game_winning", "go_ahead", "late", "final_drive"}.
+
+      go_ahead      took the lead from a tie or a deficit. The first score of the
+                    game only counts when it is also the game-winner.
+      game_winning  NHL: the official rule, the winner's goal number (loser's
+                    final + 1). None after a shootout. NFL: the score that put the
+                    winner ahead for good, when it came in the fourth quarter or
+                    overtime. A second-quarter lead that held won no game in the
+                    sense a reader takes from "game-winning touchdown", so then
+                    there is none.
+      late          the last five minutes of regulation, or overtime.
+      final_drive   NFL: scored on that team's last possession.
+    """
+    winner = ("boston" if final_boston > final_opponent else
+              "opponent" if final_opponent > final_boston else None)
+    winning_index = None
+    if winner and decided_in != "shootout":
+        for i, (scorer, e, b0, o0) in enumerate(sequence):
+            if scorer != winner:
+                continue
+            mine, theirs = (e["boston"], e["opponent"]) if winner == "boston" else (
+                e["opponent"], e["boston"])
+            before_mine, before_theirs = (b0, o0) if winner == "boston" else (o0, b0)
+            if sport == "NHL":
+                if mine == min(final_boston, final_opponent) + 1:
+                    winning_index = i
+            elif before_mine <= before_theirs and mine > theirs:
+                winning_index = i  # the last one stands: nobody caught them after it
+        if (sport == "NFL" and winning_index is not None
+                and sequence[winning_index][1]["period"] < _REGULATION_PERIODS["NFL"]):
+            winning_index = None
+
+    out: dict = {"game_winning": None, "go_ahead": [], "late": [], "final_drive": []}
+    for i, (row, (scorer, e, b0, o0)) in enumerate(zip(rows, sequence)):
+        diff_before, diff_after = b0 - o0, e["boston"] - e["opponent"]
+        took_lead = (diff_before <= 0 < diff_after) or (diff_before >= 0 > diff_after)
+        marks = {
+            "game_winning": i == winning_index,
+            "go_ahead": took_lead and (b0 + o0 > 0 or i == winning_index),
+            "late": _is_late(e, sport),
+            "final_drive": bool(e.get("final_drive")),
+        }
+        for mark, on in marks.items():
+            if not on:
+                continue
+            row[mark] = True
+            if mark == "game_winning":
+                out[mark] = describe_score(row)
+            else:
+                out[mark].append(describe_score(row))
+    return out
+
+
+def describe_score(row: dict) -> str:
+    """'Hunter Henry (Patriots), 9-yard touchdown pass from Tommy DeVito, Q4 with
+    0:08 left, Patriots 23-20': one scoring_sequence row as a plain fact."""
+    who = f"{row['scorer']} ({row['team']})" if row.get("scorer") else f"the {row['team']}"
+    if "points" in row:
+        what = row.get("how") or (row.get("play") or f"{row['points']} points").lower()
+        if row.get("yards") is not None:
+            what = f"{row['yards']}-yard {what}"
+        if row.get("passer"):
+            what += f" from {row['passer']}"
+    else:
+        what = "goal"
+        if row.get("assists"):
+            what += f" (assists: {', '.join(row['assists'])})"
+    when = row["period"]
+    if row.get("clock_remaining"):
+        when += f" with {row['clock_remaining']} left"
+    elif row.get("time_in_period"):
+        when += f" at {row['time_in_period']}"
+    return f"{who}, {what}, {when}, {row['score']}"
 
 
 def _scoring_runs(sequence: list, team_key: str, names: dict, sport: str) -> dict:
@@ -318,6 +428,8 @@ def _summary(flow: dict, team_key: str, team: str, opponent: str, sport: str,
                                    ("shorthanded", row.get("shorthanded")),
                                    ("empty net", row.get("empty_net"))) if on]
             what = (row.get("play") or f"{row['points']} points").lower() if sport != "NHL" else "goal"
+            if sport == "NFL" and row.get("scorer"):
+                what += f" by {row['scorer']}"
             bits.append(f"{row['team']} {what} ({when}{', ' + ', '.join(how) if how else ''}), "
                         f"{row['score']}")
         parts.append("Scoring order: " + "; ".join(bits) + ".")
@@ -350,6 +462,12 @@ def _summary(flow: dict, team_key: str, team: str, opponent: str, sport: str,
     return " ".join(parts)
 
 
+def _nhl_player(node: dict) -> str:
+    """'T.J. Hughes' where the feed has a first name, else its own 'J. Peterka'."""
+    first, last = ((node.get(k) or {}).get("default", "") for k in ("firstName", "lastName"))
+    return f"{first} {last}" if first and last else (node.get("name") or {}).get("default", "")
+
+
 def _clock_seconds(value: str) -> int:
     """'09:51' → 591. Unparseable → 0, which keeps the API's own order."""
     try:
@@ -357,6 +475,59 @@ def _clock_seconds(value: str) -> int:
         return int(m) * 60 + int(s)
     except (ValueError, AttributeError):
         return 0
+
+
+# ESPN's scoringPlays text: "Hunter Henry 9 Yd pass from Tommy DeVito (Andy
+# Borregales Kick)", "Kenneth Walker III 2 Yd Rush (...)", "Justin Tucker 27 Yd
+# Field Goal", "Marcus Jones 87 Yd Punt Return (...)".
+_NFL_PLAY = re.compile(r"^(?P<scorer>\D+?)\s+(?P<yards>\d+)\s+(?:Yd|Yard)s?\.?\s+(?P<rest>[^(]+)",
+                       re.IGNORECASE)
+_NFL_PASS = re.compile(r"^pass(?:\s+from\s+(?P<passer>.+))?$", re.IGNORECASE)
+
+
+def parse_nfl_scoring_play(text) -> dict:
+    """
+    {"scorer", "yards", "how", "passer"} from one scoring play's text. Empty when
+    the text is in a shape this does not know (a safety names a team, or nobody):
+    the play then goes out with no name, which is a gap and not a guess.
+    """
+    m = _NFL_PLAY.match(" ".join(str(text or "").split()))
+    if not m:
+        return {}
+    out = {"scorer": m["scorer"].strip(), "yards": int(m["yards"])}
+    rest = m["rest"].strip()
+    catch = _NFL_PASS.match(rest)
+    if catch:
+        out["how"] = "touchdown pass"
+        if catch["passer"]:
+            out["passer"] = catch["passer"].strip()
+    elif rest.lower() in ("rush", "run"):
+        out["how"] = "touchdown run"
+    elif rest.lower() == "field goal":
+        out["how"] = "field goal"
+    elif "conversion" in rest.lower():
+        out["how"] = rest.lower()
+    else:
+        out["how"] = f"{rest.lower()} touchdown"
+    return out
+
+
+def _final_drive_plays(summary: dict) -> set:
+    """Play ids on each team's last possession. A possession that only ran out
+    the clock (kneel-downs) is not one: the drive before it was the last real one."""
+    drives = summary.get("drives")
+    drives = drives.get("previous") if isinstance(drives, dict) else None
+    last: dict = {}
+    for drive in drives or []:
+        if not isinstance(drive, dict):
+            continue
+        plays = [p for p in drive.get("plays") or [] if isinstance(p, dict)]
+        snaps = [p for p in plays if not re.search(
+            r"\bkneels?\b|\bend (?:of )?(?:game|quarter|half)\b|\btimeout\b|\btwo-minute warning\b",
+            str(p.get("text", "")), re.IGNORECASE)]
+        if snaps:
+            last[(drive.get("team") or {}).get("abbreviation")] = {str(p.get("id")) for p in plays}
+    return set().union(*last.values()) if last else set()
 
 
 def nhl_game_flow(game: dict, boston_abbrev: str = "BOS") -> dict | None:
@@ -387,7 +558,10 @@ def nhl_game_flow(game: dict, boston_abbrev: str = "BOS") -> dict | None:
         events.append({"period": period, "boston": b, "opponent": o,
                        "empty_net": g.get("goalModifier") == "empty-net",
                        "time": g.get("timeInPeriod", ""),
-                       "strength": str(g.get("strength") or "").lower()})
+                       "strength": str(g.get("strength") or "").lower(),
+                       "scorer": _nhl_player(g),
+                       "assists": [n for n in (_nhl_player(a) for a in g.get("assists") or []
+                                               if isinstance(a, dict)) if n]})
 
     desc = game.get("periodDescriptor", {}) or {}
     period_type = desc.get("periodType", "REG")
@@ -431,6 +605,7 @@ def nfl_game_flow(summary: dict, boston_abbrev: str = "NE",
         return None
 
     plays = [p for p in summary.get("scoringPlays", []) or [] if isinstance(p, dict)]
+    final_drive = _final_drive_plays(summary)
     events = []
     for p in plays:
         try:
@@ -442,7 +617,9 @@ def nfl_game_flow(summary: dict, boston_abbrev: str = "NE",
         kind = ((p.get("scoringType") or {}).get("displayName")
                 or (p.get("type") or {}).get("text") or "")
         events.append({"period": period, "boston": b, "opponent": o, "empty_net": False,
-                       "time": (p.get("clock") or {}).get("displayValue", ""), "kind": kind})
+                       "time": (p.get("clock") or {}).get("displayValue", ""), "kind": kind,
+                       "final_drive": str(p.get("id")) in final_drive,
+                       **parse_nfl_scoring_play(p.get("text"))})
     labels = dict(NFL_PERIOD_LABELS)
     for n in range(5, (periods_played or 4) + 1):
         labels[n] = "OT" if n == 5 else f"OT{n - 4}"

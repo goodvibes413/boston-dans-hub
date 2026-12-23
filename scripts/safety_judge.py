@@ -28,7 +28,7 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
-from pipeline_dates import as_of_iso
+from pipeline_dates import as_of_iso, day_word, start_hour_et
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -112,6 +112,8 @@ RULE_TITLES = {
     22: "Injured player described as playing",
     23: "Streak claim contradicts the record",
     24: "Player wrongly described as out",
+    25: "Wrong day word for a game",
+    26: "Game-winner credited to the wrong player",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -147,6 +149,8 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("game-winner:", 26),
+    ("day word:", 25),
     ("out-claim:", 24),
     ("streak:", 23),
     ("out-player", 22),
@@ -399,7 +403,7 @@ Review the following sports commentary and return ONLY a JSON object with keys:
   verdict   ("PASS" or "FAIL")
   severity  ("low", "medium" or "high")
   flags     (list of objects — empty list if PASS. Each object is
-             {"rule": <the NUMBER of the rule below that this violates, 1-24>,
+             {"rule": <the NUMBER of the rule below that this violates, 1-26>,
               "detail": "<one sentence naming what in the output violates it,
                           quoting the offending phrase>"})
 
@@ -414,7 +418,7 @@ SCOPE: the CONTENT TO REVIEW is a JSON object with a "headline", a "morning_brew
 unsupported event in the headline is just as serious as one in morning_brew.
 Audit the headline explicitly; do not skip it because it is short.
 Rule 21 is about the "trend_watch" cards, which also appear in the content; read
-them for rule 21 (and the content rules 1-9) only.
+them for rules 21, 23 and 26 (and the content rules 1-9) only.
 
 FAIL if ANY of these are present:
 1. Profanity beyond the persona's PG-13 tier. The persona's ALLOWED tier — do NOT flag these:
@@ -772,6 +776,44 @@ FAIL if ANY of these are present:
     - Skip a team that has no `out` key in team_status: its injury report was
       not fetched.
 
+25. Wrong day word for a game: the output says "tonight", "today", "tomorrow",
+    "yesterday", "last night" or a weekday about a game, and it is not that game's
+    `day_word`. Flag as MEDIUM severity.
+    - Every UPCOMING_SCHEDULE and rolling_7day game carries `day_word`, worked out
+      from TODAY. Copy it; never work one out from a date yourself. Quote the
+      output's word and the game's `day_word` in every flag under this rule.
+    - On 2026-12-22 the brew said "The Bruins are back at it tomorrow on the road
+      against the Islanders". That game's date was 2026-12-22 and its `day_word`
+      was "tonight".
+    - Equal words are fine: "today", "tonight" and "this evening" for an evening
+      game today; "today" and "this afternoon" for an afternoon one; "last night"
+      and "yesterday" for a game marked "last night or yesterday"; the correct
+      weekday name for any game.
+    - A game that is not on the schedule at all is rule 15. A wrong weekday for a
+      result, with no other day word, is rule 17.
+
+26. Game-winner credited to the wrong player: a "game-winning", "winner",
+    "go-ahead", "late touchdown", "last-second", "final drive", "at the very end",
+    "when it mattered most" or "clutch" claim about a Bruins or Patriots game that
+    game_flow.decisive_plays does not support. Flag as MEDIUM severity.
+    - decisive_plays comes from the scoring plays: `game_winning` (one line, or
+      null), `go_ahead`, `late` and `final_drive` (lists). Each line names the
+      scorer, and the passer or the assists.
+    - Any game-winning or go-ahead claim that names a player must name the player
+      on that line. The passer may be credited with the throw and an assist man
+      with the assist, never with the score itself, and nobody else with either.
+    - `game_winning` null means nobody had a game-winner: any such claim is wrong.
+      An empty `late` or `final_drive` list means the same for those words.
+    - On 2026-12-22 the brew had Tommy DeVito "finding Eli Raridon in the end zone
+      to steal a win", and Raridon's trend card said "the game-winning touchdown
+      reception". Raridon scored on the opening drive (49 yards, Q1). Hunter Henry
+      caught the winner, 9 yards with 0:08 left.
+    - Check the headline, morning_brew, news_digest takes and every trend_watch card
+      (`trend` and `dans_take`; a card's sentences are about its `player`).
+    - Skip a game with no decisive_plays: the scoring plays were not fetched. The
+      Celtics and Red Sox have none, so flag a claim about them only when nothing
+      else in SOURCE_DATA or the news_digest headlines supports it.
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -790,7 +832,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead, comeback or scoring run contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead, comeback or scoring run contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24), a game gets the wrong day word (rule 25), or a game-winning, go-ahead, late or clutch claim does not match decisive_plays (rule 26)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -3212,6 +3254,465 @@ def detect_wrong_out_claim(today: dict, status_block, rosters=None) -> list[str]
     return flags
 
 
+# ---------------------------------------------------------------------------
+# Rule 25: day words (2026-12-22)
+# ---------------------------------------------------------------------------
+# "The Bruins are back at it tomorrow on the road against the Islanders", on the
+# day of the game. detect_phantom_game asks whether "tonight" has a game behind
+# it; _gameday_deferrals knows "later this week"; neither ever read "tomorrow".
+
+# (pattern, days from today). Weekdays are handled apart: one can point both ways.
+DAY_WORDS = [
+    # Nobody plays in the morning: "wake up tomorrow morning with two wins".
+    (r"(?<!day after )\btomorrow\b(?! morning|'s (?:brew|post|column|paper))", 1),
+    (r"\btonight\b", 0), (r"\bthis evening\b", 0),
+    (r"\btoday\b", 0), (r"\bthis afternoon\b", 0),
+    (r"(?<!day before )\byesterday\b", -1), (r"\blast night\b(?! before)", -1),
+]
+_DAY_WORD_WEEKDAY = re.compile(
+    rf"\b(?P<which>last |next |this past |this coming )?(?P<day>{'|'.join(WEEKDAY_NAMES)})s?\b"
+    rf"(?! night football)", re.IGNORECASE)
+
+# The clause is about playing a game, still to come or already played.
+DAY_WORD_FORWARD_CUES = PHANTOM_GAME_CUES + [
+    r"\bback (?:on|in|to) (?:the )?(?:ice|court|floor|field|action|garden|fenway)\b",
+    r"\bhosts?\b", r"\bhosting\b", r"\bvisit(?:s|ing)?\b", r"\bfac(?:e|es|ing)\b",
+    r"\btak(?:e|es|ing) on\b", r"\bwelcom(?:e|es|ing)\b", r"\bkick(?:s)?[- ]?off\b",
+    r"\bheads? (?:to|down|up|out|into)\b", r"\bon the road\b", r"\bmeets?\b",
+]
+DAY_WORD_PAST_CUES = [
+    r"\bbeat\b", r"\blost\b", r"\bloss(?:es)?\b", r"\bfell\b", r"\bdropped\b", r"\bwon\b",
+    r"\bwins?\b", r"\bvictory\b", r"\bdefeat(?:ed)?\b", r"\btook\b", r"\bblew\b", r"\bgave up\b",
+    r"\bscored\b", r"\bplayed\b", r"\bsurvived\b", r"\bheld (?:on|off)\b", r"\bknocked off\b",
+    r"\bedged\b", r"\btopped\b", r"\bhandled\b", r"\bembarrassed\b", r"\bran over\b",
+]
+# Another year, or no game at all: not a claim about this week's games.
+_DAY_WORD_SKIP = [r"\b(?:19|20)\d\d\b", r"\bback in\b", r"\blast (?:season|year|spring|winter)\b",
+                  r"\bif (?:we|they|the)\b"] + PHANTOM_NO_GAME_MARKERS
+_DAY_WORD_CLAUSE = re.compile(
+    r"[,;:\u2014]|\s-\s|\b(?:but|while|whereas|before|after|then)\b", re.IGNORECASE)
+# "sox" is us, whoever the opponent is.
+_NOT_AN_OPPONENT = {"sox"}
+
+
+def _clauses(sentence: str) -> list[str]:
+    """Clauses, with a bare lead-in ("Tomorrow, the Bruins ...") joined to the next."""
+    out: list[str] = []
+    for part in _DAY_WORD_CLAUSE.split(sentence):
+        part = part.strip()
+        if not part:
+            continue
+        if out and len(out[-1].split()) <= 3:
+            out[-1] = f"{out[-1]} {part}"
+        else:
+            out.append(part)
+    return out
+
+
+def _day_word_games(schedule, rolling, today_iso: str) -> tuple[dict, dict]:
+    """
+    ({team: [game]}, {team: set of ISO dates the data can speak to}).
+    A game is {"date", "time_et", "opponents", "matchup"}. A date is known when the
+    schedule window covers it (and the team is on the schedule at all: a failed
+    fetcher drops its team silently), or a box score file says played or not.
+    """
+    games: dict = {}
+    known: dict = {}
+    listed = _schedule_games(schedule)
+    dates = [str(g.get("date", ""))[:10] for g in listed]
+    header = schedule if isinstance(schedule, dict) else {}
+    start = max(str(header.get("from_date") or "")[:10], today_iso)
+    end = str(header.get("to_date") or "")[:10] or max(dates, default="")
+
+    def names(game):
+        # Original case: "Heat", "Stars" and "Wild" are teams only when capitalized.
+        out = []
+        for side in (game.get("opponent"), game.get("home_team"), game.get("away_team")):
+            side = str(side or "").strip()
+            if side and side.lower() not in BOSTON_TEAM_FULL_NAMES:
+                out += [n for n in (side, side.split()[-1]) if n.lower() not in _NOT_AN_OPPONENT]
+        return out
+
+    for g, iso in zip(listed, dates):
+        team = _game_team_key(g)
+        if team and iso >= today_iso:
+            games.setdefault(team, []).append({
+                "date": iso, "time_et": g.get("time_et"), "opponents": names(g),
+                "matchup": _matchup_and_time(g)[0]})
+    for team in list(games):
+        try:
+            day, last = date.fromisoformat(start), date.fromisoformat(end)
+        except ValueError:
+            break
+        while day <= last:
+            known.setdefault(team, set()).add(day.isoformat())
+            day += timedelta(days=1)
+    for g in _rolling_games_by_day(rolling):
+        if g["game_date"] < today_iso:
+            opponents = names(g)
+            games.setdefault(g["team"], []).append({
+                "date": g["game_date"], "time_et": None, "opponents": opponents,
+                "matchup": f"{_team_label(g['team'])} vs {opponents[0] if opponents else 'opponent'}"})
+    for entry in (rolling.get("days") or []) if isinstance(rolling, dict) else []:
+        for team in PHANTOM_TEAM_ALIASES:
+            box = ((entry.get(team) or {}).get("boxscore") if isinstance(entry, dict) else None) or {}
+            if "played" in box and "error" not in box and box.get("game_date"):
+                known.setdefault(team, set()).add(str(box["game_date"])[:10])
+    return games, known
+
+
+def _team_label(team_key: str) -> str:
+    return {"redsox": "Red Sox"}.get(team_key, team_key.capitalize())
+
+
+def _day_word_subject(clause: str, at: int, games: dict) -> tuple[list, bool]:
+    """
+    Whose game the day word at `at` is about: [(team, [candidate games])], and
+    whether an opponent settled it. The nearest Boston team or opponent wins.
+    "The Bruins and Celtics are back tomorrow" is a claim about both.
+    """
+    spots = []  # (start, end, team, opponent name or None)
+    for team, patterns in PHANTOM_TEAM_ALIASES.items():
+        spots += [(m.start(), m.end(), team, None)
+                  for p in patterns for m in re.finditer(p, clause, re.IGNORECASE)]
+    boston_here = {s[2] for s in spots}
+    speaks_for_us = bool(boston_here) or bool(re.search(r"\b(?:we|us|our|we're|we'll)\b", clause, re.I))
+    for team, team_games in games.items():
+        if (boston_here and team not in boston_here) or not speaks_for_us:
+            continue  # "the Islanders beat the Rangers last night" is not our game
+        for name in {n for g in team_games for n in g["opponents"]}:
+            spots += [(m.start(), m.end(), team, name)
+                      for m in re.finditer(rf"\b{re.escape(name)}\b", clause)]
+    if not spots:
+        return [], False
+
+    def gap(s):
+        return s[0] - at if s[0] >= at else at - s[1]
+    nearest = min(spots, key=gap)
+    team, opponent = nearest[2], nearest[3]
+    if opponent is None:
+        rivals = {frozenset(g["opponents"]) for g in games.get(team, [])
+                  if any(s[2] == team and s[3] in g["opponents"] for s in spots if s[3])}
+        if len(rivals) == 1:
+            opponent = next(iter(next(iter(rivals))))
+    if opponent is not None:
+        # The Jets and the Rangers are two leagues: every team that plays the name.
+        teams = [s[2] for s in spots if s[3] and s[0] == nearest[0]] or [team]
+        return ([(t, [g for g in games.get(t, []) if opponent in g["opponents"]])
+                 for t in dict.fromkeys(teams)], True)
+    subjects = [team]
+    for s in spots:
+        between = clause[min(s[1], nearest[1]):max(s[0], nearest[0])]
+        if s[3] is None and s[2] != team and re.fullmatch(r"\s*and\s+(?:the\s+)?", between):
+            subjects.append(s[2])
+    return [(t, games.get(t, [])) for t in subjects], False
+
+
+def detect_wrong_day_word(today: dict, schedule, rolling, today_iso: str | None = None,
+                          rosters=None) -> list[str]:
+    """
+    Deterministic pre-pass for rule 25: a day word beside a Boston team or its
+    opponent that is not when that game is.
+
+    Each clause's day words are compared with the dates of the games its nearest
+    team or opponent has. Conservative by construction:
+
+    - The clause must be about a game: it names the opponent, or carries a game cue.
+    - With no team in the clause, the sentence's or paragraph's only team is used,
+      and then only with a cue ("we're back at it tomorrow").
+    - A date the data cannot speak to (outside the schedule window, a failed fetch)
+      never flags.
+    - A bare weekday is right if it fits a game on either side of today, unless the
+      named opponent's games are all on one side.
+    - "tonight" for a game that starts before 4 PM ET, and "this afternoon" for one
+      that starts at 5 PM or later, are wrong too.
+
+    Returns MEDIUM-severity flag strings.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    try:
+        today_obj = date.fromisoformat(today_iso)
+    except ValueError:
+        return []
+    games, known = _day_word_games(schedule, rolling, today_iso)
+    if not games:
+        return []
+
+    def hits(patterns, text):
+        return any(re.search(p, text, re.IGNORECASE) for p in patterns)
+
+    flags: list[str] = []
+    seen = set()
+    for text, item_team in _judged_segments(today, rolling, rosters):
+        paragraph_teams = _teams_named(text, include_venues=True) or ({item_team} - {None})
+        for sentence in _split_sentences(text):
+            if hits(_DAY_WORD_SKIP, sentence):
+                continue
+            sentence_teams = (_teams_named(sentence, include_venues=True)
+                              or _sport_words_named(sentence) or paragraph_teams)
+            for clause in _clauses(sentence):
+                words = [(m, {offset}) for p, offset in DAY_WORDS
+                         for m in re.finditer(p, clause, re.IGNORECASE)]
+                forward, past = hits(DAY_WORD_FORWARD_CUES, clause), hits(DAY_WORD_PAST_CUES, clause)
+                for m in _DAY_WORD_WEEKDAY.finditer(clause):
+                    ahead = (WEEKDAY_NAMES.index(m["day"].capitalize()) - today_obj.weekday()) % 7
+                    which = (m["which"] or "").lower().strip()
+                    back, front = {ahead - 7}, {ahead, ahead + 7} if ahead == 0 else {ahead}
+                    if which in ("last", "this past"):
+                        offsets = back
+                    elif which in ("next", "this coming"):
+                        offsets = {ahead or 7, ahead + 7}
+                    else:
+                        offsets = back | front
+                    words.append((m, offsets))
+                for m, offsets in words:
+                    subjects, by_opponent = _day_word_subject(clause, m.start(), games)
+                    if not subjects:
+                        if len(sentence_teams) != 1 or not (forward or past):
+                            continue
+                        team = next(iter(sentence_teams))
+                        subjects = [(team, games.get(team, []))]
+                    elif not (by_opponent or forward or past):
+                        continue
+                    if 0 in offsets and past and not re.search(r"\btonight|\bevening", m[0], re.I):
+                        continue  # "still sour about that loss today" dates the mood
+                    days = {(today_obj + timedelta(days=o)).isoformat() for o in offsets}
+                    if by_opponent and len(days) > 1:
+                        # "Beat the Chiefs on Saturday": the only Chiefs game is behind
+                        # us, so next Saturday is not what the word means.
+                        sides = {g["date"] >= today_iso for _, gs in subjects for g in gs}
+                        days = {d for d in days if (d >= today_iso) in sides} or days
+                    wrong = _day_word_problem(m[0], days, subjects, known, today_iso)
+                    if wrong is None:
+                        continue
+                    team, game = wrong
+                    key = (team, m[0].lower(), sentence)
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    right = day_word(game["date"], today_iso, game["time_et"])
+                    start = game["time_et"] if game["time_et"] not in (None, "", "TBD") else ""
+                    weekday = date.fromisoformat(game["date"]).strftime("%A")
+                    flags.append(
+                        f"day word: \"{m[0]}\" is wrong for {game['matchup']}. That game is "
+                        f"\"{right}\"{', ' + start if start else ''} ({weekday}, {game['date']}; "
+                        f"today is {today_iso}). Write \"{right}\". Sentence: {sentence[:200]}")
+    return flags
+
+
+def _day_word_problem(word: str, days: set, subjects: list, known: dict,
+                      today_iso: str) -> tuple | None:
+    """
+    (team, the game to name in the flag) when no subject game fits `days`, else None.
+    When one name is two teams' opponent, a fit for either is a fit.
+    """
+    fits = {team: [g for g in team_games if g["date"] in days] for team, team_games in subjects}
+    opponent_shared = len(subjects) > 1 and len({n for _, gs in subjects for g in gs
+                                                 for n in g["opponents"][-1:]}) == 1
+    if opponent_shared and any(fits.values()):
+        return None
+    for team, team_games in subjects:
+        if fits[team]:
+            hours = [start_hour_et(g["time_et"]) for g in fits[team]]
+            if days != {today_iso} or None in hours:
+                continue
+            low = word.lower()
+            if (low in ("tonight", "this evening") and max(hours) < 16) or (
+                    low == "this afternoon" and min(hours) >= 17):
+                return team, fits[team][0]
+            continue
+        if not team_games or not days <= known.get(team, set()):
+            continue
+        target = min(days)
+        ahead = target >= today_iso
+        same_side = [g for g in team_games if (g["date"] >= today_iso) == ahead] or team_games
+        return team, min(same_side, key=lambda g: abs(
+            (date.fromisoformat(g["date"]) - date.fromisoformat(target)).days))
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Rule 26: who scored when it counted (2026-12-22)
+# ---------------------------------------------------------------------------
+# "Tommy DeVito kept his composure when it mattered most, finding Eli Raridon in
+# the end zone to steal a win." Raridon scored on the opening drive. Hunter Henry
+# caught the winner with 0:08 left. game_flow.decisive_plays now names both.
+
+_SCORE_NOUN = (r"(?:touchdowns?|tds?|scores?|field goals?|goals?|catch(?:es)?|receptions?|grabs?|"
+               r"kicks?|strikes?|snipes?|tall(?:y|ies)|markers?)")
+WIN_CLAIMS = [
+    r"\bgame[- ]?winn(?:er|ers|ing)\b(?! (?:drive|streak))", r"\bgame[- ]deciding\b",
+    rf"\b(?:winning|deciding|decisive|walk[- ]?off) {_SCORE_NOUN}\b", r"\bwalk[- ]?off\b",
+    rf"{_SCORE_NOUN}\b[^.;]{{0,40}}\bto (?:win|steal) (?:it|this one|the game|the win|a win)\b",
+    r"\bend zone\b[^.;]{0,40}\bto (?:win|steal) (?:it|this one|the game|the win|a win)\b",
+]
+GO_AHEAD_CLAIMS = [r"\bgo[- ]ahead\b", rf"\b{_SCORE_NOUN} (?:that|to) put (?:us|them|boston|the \w+) (?:up|ahead|in front) for good\b"]
+# A moment: only a claim about a PLAY when a scoring word is in the clause.
+LATE_CLAIMS = [
+    r"\bfinal drive\b", r"\blast[- ](?:second|minute|gasp)\b",
+    r"\b(?:final|last|dying|closing) (?:few )?(?:seconds?|minutes?|moments?)\b",
+    r"\bat the (?:very )?end\b", r"\bwhen it (?:mattered|counted)(?: (?:the )?most)?\b",
+    r"\bwith (?:the game|everything) on the line\b", r"\bwhen (?:the game|everything) was on the line\b",
+    rf"\blate {_SCORE_NOUN}\b",
+]
+CLUTCH_CLAIMS = [r"\bclutch\b"]
+# The player set the winner up, or the clause is about someone's reaction to it.
+WINNER_SKIP = [r"\bset(?:ting)? up\b", r"\bled to\b", r"\bleading to\b", r"\bopened the door\b",
+               r"\bblock(?:ed|s|ing)?\b",
+               # "could not find the end zone when it mattered most" claims no score.
+               r"\b(?:not|never|no|nobody|couldn'?t|didn'?t|can'?t|without)\b"]
+_NICKNAMES = {"pastrnak": ("Pasta",)}
+
+
+def _score_players(row: dict) -> tuple[str, list]:
+    """(scorer, the passer or assist men) of one scoring_sequence row."""
+    helpers = [row["passer"]] if row.get("passer") else []
+    return row.get("scorer") or "", helpers + list(row.get("assists") or [])
+
+
+def _names_in(text: str, players) -> set:
+    """The players in `players` whose last name (or nickname) is in `text`."""
+    found = set()
+    for name in players:
+        last = player_surname(name)
+        forms = [last, last.capitalize()] if last else []
+        full = re.search(rf"(\S*{re.escape(last)})", name, re.IGNORECASE) if last else None
+        if full:
+            forms = [full.group(1)]  # as printed, so "White" is a name and "white" is not
+        forms += _NICKNAMES.get(last.lower(), ()) if last else ()
+        if any(re.search(rf"(?<!\w){re.escape(f)}(?!\w)", text) for f in forms):
+            found.add(name)
+    return found
+
+
+def _winner_segments(today: dict, rolling, rosters) -> list[tuple[str, str | None, str | None]]:
+    """_judged_segments() with, for a trend card's text, the card's own player."""
+    cards = {}
+    for card in today.get("trend_watch") or []:
+        if isinstance(card, dict):
+            for key in ("trend", "dans_take"):
+                if isinstance(card.get(key), str):
+                    cards[card[key]] = str(card.get("player") or "")
+    return [(text, team, cards.get(text)) for text, team in _judged_segments(today, rolling, rosters)]
+
+
+def detect_wrong_game_winner(today: dict, rolling, rosters=None,
+                             today_iso: str | None = None) -> list[str]:
+    """
+    Deterministic pre-pass for rule 26: a game-winning, go-ahead, late or clutch
+    claim about the latest Bruins or Patriots game that its scoring plays rule out.
+
+    - Only a game whose flow carries decisive_plays; anything else is unknown.
+    - A claim is read with the players in its own clause, or a trend card's player
+      when the clause names nobody. The scorer has to be the one the facts mark. A
+      passer or assist man may stand alone ("DeVito's game-winning touchdown pass").
+    - With no player named, it fails only when the facts mark no such score at all.
+    - "At the end", "final drive" and the like need a scoring word in the clause, so
+      a defensive stand on the final drive is left alone.
+    - Hypotheticals, other games and other seasons are skipped, as in rule 20.
+
+    Returns MEDIUM-severity flag strings.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    latest: dict = {}
+    for entry in compute_game_flows(rolling, today_iso):
+        latest.setdefault(entry["team"], entry)
+    latest = {t: e for t, e in latest.items()
+              if isinstance(e["game_flow"].get("decisive_plays"), dict)}
+    if not latest:
+        return []
+
+    players: dict = {}
+    for team, entry in latest.items():
+        names = set()
+        for row in entry["game_flow"].get("scoring_sequence") or []:
+            scorer, helpers = _score_players(row)
+            names |= {n for n in [scorer, *helpers] if n}
+        for p in ((rosters or {}).get(team) or []) if isinstance(rosters, dict) else []:
+            name = p.get("name") if isinstance(p, dict) else p
+            # One entry per surname: the play-by-play's spelling wins.
+            if name and not _names_in(str(name), names):
+                names.add(str(name))
+        players[team] = names
+
+    def first(patterns, text):
+        for p in patterns:
+            m = re.search(p, text, re.IGNORECASE)
+            if m:
+                return m.group(0)
+        return None
+
+    flags: list[str] = []
+    seen = set()
+    for text, item_team, card_player in _winner_segments(today, rolling, rosters):
+        paragraph_teams = _teams_named(text, include_venues=True)
+        for sentence in _split_sentences(text):
+            if any(re.search(p, sentence, re.IGNORECASE) for p in FLOW_SKIP):
+                continue
+            for clause in [c.strip() for c in _CLAUSE_SPLIT.split(sentence) if c.strip()]:
+                win = first(WIN_CLAIMS, clause)
+                go = first(GO_AHEAD_CLAIMS, clause)
+                clutch = first(CLUTCH_CLAIMS, clause)
+                late = first(LATE_CLAIMS, clause)
+                if late and not re.search(rf"\b{_SCORE_NOUN}\b|\bend zone\b", clause, re.IGNORECASE):
+                    late = None
+                if not (win or go or clutch or late) or first(WINNER_SKIP, clause):
+                    continue
+                by_name = {t for t in latest if _names_in(clause, players[t])
+                           or (card_player and _names_in(card_player, players[t]))}
+                teams = (_teams_named(sentence, include_venues=True) & set(latest) or by_name
+                         or ({item_team} & set(latest)) or (paragraph_teams & set(latest)))
+                if len(teams) != 1:
+                    continue
+                team = next(iter(teams))
+                entry = latest[team]
+                named_days = {d for d in WEEKDAY_NAMES if re.search(rf"\b{d}\b", sentence, re.IGNORECASE)}
+                if named_days and named_days != {entry.get("game_day_of_week")}:
+                    continue
+                flow = entry["game_flow"]
+                rows = flow.get("scoring_sequence") or []
+                plays = flow["decisive_plays"]
+                named = _names_in(clause, players[team])
+                if not named and card_player:
+                    named = _names_in(card_player, players[team])
+
+                if win:
+                    claim, marks, fact = win, ("game_winning",), plays.get("game_winning")
+                    if flow.get("decided_in") == "shootout":
+                        continue  # the feed does not say who scored the deciding attempt
+                elif go:
+                    claim, marks = go, ("go_ahead",)
+                    fact = "; ".join(plays.get("go_ahead") or [])
+                else:
+                    claim, marks = late or clutch, ("late", "final_drive", "game_winning")
+                    fact = "; ".join(dict.fromkeys(
+                        (plays.get("late") or []) + (plays.get("final_drive") or [])
+                        + ([plays["game_winning"]] if plays.get("game_winning") else [])))
+                marked = [_score_players(r) for r in rows if any(r.get(k) for k in marks)]
+                if marked and any(not scorer for scorer, _ in marked):
+                    continue  # a marked score with no name in the feed: cannot say who
+                scorers = {scorer for scorer, _ in marked}
+                helpers = {h for _, hs in marked for h in hs}
+                if not marked:
+                    if clutch and not late and not win and not go and not named:
+                        continue
+                elif not named or named & scorers or named <= helpers:
+                    continue
+                key = (team, claim.lower(), sentence)
+                if key in seen:
+                    continue
+                seen.add(key)
+                who = f" for {', '.join(sorted(named - helpers) or sorted(named))}" if named else ""
+                flags.append(
+                    f"game-winner: \"{claim}\"{who} does not match the scoring plays of the "
+                    f"{_team_label(team)} game vs {entry.get('opponent') or 'the opponent'} on "
+                    f"{entry['game_date']}. The facts: {fact or 'no score is marked that way'}. "
+                    f"Sentence: {sentence[:200]}")
+    return flags
+
+
 _SEVERITY_ORDER = ["low", "medium", "high"]
 
 
@@ -3325,6 +3826,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     out_player_flags: list | None = None,
                     streak_flags: list | None = None,
                     out_claim_flags: list | None = None,
+                    day_word_flags: list | None = None,
+                    game_winner_flags: list | None = None,
                     discarded_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
@@ -3349,8 +3852,11 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     out_player = list(out_player_flags or [])
     streak = list(streak_flags or [])
     out_claim = list(out_claim_flags or [])
+    day_words = list(day_word_flags or [])
+    game_winner = list(game_winner_flags or [])
     schedule_related = (phantom + gameday + weekday + venue + season_phase + game_flow
-                        + time_split + out_player + streak + out_claim)
+                        + time_split + out_player + streak + out_claim + day_words
+                        + game_winner)
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -3367,6 +3873,8 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "out_player_flags": out_player,
         "streak_flags": streak,
         "out_claim_flags": out_claim,
+        "day_word_flags": day_words,
+        "game_winner_flags": game_winner,
         "llm_flags": list(llm_flags),
         # Judge flags the data disproves (drop_disproved_weekday_flags); kept
         # for the record, never counted against the output.
@@ -3576,13 +4084,30 @@ def main():
         print(f"  pre-pass: {len(out_claim_flags)} out-claim flag(s) detected", file=sys.stderr)
     pre_pass_flags += out_claim_flags
 
+    # Day-word pre-pass — MEDIUM: "back at it tomorrow" about a game that night sends
+    # a reader to the wrong evening, under a schedule that says otherwise (2026-12-22).
+    day_word_flags = [make_flag(25, f) for f in detect_wrong_day_word(
+        today_obj, schedule, source_data.get("rolling_7day"), today_iso,
+        source_data.get("rosters"))]
+    if day_word_flags:
+        print(f"  pre-pass: {len(day_word_flags)} day-word flag(s) detected", file=sys.stderr)
+    pre_pass_flags += day_word_flags
+
+    # Game-winner pre-pass — MEDIUM: Raridon given the touchdown Henry caught with
+    # eight seconds left (2026-12-22). The scoring plays name the player.
+    game_winner_flags = [make_flag(26, f) for f in detect_wrong_game_winner(
+        today_obj, source_data.get("rolling_7day"), source_data.get("rosters"), today_iso)]
+    if game_winner_flags:
+        print(f"  pre-pass: {len(game_winner_flags)} game-winner flag(s) detected", file=sys.stderr)
+    pre_pass_flags += game_winner_flags
+
     # What rule 17 (and 12, 18) promise the judge: each game's weekday, a
     # YESTERDAY line, and each boxscore's venue_note, the same annotations the
     # writer reads. Only the prompt's copy is annotated; the pre-passes above
     # read the raw store, as their tests do.
     prompt_source = dict(source_data)
     prompt_source["rolling_7day"] = annotate_rolling_venues(
-        annotate_rolling_weekdays(source_data.get("rolling_7day")))
+        annotate_rolling_weekdays(source_data.get("rolling_7day"), today_iso))
     try:
         _today = date.fromisoformat(today_iso)
         _yesterday = _today - timedelta(days=1)
@@ -3649,7 +4174,8 @@ def main():
              "flags": pre_pass_flags + [api_note], "judge_unavailable": True}
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
                         weekday_flags, venue_flags, season_phase_flags, game_flow_flags,
-                        time_split_flags, out_player_flags, streak_flags, out_claim_flags)
+                        time_split_flags, out_player_flags, streak_flags, out_claim_flags,
+                        day_word_flags, game_winner_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -3685,7 +4211,8 @@ def main():
             verdict["verdict"] = "FAIL"
             verdict["severity"] = "low"
         if (phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags
-                or time_split_flags or out_player_flags or streak_flags or out_claim_flags):
+                or time_split_flags or out_player_flags or streak_flags or out_claim_flags
+                or day_word_flags or game_winner_flags):
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
@@ -3695,7 +4222,8 @@ def main():
                     venue_flags=venue_flags, season_phase_flags=season_phase_flags,
                     game_flow_flags=game_flow_flags, time_split_flags=time_split_flags,
                     out_player_flags=out_player_flags, streak_flags=streak_flags,
-                    out_claim_flags=out_claim_flags, discarded_flags=discarded_flags)
+                    out_claim_flags=out_claim_flags, day_word_flags=day_word_flags,
+                    game_winner_flags=game_winner_flags, discarded_flags=discarded_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

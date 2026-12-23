@@ -866,6 +866,8 @@ def publish_evals_to_docs(archive_dir: Path = ARCHIVE_DIR,
             22: "Describes a player on the injury report's out list as playing",
             23: "Calls a run a streak the team's results don't show (one game is not a streak)",
             24: "Calls a player out who isn't on the injury report, or names the wrong Lindholm",
+            25: "Says tonight, tomorrow or last night about a game on another day",
+            26: "Gives a game-winning, go-ahead or late score to a player who didn't score it",
         }
         rules = [
             {"number": n, "title": RULE_TITLES[n], "summary": rule_summaries.get(n, "")}
@@ -1280,6 +1282,8 @@ def main():
                 out_player_flags = enriched.get("out_player_flags", [])
                 streak_flags = enriched.get("streak_flags", [])
                 out_claim_flags = enriched.get("out_claim_flags", [])
+                day_word_flags = enriched.get("day_word_flags", [])
+                game_winner_flags = enriched.get("game_winner_flags", [])
                 # Reported separately: the dashboard maps repetition_check to rule
                 # 10, so a schedule flag folded in there would blame voice repetition
                 # for a phantom game. Fall back to the whole pre-pass list for an
@@ -1291,7 +1295,8 @@ def main():
                      and f not in weekday_flags and f not in venue_flags
                      and f not in season_phase_flags and f not in game_flow_flags
                      and f not in time_split_flags and f not in out_player_flags
-                     and f not in streak_flags and f not in out_claim_flags],
+                     and f not in streak_flags and f not in out_claim_flags
+                     and f not in day_word_flags and f not in game_winner_flags],
                 )
                 evals_doc["pre_pass"] = {
                     "repetition_check": "fail" if repetition_flags else "pass",
@@ -1305,6 +1310,8 @@ def main():
                     "out_player_check": "fail" if out_player_flags else "pass",
                     "streak_check": "fail" if streak_flags else "pass",
                     "out_claim_check": "fail" if out_claim_flags else "pass",
+                    "day_word_check": "fail" if day_word_flags else "pass",
+                    "game_winner_check": "fail" if game_winner_flags else "pass",
                     "flagged_phrases": pre_pass_flags,
                 }
 

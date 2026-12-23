@@ -5,6 +5,33 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2026-12-22 — The wrong night and the wrong hero
+
+Two errors in the Dec 22 post. "The Bruins are back at it tomorrow on the road against the
+Islanders" was about a game that night at 7:00 PM ET. And DeVito found "Eli Raridon in the
+end zone to steal a win": Raridon's touchdown was the opening drive's, and Hunter Henry
+caught the winner with 0:08 left. In both cases every fact in the prompt was right and the
+last step was left to the model.
+- `day_word()` works out tonight / today / tomorrow / last night or yesterday / weekday from
+  the ET run date. Every game in the prompt carries it, and `GAME_DAYS` lists them all.
+- New judge rule 25, with `detect_wrong_day_word()` ahead of the LLM call. No check had ever
+  read the word "tomorrow". Replayed over the 103 posts in git history it fires twice, on this
+  post and on Oct 8 ("at the Garden tomorrow against the Utah Mammoth", played that night).
+- `scoring_sequence` names the scorer, passer and yards (NFL) or scorer and assists (NHL), and
+  `decisive_plays` marks the game-winning, go-ahead, late and final-drive scores. The writer
+  gets them as `DECISIVE_PLAYS` and may use those words only for the players named there.
+- New judge rule 26, with `detect_wrong_game_winner()`. It catches the brew sentence and both
+  halves of Raridon's trend card.
+- Both are MEDIUM: they force a rewrite, and after three failed attempts the post still
+  publishes with a `_quality_warning`, like the other factual rules.
+- The punch-up pass may no longer change a day word or add a "clutch" or a "game-winning".
+- A rule 25 or 26 flag quotes the right time and score, so the retry no longer lists those
+  numbers as unverifiable.
+- The "Wrong day named for a result" count on the archive was a different bug, the judge's own
+  weekday arithmetic, fixed on Dec 21 (next entry but one).
+- Tests: `TestDayWordsAreComputed`, `TestDecisivePlaysNameTheScorer` and
+  `TestRules25And26AreWired`, on ESPN's real scoring plays for the game.
+
 ## 2026-12-21 — "Ten" three times for an official nine
 
 The Dec 21 post (generated on `main`, before this branch's earlier streak fix) said the

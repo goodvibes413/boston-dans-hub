@@ -28,7 +28,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from game_context import neutral_matchup, special_reason
-from pipeline_dates import as_of_iso, et_date_iso, is_upcoming_game
+from pipeline_dates import as_of_iso, day_word, et_date_iso, is_upcoming_game
 from us_holidays import DEFAULT_TRADITIONS, compute_holiday_context, load_traditions
 from pathlib import Path
 
@@ -1548,9 +1548,10 @@ def annotate_rolling_venues(rolling):
     return out
 
 
-def annotate_rolling_weekdays(rolling):
+def annotate_rolling_weekdays(rolling, today_iso: str | None = None):
     """
-    Add a "game_day_of_week" beside every "game_date" in the rolling store.
+    Add a "game_day_of_week" beside every "game_date" in the rolling store, and,
+    when `today_iso` is given, the `day_word` a reader would use for it today.
 
     The Off Days rule already tells Dan to NAME THE DAY FROM THE DATA AND NEVER
     FROM HIS OWN ARITHMETIC — and then points him at UPCOMING_SCHEDULE's
@@ -1590,6 +1591,10 @@ def annotate_rolling_weekdays(rolling):
             day_name = _weekday(out["game_date"])
             if day_name:
                 out["game_day_of_week"] = day_name
+        if today_iso and out.get("game_date") and "day_word" not in out:
+            word = day_word(out["game_date"], today_iso)
+            if word:
+                out["day_word"] = word
         return out
 
     return _walk(rolling)
@@ -1637,6 +1642,7 @@ def compute_games_today(schedule, today_iso: str | None = None) -> list[dict]:
             "time_et":     game.get("time_et", "TBD"),
             "day_of_week": game.get("day_of_week", ""),
             "date":        str(game.get("date", ""))[:10],
+            "day_word":    day_word(game.get("date"), today_iso, game.get("time_et")) or "today",
             # Spelled out for the same reason day_of_week is: home_team/away_team
             # are both here and which one is us is an inference. On 2026-09-26 a
             # home series against the Cubs was written up as a trip to Florida.
@@ -1682,6 +1688,59 @@ def compute_game_flows(rolling, today_iso: str | None = None) -> list[dict]:
             flows.append(entry)
     flows.sort(key=lambda e: e["game_date"], reverse=True)
     return flows
+
+
+def compute_game_days(rolling, schedule, today_iso: str) -> list[str]:
+    """
+    One line per Boston game in the window with its day word already worked out:
+    "Boston Bruins at New York Islanders: tonight, 7:00 PM ET (Tuesday, 2026-12-22)".
+
+    2026-12-22: that game was in UPCOMING_SCHEDULE and in GAMES_TODAY, and the
+    brew still said "tomorrow". Every date was right; the word was the model's own.
+    """
+    lines = []
+    for game in schedule_for_prompt(schedule, today_iso)["games"]:
+        if not game.get("day_word"):
+            continue
+        start = game.get("time_et") or "TBD"
+        lines.append(f"{game['matchup']}: {game['day_word']}, "
+                     f"{start if start != 'TBD' else 'time not announced'} "
+                     f"({game.get('day_of_week') or 'day unknown'}, {game['date']})")
+    played = []
+    for team_key in TEAM_KEYS:
+        for game in _extract_team_games(rolling, team_key):
+            gdate = str(game.get("game_date", ""))[:10]
+            word = day_word(gdate, today_iso)
+            if not game.get("played") or not word or gdate >= today_iso:
+                continue
+            opponent = (game.get("opponent") or _opponent_of({"team": team_key, **game})
+                        or "opponent not in the data")
+            line = (f"{BOSTON_TEAM_DISPLAY_NAMES.get(team_key, team_key)} vs {opponent}: {word} "
+                    f"({date.fromisoformat(gdate).strftime('%A')}, {gdate}, already played)")
+            if (gdate, line) not in played:
+                played.append((gdate, line))
+    return lines + [line for _, line in sorted(played, key=lambda p: p[0], reverse=True)]
+
+
+def compute_decisive_plays(rolling, today_iso: str | None = None) -> list[str]:
+    """
+    The scores that may be called game-winning, go-ahead, late or final-drive, in
+    plain lines, from each game_flow's `decisive_plays`. A flow built before that
+    key existed is left out: it is unknown, not "nothing was decisive".
+    """
+    lines = []
+    for entry in compute_game_flows(rolling, today_iso):
+        plays = entry["game_flow"].get("decisive_plays")
+        if not isinstance(plays, dict):
+            continue
+        name = BOSTON_TEAM_DISPLAY_NAMES.get(entry["team"], entry["team"])
+        lines.append(f"{name} vs {entry['opponent']} ({entry.get('game_day_of_week', '')}, "
+                     f"{entry['game_date']}):")
+        lines.append(f"  Game-winning score: {plays.get('game_winning') or 'NONE. Nobody had one.'}")
+        for key, label in (("go_ahead", "Go-ahead scores"), ("late", "Late scores"),
+                           ("final_drive", "Scores on a team's final drive")):
+            lines.append(f"  {label}: {'; '.join(plays.get(key) or []) or 'NONE.'}")
+    return lines
 
 
 def _add_game_context(entry: dict, game: dict) -> dict:
@@ -1732,7 +1791,7 @@ def compute_special_games(schedule, today_iso: str | None = None,
     raw = schedule.get("games", []) if isinstance(schedule, dict) else (schedule or [])
     games = [g for g in raw if isinstance(g, dict)] if isinstance(raw, list) else []
     special = []
-    for game, entry in zip(games, schedule_for_prompt(games)["games"]):
+    for game, entry in zip(games, schedule_for_prompt(games, today_iso)["games"]):
         why = special_reason(game)
         if not why or not (today_iso <= entry.get("date", "") <= last):
             continue
@@ -1740,7 +1799,7 @@ def compute_special_games(schedule, today_iso: str | None = None,
     return special
 
 
-def schedule_for_prompt(schedule) -> dict:
+def schedule_for_prompt(schedule, today_iso: str | None = None) -> dict:
     """
     The copy of upcoming_schedule.json that a MODEL reads: Boston-time fields only.
 
@@ -1756,10 +1815,13 @@ def schedule_for_prompt(schedule) -> dict:
     Every game keeps `date` (the ET calendar date; a timestamp is converted with
     pipeline_dates.et_date_iso(), never sliced), `day_of_week`,
     `time_et`, `team`, `sport`, `matchup`, `home_or_away`, `venue` and
-    `season_type`, plus the doubleheader marker when there is one. The
+    `season_type`, plus the doubleheader marker when there is one and `day_word`
+    ("tonight", "tomorrow", "Friday"), worked out against `today_iso`. The
     deterministic checks keep reading the full file; this view is only for
     prompts. Accepts the dict or a bare games list, like _schedule_games().
     """
+    if today_iso is None:
+        today_iso = as_of_iso()
     if isinstance(schedule, list):
         games, header = schedule, {}
     elif isinstance(schedule, dict):
@@ -1788,6 +1850,9 @@ def schedule_for_prompt(schedule) -> dict:
             "sport":       game.get("sport", ""),
             "matchup":     f"{away} at {home}" if away and home else (home or away),
         }
+        word = day_word(entry["date"], today_iso, entry["time_et"])
+        if word:
+            entry["day_word"] = word
         if boston and (home or away):
             entry["home_or_away"] = "home" if str(home).strip() == boston else "away"
         if game.get("venue"):
@@ -1988,6 +2053,16 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             f"result happened, this is the day and this is its name.\n"
         )
     message += "\n"
+    game_days = compute_game_days(rolling, schedule, today_iso)
+    if game_days:
+        message += (
+            "GAME_DAYS (the day word for every game, already worked out from TODAY. When you "
+            "say WHEN a game is or was, use the word on its line and no other: 'tonight', "
+            "'today', 'tomorrow', 'last night', 'yesterday' and weekday names are facts, not "
+            "style. A 'today' game that starts in the afternoon can be 'this afternoon'. For a "
+            "game marked 'last night or yesterday', either word is right):\n- "
+            + "\n- ".join(game_days) + "\n\n"
+        )
     # Holidays are computed, never left for the model to notice. On Thanksgiving
     # 2026 TODAY said "2026-11-26 (Thursday)" and nothing else, and Dan wrote a
     # straight Bruins recap. See scripts/us_holidays.py and Holiday Mode in the
@@ -2029,6 +2104,17 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
             "with no entry here (the Celtics always) has no flow data: say who won "
             "and by how much, and make no tie, lead, comeback or scoring-run claim):\n"
             f"{json.dumps(game_flows, indent=2)}\n\n"
+        )
+    decisive = compute_decisive_plays(rolling, today_iso)
+    if decisive:
+        message += (
+            "DECISIVE_PLAYS (who scored when it counted, from the play-by-play. These lines are "
+            "the ONLY license for 'game-winning', 'the winner', 'go-ahead', 'late touchdown', "
+            "'final drive', 'last-second', 'at the end', 'when it mattered' and 'clutch'. Give "
+            "each one to the player named on that line. A touchdown in a player's box score "
+            "line says nothing about WHEN he scored: look him up in `scoring_sequence`. A game "
+            "with no lines here gets none of these words):\n"
+            + "\n".join(decisive) + "\n\n"
         )
     if emotional_context:
         message += (
@@ -2079,7 +2165,7 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
     # that turned an 8 PM Tuesday game into a Wednesday one on 2026-12-01.
     message += (
         "UPCOMING_SCHEDULE (every `date` is the Boston calendar date):\n"
-        f"{json.dumps(schedule_for_prompt(schedule), indent=2)}\n\n"
+        f"{json.dumps(schedule_for_prompt(schedule, today_iso), indent=2)}\n\n"
     )
     # Hoisted out of UPCOMING_SCHEDULE rather than left for the model to find.
     # See compute_games_today() for the Patriots game that got buried there.
@@ -2379,6 +2465,9 @@ HARD CONSTRAINTS:
   you may rewrite only their dans_take text — and those SHOULD get funnier too. A trend card's
   dans_take keeps the draft's verdict on the player: a Heater take still praises him, a Cold Snap
   or Slump take still rips him.
+- Keep every day word (tonight, tomorrow, last night, a weekday) exactly as the draft has it.
+- Do not call a play or player game-winning, go-ahead, late, last-second, final-drive or clutch
+  unless the draft already does, about that same player.
 - Do not touch box_scores or schedule.
 - All voice rules still apply: PG-13 tier, no em dashes, never start a sentence with a digit.
 
@@ -2559,7 +2648,7 @@ def main():
         compute_emotional_context(rolling, grudges), team_status)
     # Weekday names attached to results BEFORE the store reaches the prompt, so
     # Dan copies the day rather than deriving it. See annotate_rolling_weekdays().
-    rolling = annotate_rolling_venues(annotate_rolling_weekdays(rolling))
+    rolling = annotate_rolling_venues(annotate_rolling_weekdays(rolling, today_iso))
     games_today = compute_games_today(schedule, today_iso)
     special_games = compute_special_games(schedule, today_iso)
     for g in special_games:
@@ -2627,7 +2716,11 @@ def main():
         print(f"  correction mode: regenerating with judge feedback")
         # Extract any numbers from the flags so Dan can't re-use them
         import re as _re
-        flagged_numbers = sorted(set(_re.findall(r"\b\d+(?:\.\d+)?\b", correction_notes)))
+        # Rules 25 and 26 quote the correct time and score in the flag itself;
+        # listing those as unverifiable would ban the fix.
+        checkable = "\n".join(line for line in correction_notes.splitlines()
+                              if not _re.search(r"\brule (?:25|26) \(", line))
+        flagged_numbers = sorted(set(_re.findall(r"\b\d+(?:\.\d+)?\b", checkable)))
         numbers_warning = ""
         if flagged_numbers:
             numbers_warning = (
