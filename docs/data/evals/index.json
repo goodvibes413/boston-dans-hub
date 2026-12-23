@@ -1,10 +1,10 @@
 {
   "available_dates": [
-    "2026-12-18",
     "2026-12-19",
     "2026-12-20",
     "2026-12-21",
-    "2026-12-22"
+    "2026-12-22",
+    "2026-12-23"
   ],
   "rules": [
     {
@@ -126,6 +126,16 @@
       "number": 24,
       "title": "Player wrongly described as out",
       "summary": "Calls a player out who isn't on the injury report, or names the wrong Lindholm"
+    },
+    {
+      "number": 25,
+      "title": "Wrong day word for a game",
+      "summary": "Says tonight, tomorrow or last night about a game on another day"
+    },
+    {
+      "number": 26,
+      "title": "Game-winner credited to the wrong player",
+      "summary": "Gives a game-winning, go-ahead or late score to a player who didn't score it"
     }
   ],
   "summary_5day": {
@@ -135,24 +145,24 @@
     "stale": 0,
     "most_flagged_rules": [
       {
-        "rule": 17,
-        "count": 5,
-        "title": "Wrong day named for a result"
-      },
-      {
         "rule": 12,
-        "count": 3,
+        "count": 5,
         "title": "Game coverage gap"
       },
       {
         "rule": 10,
-        "count": 2,
+        "count": 4,
         "title": "Voice repetition"
+      },
+      {
+        "rule": 17,
+        "count": 4,
+        "title": "Wrong day named for a result"
       }
     ],
     "rule15_agreement": {
       "deterministic": 0,
-      "llm": 2,
+      "llm": 1,
       "both": 0
     }
   }
