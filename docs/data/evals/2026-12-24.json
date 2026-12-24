@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-24",
+  "generated_at": "2026-12-24T15:09:06.103775+00:00",
+  "outcome": "retry",
+  "winning_attempt": 1,
+  "total_attempts": 3,
+  "generation_seconds": 139.6,
+  "pre_pass": {
+    "repetition_check": "fail",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "fail",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "out_claim_check": "pass",
+    "day_word_check": "pass",
+    "game_winner_check": "pass",
+    "flagged_phrases": [
+      {
+        "rule": 10,
+        "detail": "repetition: number-masked sentence skeleton \"in jersey it is a # oclock kickoff and my stomach is already\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      },
+      {
+        "rule": 10,
+        "detail": "repetition: number-masked sentence skeleton \"# to # loss to the islanders\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      },
+      {
+        "rule": 21,
+        "detail": "time split: Jayson Tatum's card says \"in overtime\", but nothing in the input splits those stats by half, quarter or period; they are full-game totals (only NHL goals carry a period). Drop the qualifier. Text: He carried the load in overtime and looked every bit like the leader we need."
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "low",
+      "flags": [
+        {
+          "rule": 10,
+          "detail": "repetition: formulaic paragraph opener \"the patriots are ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        }
+      ],
+      "duration_seconds": 3.5
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 12,
+          "detail": "The Bruins played the Islanders on 2026-12-22 and the morning_brew fails to mention the game at all."
+        },
+        {
+          "rule": 16,
+          "detail": "The Patriots play on 2026-12-27, but the morning_brew fails to provide any forward-looking coverage of the game."
+        }
+      ],
+      "duration_seconds": 1.5
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "high",
+      "flags": [
+        {
+          "rule": 15,
+          "detail": "The content claims the Bruins play the Islanders 'this Saturday' when the upcoming schedule lists the Islanders at Bruins on Saturday, 2026-12-26, but the content incorrectly implies a rematch of the game played on Tuesday, 2026-12-22, which is not a rematch."
+        },
+        {
+          "rule": 19,
+          "detail": "The content frames the Bruins as if they are in-season with playoff hopes ('Uncle Carmine thinks we are just saving our energy for the playoffs'), despite the Bruins being eliminated from the 2026 NHL Playoffs."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"in jersey it is a # oclock kickoff and my stomach is already\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"# to # loss to the islanders\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 21,
+          "detail": "time split: Jayson Tatum's card says \"in overtime\", but nothing in the input splits those stats by half, quarter or period; they are full-game totals (only NHL goals carry a period). Drop the qualifier. Text: He carried the load in overtime and looked every bit like the leader we need."
+        },
+        {
+          "rule": 12,
+          "detail": "coverage window: the celtics played Portland Trail Blazers on 2026-12-23 and the morning_brew never mentions that game. Recap THAT game. Do not write up a game played today, even if you know the result."
+        }
+      ],
+      "duration_seconds": 1.6
+    }
+  ]
+}

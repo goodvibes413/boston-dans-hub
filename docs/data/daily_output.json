@@ -1,67 +1,62 @@
 {
-  "headline": "Bruins are sinking fast while the Patriots prep for Sunday",
+  "headline": "Tatum and the C's survive overtime thriller to hit double digits",
   "morning_brew": [
-    "Another night, another absolute disaster on the ice. The Bruins are mired in a four-game losing skid after a pathetic five-to-two loss to the Islanders last night, and I am beyond sick of it. We never even held a lead, the defense looked like a bunch of traffic cones, and at this point, I am watching these games the way you watch a car crash. Jeremy Swayman didn't have his best stuff with nineteen saves, and when you can't get a stop in the defensive zone, you aren't winning in this league. This team has me watching through my fingers.",
-    "The Patriots are the only thing keeping this city's heart beating, still riding high after that massive thriller in Kansas City. I am still buzzing, but the focus has to shift immediately to Sunday's matchup against the Jets in Jersey. It is a one o'clock kickoff and my stomach is already in knots because we know how these divisional games go. Tommy DeVito has been a gamer, but we need the whole squad to show up if we want to keep this momentum rolling into the new year.",
-    "The Celtics are back at the Garden tonight to host the Portland Trail Blazers, and thank hell for that. They are on a nine-game heater and are the only team in town that doesn't make me want to throw my remote through the drywall. Tipoff is at seven-thirty, and I will be glued to the TV, just praying to see them keep playing the kind of basketball that actually makes sense. As for the Red Sox, it is still the dead of winter, so we just have to keep ourselves busy with trade rumors until pitchers and catchers report."
+    "Merry Christmas Eve from the CVS parking lot where I am still trying to find a halfway decent gift. If you're looking for a gift that keeps on giving, just look at the C's, who extended their win streak to ten games with a gut-check 107-104 overtime victory over the Trail Blazers last night. It wasn't the cleanest game, and watching us shoot that poorly from deep had me pacing the floor like I was waiting for a late T train, but Jayson Tatum stepped up with twenty-six points to keep the momentum alive. Neemias Queta was an absolute monster on the glass with sixteen boards, and honestly, that\u2019s the kind of gritty win that makes me feel like a genius for sitting through the slow starts.",
+    "The Patriots are rightfully soaking up the spotlight this holiday week while the city debates everything from Antonio Brown's new stand-up career to our playoff odds. I'm choosing to stay focused on the real gift, which is watching this squad claw its way into the conversation with a chance to make some noise. Sunday's trip to the Jets is going to be another test of whether this team is for real, but if they play with that same street-fighter mentality they showed in Kansas City, I like our chances. It is a long way from the despair of last year, and I am here for it.",
+    "As for the rest of the Hub, the Bruins are in the middle of a tough four-game losing skid and could really use a holiday miracle to reset before the schedule gets any tougher. I'll be keeping my fingers crossed for a turnaround when they get back on the ice this weekend, provided they stop playing like they're on skates made of butter. Until then, I'm heading inside to help with the Feast of the Seven Fishes and trying to ignore the fact that I haven't wrapped a single thing. Happy holidays to all my fellow die-hards, and let's hope Santa brings us a few more wins to ring in the new year."
   ],
   "trend_watch": [
     {
-      "category": "Cold Snap",
-      "player": "Jeremy Swayman",
-      "trend": "Swayman stopped nineteen of twenty-four shots in a five-to-two loss to the Islanders.",
-      "dans_take": "He wasn't the only one at fault, but we need more than a sub-eight-hundred save percentage if we want to snap this losing skid before I lose my mind."
-    },
-    {
       "category": "Heater",
-      "player": "Pavel Zacha",
-      "trend": "Zacha scored a power-play goal in the third period and finished the night with two points.",
-      "dans_take": "At least he showed some pulse on the power play, but it was far too little and way too late."
+      "player": "Jayson Tatum",
+      "trend": "Jayson Tatum scored twenty-six points, pulled down six rebounds, and dished out four assists in the overtime victory.",
+      "dans_take": "He didn't have his best shot, but he hit the big buckets when the game was on the line."
     },
     {
-      "category": "Depth Watch",
-      "player": "JJ Peterka",
-      "trend": "Peterka scored his lone goal in the second period of the loss to the Islanders.",
-      "dans_take": "He found the back of the net, but the rest of the bottom six needs to wake up before this team completely falls off the rails."
+      "category": "Bench Spark",
+      "player": "Neemias Queta",
+      "trend": "Neemias Queta dominated the paint with seventeen points and sixteen rebounds while shooting a perfect three-for-three from beyond the arc.",
+      "dans_take": "When a seven-footer hits all his threes and grabs sixteen boards, you just tip your cap and thank the basketball gods."
+    },
+    {
+      "category": "Bench Spark",
+      "player": "Derrick White",
+      "trend": "Derrick White contributed fifteen points, nine rebounds, and four steals to help secure the win.",
+      "dans_take": "He is the ultimate glue guy who does all the dirty work while everyone else is busy posing for the highlight reels."
     }
   ],
   "news_digest": [
     {
-      "headline": "NFL Week 16 latest intel, buzz questions, news, fantasy tips: What we're hearing",
-      "url": "https://www.espn.com/nfl/story/_/id/50858076/week-16-buzz-predictions-coaching-graziano-fowler-2026",
-      "dans_take": "Everyone is obsessing over Maye's status and the coaching carousel, but my only concern is crushing the Jets on Sunday."
+      "headline": "Boston hosts Miami in Christmas day action",
+      "url": "http://www.espn.com/nba/preview?gameId=401909098",
+      "dans_take": "A Christmas day showdown against the Heat is exactly the kind of test this win streak needs to stay sharp."
     },
     {
-      "headline": "NBA Power Rankings: The holiday wish list for every team",
-      "url": "https://www.espn.com/nba/story/_/id/50861617/nba-power-rankings-holiday-wish-list-every-team",
-      "dans_take": "The C's are sitting pretty at the top, and my only wish is for them to stay healthy and keep this streak alive."
-    },
-    {
-      "headline": "Schaefer scores on 1st two shifts, leads Islanders to a 5-2 win over Bruins",
-      "url": "http://www.espn.com/nhl/recap?gameId=401892984",
-      "dans_take": "Getting punched in the teeth on the first two shifts of the game is a real quick way to ruin a Tuesday."
+      "headline": "Antonio Brown, putting troubles behind him, tries stand-up comedy",
+      "url": "https://www.espn.com/nfl/story/_/id/50868984/antonio-brown-felony-bankrupt-stand-comedy-belichick",
+      "dans_take": "I do not know what is weirder, the stand-up set or the fact that Belichick actually picked up the phone."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-22",
-      "played": false,
+      "home_team": "Boston Celtics",
+      "away_team": "Portland Trail Blazers",
+      "home_score": 107,
+      "away_score": 104,
+      "game_date": "2026-12-23",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Islanders",
-      "away_team": "Boston Bruins",
-      "home_score": 5,
-      "away_score": 2,
-      "game_date": "2026-12-22",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-23",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -69,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-22",
+      "game_date": "2026-12-23",
       "played": false,
       "season_type": "offseason"
     },
@@ -79,18 +74,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-22",
+      "game_date": "2026-12-23",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-23",
-      "matchup": "Portland Trail Blazers at Boston Celtics",
-      "day_of_week": "Wednesday",
-      "time_et": "7:30 PM ET"
-    },
     {
       "date": "2026-12-25",
       "matchup": "Miami Heat at Boston Celtics",
@@ -139,32 +128,32 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 10.87,
-      "prompt_tokens": 50788,
-      "output_tokens": 1529,
+      "seconds": 5.83,
+      "prompt_tokens": 47272,
+      "output_tokens": 1458,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.66,
-      "prompt_tokens": 21350,
-      "output_tokens": 1548,
+      "seconds": 11.05,
+      "prompt_tokens": 21285,
+      "output_tokens": 1489,
       "thinking_tokens": null
     }
   ],
   "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-23T15:17:23.724140+00:00",
+  "generated_at": "2026-12-24T15:11:25.718927+00:00",
   "_quality_warning": true,
   "_quality_flags": [
     {
       "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"on the ice the bruins are\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "repetition: formulaic paragraph opener \"the patriots are ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-23",
+    "as_of": "2026-12-24",
     "teams": [
       {
         "team": "celtics",
@@ -172,26 +161,26 @@
         "sport": "NBA",
         "phase": "regular",
         "opener": false,
-        "record": "21-8",
+        "record": "22-8",
         "last": {
-          "date": "2026-12-20",
-          "day_of_week": "Sunday",
-          "opponent": "Detroit Pistons",
+          "date": "2026-12-23",
+          "day_of_week": "Wednesday",
+          "opponent": "Portland Trail Blazers",
           "home": true,
-          "boston_score": 118,
-          "opponent_score": 115,
+          "boston_score": 107,
+          "opponent_score": 104,
           "result": "W",
           "season_type": "regular"
         },
         "next": {
-          "date": "2026-12-23",
-          "day_of_week": "Wednesday",
-          "time_et": "7:30 PM ET",
-          "opponent": "Portland Trail Blazers",
+          "date": "2026-12-25",
+          "day_of_week": "Friday",
+          "time_et": "2:30 PM ET",
+          "opponent": "Miami Heat",
           "home": true,
           "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-24T00:30:00Z"
+          "is_today": false,
+          "datetime_utc": "2026-12-25T19:30:00Z"
         }
       },
       {
@@ -262,5 +251,5 @@
       }
     ]
   },
-  "date": "2026-12-23"
+  "date": "2026-12-24"
 }
