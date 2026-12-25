@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-25",
+  "generated_at": "2026-12-25T15:16:27.492684+00:00",
+  "outcome": "retry",
+  "winning_attempt": 2,
+  "total_attempts": 2,
+  "generation_seconds": 33.8,
+  "pre_pass": {
+    "repetition_check": "pass",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "out_claim_check": "pass",
+    "day_word_check": "pass",
+    "game_winner_check": "pass",
+    "flagged_phrases": []
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 12,
+          "detail": "The Celtics played the Portland Trail Blazers on 2026-12-23 and the morning_brew fails to mention the game at all."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"it is a long way from the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"makes me feel like a genius for\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"is exactly the kind of test\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"to all my fellow die hards\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        }
+      ],
+      "duration_seconds": 25.9
+    },
+    {
+      "attempt": 2,
+      "verdict": "PASS",
+      "severity": "low",
+      "flags": [],
+      "duration_seconds": 1.1
+    }
+  ]
+}

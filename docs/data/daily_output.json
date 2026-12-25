@@ -1,51 +1,34 @@
 {
-  "headline": "Tatum and the C's survive overtime thriller to hit double digits",
+  "headline": "Celtics look to keep the holiday spirit alive against Miami today",
   "morning_brew": [
-    "Merry Christmas Eve from the CVS parking lot where I am still trying to find a halfway decent gift. If you're looking for a gift that keeps on giving, just look at the C's, who extended their win streak to ten games with a gut-check 107-104 overtime victory over the Trail Blazers last night. It wasn't the cleanest game, and watching us shoot that poorly from deep had me pacing the floor like I was waiting for a late T train, but Jayson Tatum stepped up with twenty-six points to keep the momentum alive. Neemias Queta was an absolute monster on the glass with sixteen boards, and honestly, that\u2019s the kind of gritty win that makes me feel like a genius for sitting through the slow starts.",
-    "The Patriots are rightfully soaking up the spotlight this holiday week while the city debates everything from Antonio Brown's new stand-up career to our playoff odds. I'm choosing to stay focused on the real gift, which is watching this squad claw its way into the conversation with a chance to make some noise. Sunday's trip to the Jets is going to be another test of whether this team is for real, but if they play with that same street-fighter mentality they showed in Kansas City, I like our chances. It is a long way from the despair of last year, and I am here for it.",
-    "As for the rest of the Hub, the Bruins are in the middle of a tough four-game losing skid and could really use a holiday miracle to reset before the schedule gets any tougher. I'll be keeping my fingers crossed for a turnaround when they get back on the ice this weekend, provided they stop playing like they're on skates made of butter. Until then, I'm heading inside to help with the Feast of the Seven Fishes and trying to ignore the fact that I haven't wrapped a single thing. Happy holidays to all my fellow die-hards, and let's hope Santa brings us a few more wins to ring in the new year."
+    "Merry Christmas from the Hub, where the only thing on my mind is our boys in green taking the floor at the Garden this afternoon. It is a festive day to be a fan, and seeing the Celtics sitting on top of the Eastern Conference feels like the best gift under the tree. My pops always says the best holiday tradition is watching a winner, and after that gritty overtime thriller against the Trail Blazers on Wednesday, I am ready to see if they can bring that same intensity when the Heat come into town.",
+    "The Heat are a team that always seems to have our number when the lights get bright, and today is going to be a real test of whether this team has the maturity to keep their focus during the holiday break. Jayson Tatum has been playing out of his mind lately, and as long as the supporting cast stays locked in on defense, I like our chances to defend the home court. It is a weird schedule playing on Christmas, but I will be there with my plate of leftovers, cheering like my life depends on it.",
+    "While we wait for tipoff, I am still trying to process the rest of the city's sports landscape. The Bruins are going through a brutal stretch right now and I am praying the holiday break gives them the reset they desperately need before they face the Islanders tomorrow night. Meanwhile, I am keeping one eye on the Patriots as they prep for their own big divisional clash on Sunday. I hope everyone has a fantastic holiday with their people, and let's hope the Garden is rocking later today."
   ],
   "trend_watch": [
     {
       "category": "Heater",
       "player": "Jayson Tatum",
-      "trend": "Jayson Tatum scored twenty-six points, pulled down six rebounds, and dished out four assists in the overtime victory.",
-      "dans_take": "He didn't have his best shot, but he hit the big buckets when the game was on the line."
-    },
-    {
-      "category": "Bench Spark",
-      "player": "Neemias Queta",
-      "trend": "Neemias Queta dominated the paint with seventeen points and sixteen rebounds while shooting a perfect three-for-three from beyond the arc.",
-      "dans_take": "When a seven-footer hits all his threes and grabs sixteen boards, you just tip your cap and thank the basketball gods."
-    },
-    {
-      "category": "Bench Spark",
-      "player": "Derrick White",
-      "trend": "Derrick White contributed fifteen points, nine rebounds, and four steals to help secure the win.",
-      "dans_take": "He is the ultimate glue guy who does all the dirty work while everyone else is busy posing for the highlight reels."
+      "trend": "Tatum poured in twenty-six points to carry the offense against Portland on Wednesday night.",
+      "dans_take": "He is playing like a man possessed, and honestly, I hope he never stops."
     }
   ],
   "news_digest": [
     {
       "headline": "Boston hosts Miami in Christmas day action",
       "url": "http://www.espn.com/nba/preview?gameId=401909098",
-      "dans_take": "A Christmas day showdown against the Heat is exactly the kind of test this win streak needs to stay sharp."
-    },
-    {
-      "headline": "Antonio Brown, putting troubles behind him, tries stand-up comedy",
-      "url": "https://www.espn.com/nfl/story/_/id/50868984/antonio-brown-felony-bankrupt-stand-comedy-belichick",
-      "dans_take": "I do not know what is weirder, the stand-up set or the fact that Belichick actually picked up the phone."
+      "dans_take": "The Garden is going to be electric and I am here for every single second of it."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Boston Celtics",
-      "away_team": "Portland Trail Blazers",
-      "home_score": 107,
-      "away_score": 104,
-      "game_date": "2026-12-23",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-24",
+      "played": false,
       "season_type": "regular"
     },
     "bruins": {
@@ -54,7 +37,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-23",
+      "game_date": "2026-12-24",
       "played": false,
       "season_type": "unknown"
     },
@@ -64,7 +47,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-23",
+      "game_date": "2026-12-24",
       "played": false,
       "season_type": "offseason"
     },
@@ -74,7 +57,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-23",
+      "game_date": "2026-12-24",
       "played": false,
       "season_type": "regular"
     }
@@ -121,6 +104,18 @@
       "matchup": "Boston Celtics at Chicago Bulls",
       "day_of_week": "Wednesday",
       "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Bruins at Chicago Blackhawks",
+      "day_of_week": "Friday",
+      "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Celtics at Utah Jazz",
+      "day_of_week": "Friday",
+      "time_et": "9:30 PM ET"
     }
   ],
   "_timings": [
@@ -128,32 +123,48 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 5.83,
-      "prompt_tokens": 47272,
-      "output_tokens": 1458,
+      "seconds": 3.99,
+      "prompt_tokens": 46930,
+      "output_tokens": 1077,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 11.05,
-      "prompt_tokens": 21285,
-      "output_tokens": 1489,
+      "seconds": 2.42,
+      "prompt_tokens": 20894,
+      "output_tokens": 1083,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-24T15:11:25.718927+00:00",
-  "_quality_warning": true,
-  "_quality_flags": [
+  "_grounding": "off",
+  "generated_at": "2026-12-25T15:17:01.330590+00:00",
+  "_regenerated": true,
+  "_regeneration_reason": [
+    {
+      "rule": 12,
+      "detail": "The Celtics played the Portland Trail Blazers on 2026-12-23 and the morning_brew fails to mention the game at all."
+    },
     {
       "rule": 10,
-      "detail": "repetition: formulaic paragraph opener \"the patriots are ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "repetition: number-masked sentence skeleton \"it is a long way from the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"makes me feel like a genius for\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"is exactly the kind of test\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+    },
+    {
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"to all my fellow die hards\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-24",
+    "as_of": "2026-12-25",
     "teams": [
       {
         "team": "celtics",
@@ -179,7 +190,7 @@
           "opponent": "Miami Heat",
           "home": true,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-25T19:30:00Z"
         }
       },
@@ -251,5 +262,5 @@
       }
     ]
   },
-  "date": "2026-12-24"
+  "date": "2026-12-25"
 }

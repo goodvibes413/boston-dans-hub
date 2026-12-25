@@ -1,0 +1,225 @@
+{
+  "date": "2026-12-25",
+  "generated_at": "2026-12-25T15:17:01.330590+00:00",
+  "headline": "Celtics look to keep the holiday spirit alive against Miami today",
+  "morning_brew": [
+    "Merry Christmas from the Hub, where the only thing on my mind is our boys in green taking the floor at the Garden this afternoon. It is a festive day to be a fan, and seeing the Celtics sitting on top of the Eastern Conference feels like the best gift under the tree. My pops always says the best holiday tradition is watching a winner, and after that gritty overtime thriller against the Trail Blazers on Wednesday, I am ready to see if they can bring that same intensity when the Heat come into town.",
+    "The Heat are a team that always seems to have our number when the lights get bright, and today is going to be a real test of whether this team has the maturity to keep their focus during the holiday break. Jayson Tatum has been playing out of his mind lately, and as long as the supporting cast stays locked in on defense, I like our chances to defend the home court. It is a weird schedule playing on Christmas, but I will be there with my plate of leftovers, cheering like my life depends on it.",
+    "While we wait for tipoff, I am still trying to process the rest of the city's sports landscape. The Bruins are going through a brutal stretch right now and I am praying the holiday break gives them the reset they desperately need before they face the Islanders tomorrow night. Meanwhile, I am keeping one eye on the Patriots as they prep for their own big divisional clash on Sunday. I hope everyone has a fantastic holiday with their people, and let's hope the Garden is rocking later today."
+  ],
+  "news_digest": [
+    {
+      "headline": "Boston hosts Miami in Christmas day action",
+      "url": "http://www.espn.com/nba/preview?gameId=401909098",
+      "dans_take": "The Garden is going to be electric and I am here for every single second of it."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Jayson Tatum",
+      "trend": "Tatum poured in twenty-six points to carry the offense against Portland on Wednesday night.",
+      "dans_take": "He is playing like a man possessed, and honestly, I hope he never stops."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-24",
+      "played": false,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-24",
+      "played": false,
+      "season_type": "unknown"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-24",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-24",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-25",
+      "matchup": "Miami Heat at Boston Celtics",
+      "day_of_week": "Friday",
+      "time_et": "2:30 PM ET"
+    },
+    {
+      "date": "2026-12-26",
+      "matchup": "New York Islanders at Boston Bruins",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "New England Patriots at New York Jets",
+      "day_of_week": "Sunday",
+      "time_et": "1:00 PM ET"
+    },
+    {
+      "date": "2026-12-27",
+      "matchup": "Boston Bruins at New Jersey Devils",
+      "day_of_week": "Sunday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2026-12-28",
+      "matchup": "Cleveland Cavaliers at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2026-12-30",
+      "matchup": "Edmonton Oilers at Boston Bruins",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-30",
+      "matchup": "Boston Celtics at Chicago Bulls",
+      "day_of_week": "Wednesday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Bruins at Chicago Blackhawks",
+      "day_of_week": "Friday",
+      "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Celtics at Utah Jazz",
+      "day_of_week": "Friday",
+      "time_et": "9:30 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-25",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "22-8",
+        "last": {
+          "date": "2026-12-23",
+          "day_of_week": "Wednesday",
+          "opponent": "Portland Trail Blazers",
+          "home": true,
+          "boston_score": 107,
+          "opponent_score": 104,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-25",
+          "day_of_week": "Friday",
+          "time_et": "2:30 PM ET",
+          "opponent": "Miami Heat",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-25T19:30:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "19-17-1",
+        "last": {
+          "date": "2026-12-22",
+          "day_of_week": "Tuesday",
+          "opponent": "Islanders",
+          "home": false,
+          "boston_score": 2,
+          "opponent_score": 5,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-26",
+          "day_of_week": "Saturday",
+          "time_et": "7:00 PM ET",
+          "opponent": "New York Islanders",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-27T00:00:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "8-6",
+        "last": {
+          "date": "2026-12-21",
+          "day_of_week": "Monday",
+          "opponent": "Kansas City Chiefs",
+          "home": false,
+          "boston_score": 23,
+          "opponent_score": 20,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-27",
+          "day_of_week": "Sunday",
+          "time_et": "1:00 PM ET",
+          "opponent": "New York Jets",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-27T18:00:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}
