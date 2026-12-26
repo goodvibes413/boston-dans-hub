@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-26",
+  "generated_at": "2026-12-26T14:28:54.820998+00:00",
+  "outcome": "retry",
+  "winning_attempt": 2,
+  "total_attempts": 2,
+  "generation_seconds": 21.3,
+  "pre_pass": {
+    "repetition_check": "pass",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "pass",
+    "out_claim_check": "pass",
+    "day_word_check": "pass",
+    "game_winner_check": "pass",
+    "flagged_phrases": []
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 23,
+          "detail": "The headline claims 'eleven straight holiday wins' which is a fabricated streak claim as the Celtics' official winning streak is 11 games, not 11 holiday-specific wins."
+        }
+      ],
+      "duration_seconds": 9.0
+    },
+    {
+      "attempt": 2,
+      "verdict": "PASS",
+      "severity": "low",
+      "flags": [],
+      "duration_seconds": 3.4
+    }
+  ]
+}

@@ -1,34 +1,51 @@
 {
-  "headline": "Celtics look to keep the holiday spirit alive against Miami today",
+  "headline": "Celtics are cooking as the Bruins look to snap losing streak",
   "morning_brew": [
-    "Merry Christmas from the Hub, where the only thing on my mind is our boys in green taking the floor at the Garden this afternoon. It is a festive day to be a fan, and seeing the Celtics sitting on top of the Eastern Conference feels like the best gift under the tree. My pops always says the best holiday tradition is watching a winner, and after that gritty overtime thriller against the Trail Blazers on Wednesday, I am ready to see if they can bring that same intensity when the Heat come into town.",
-    "The Heat are a team that always seems to have our number when the lights get bright, and today is going to be a real test of whether this team has the maturity to keep their focus during the holiday break. Jayson Tatum has been playing out of his mind lately, and as long as the supporting cast stays locked in on defense, I like our chances to defend the home court. It is a weird schedule playing on Christmas, but I will be there with my plate of leftovers, cheering like my life depends on it.",
-    "While we wait for tipoff, I am still trying to process the rest of the city's sports landscape. The Bruins are going through a brutal stretch right now and I am praying the holiday break gives them the reset they desperately need before they face the Islanders tomorrow night. Meanwhile, I am keeping one eye on the Patriots as they prep for their own big divisional clash on Sunday. I hope everyone has a fantastic holiday with their people, and let's hope the Garden is rocking later today."
+    "Merry day after Christmas, Hub. I am still buzzing from that 131-85 blowout the Celtics put on the Heat last night. It was an absolute clinic, and seeing the team firing on all cylinders like that makes the holidays feel a whole lot brighter. Jayson Tatum was brilliant as always, and when the bench gives us that kind of production, it is impossible to bet against them. I am enjoying the ride while we hold down the top seed, but with this team, I will keep my feet on the ground and keep knocking on wood.",
+    "The Bruins have a much tougher road ahead, stuck in a four-game losing stretch that has the whole neighborhood grumbling. We are finally back at the Garden tonight to face the Islanders, and frankly, we are long overdue for a result that makes me proud. With Hampus Lindholm, Nikita Zadorov, and Elias Lindholm all sidelined on the injured reserve, the depth is being tested like never before. I am hoping Jeremy Swayman can stand on his head tonight, because we need a win to stop this bleeding before the season gets any dicier.",
+    "Looking further ahead, the Patriots have a massive divisional game tomorrow down at MetLife Stadium against the Jets. It feels like every week is a must-win situation now, and I will be glued to the TV at one tomorrow afternoon hoping Tommy DeVito can keep the momentum from that big win in Kansas City alive. It is a busy stretch for our teams, and whether you are headed to the Garden or tuning in on Sunday, stay warm and let us hope the Duck Boat fund sees some deposits by the time the weekend ends."
   ],
   "trend_watch": [
     {
       "category": "Heater",
       "player": "Jayson Tatum",
-      "trend": "Tatum poured in twenty-six points to carry the offense against Portland on Wednesday night.",
-      "dans_take": "He is playing like a man possessed, and honestly, I hope he never stops."
+      "trend": "Tatum dropped thirty points and dished out nine assists during the dismantling of Miami last night.",
+      "dans_take": "He is playing like a man possessed and right now he is the engine making this whole thing run."
+    },
+    {
+      "category": "Bench Spark",
+      "player": "Payton Pritchard",
+      "trend": "Pritchard provided a massive lift off the pine with nineteen points on eight-of-eleven shooting against the Heat.",
+      "dans_take": "When he is feeling it from beyond the arc like that, our second unit becomes a nightmare for the rest of the league."
+    },
+    {
+      "category": "Heater",
+      "player": "Neemias Queta",
+      "trend": "Queta was dominant in the paint, grabbing nine boards and scoring fifteen points in just twenty-eight minutes of work.",
+      "dans_take": "His energy under the rim was exactly what we needed to keep the Heat from ever sniffing a comeback."
     }
   ],
   "news_digest": [
     {
-      "headline": "Boston hosts Miami in Christmas day action",
-      "url": "http://www.espn.com/nba/preview?gameId=401909098",
-      "dans_take": "The Garden is going to be electric and I am here for every single second of it."
+      "headline": "Bruins bring losing streak into home matchup against the Islanders",
+      "url": "http://www.espn.com/nhl/preview?gameId=401892995",
+      "dans_take": "If we don't get a win tonight, I might have to join Rick in his conspiracy theories about the ice quality."
+    },
+    {
+      "headline": "Live tracking 2026 NFL playoff picture in Week 16: Bracket, seeds, draft order",
+      "url": "https://www.espn.com/espn/feature/story/_/id/50725352/2026-nfl-playoff-live-bracket-projections-seed-chances",
+      "dans_take": "The playoff math is starting to get real and I am sweating through my shirt just looking at it."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-24",
-      "played": false,
+      "home_team": "Boston Celtics",
+      "away_team": "Miami Heat",
+      "home_score": 131,
+      "away_score": 85,
+      "game_date": "2026-12-25",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
@@ -37,7 +54,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-24",
+      "game_date": "2026-12-25",
       "played": false,
       "season_type": "unknown"
     },
@@ -47,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-24",
+      "game_date": "2026-12-25",
       "played": false,
       "season_type": "offseason"
     },
@@ -57,18 +74,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-24",
+      "game_date": "2026-12-25",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-25",
-      "matchup": "Miami Heat at Boston Celtics",
-      "day_of_week": "Friday",
-      "time_et": "2:30 PM ET"
-    },
     {
       "date": "2026-12-26",
       "matchup": "New York Islanders at Boston Bruins",
@@ -116,6 +127,18 @@
       "matchup": "Boston Celtics at Utah Jazz",
       "day_of_week": "Friday",
       "time_et": "9:30 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Bruins at Columbus Blue Jackets",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Celtics at Portland Trail Blazers",
+      "day_of_week": "Saturday",
+      "time_et": "10:00 PM ET"
     }
   ],
   "_timings": [
@@ -123,77 +146,33 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.99,
-      "prompt_tokens": 46930,
-      "output_tokens": 1077,
+      "seconds": 5.26,
+      "prompt_tokens": 48883,
+      "output_tokens": 1371,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 2.42,
-      "prompt_tokens": 20894,
-      "output_tokens": 1083,
+      "seconds": 3.08,
+      "prompt_tokens": 21228,
+      "output_tokens": 1380,
       "thinking_tokens": null
     }
   ],
   "_grounding": "off",
-  "generated_at": "2026-12-25T15:17:01.330590+00:00",
+  "generated_at": "2026-12-26T14:29:16.108266+00:00",
   "_regenerated": true,
   "_regeneration_reason": [
     {
-      "rule": 12,
-      "detail": "The Celtics played the Portland Trail Blazers on 2026-12-23 and the morning_brew fails to mention the game at all."
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"it is a long way from the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"makes me feel like a genius for\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"is exactly the kind of test\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
-    },
-    {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"to all my fellow die hards\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "rule": 23,
+      "detail": "The headline claims 'eleven straight holiday wins' which is a fabricated streak claim as the Celtics' official winning streak is 11 games, not 11 holiday-specific wins."
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-25",
+    "as_of": "2026-12-26",
     "teams": [
-      {
-        "team": "celtics",
-        "label": "Celtics",
-        "sport": "NBA",
-        "phase": "regular",
-        "opener": false,
-        "record": "22-8",
-        "last": {
-          "date": "2026-12-23",
-          "day_of_week": "Wednesday",
-          "opponent": "Portland Trail Blazers",
-          "home": true,
-          "boston_score": 107,
-          "opponent_score": 104,
-          "result": "W",
-          "season_type": "regular"
-        },
-        "next": {
-          "date": "2026-12-25",
-          "day_of_week": "Friday",
-          "time_et": "2:30 PM ET",
-          "opponent": "Miami Heat",
-          "home": true,
-          "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-25T19:30:00Z"
-        }
-      },
       {
         "team": "bruins",
         "label": "Bruins",
@@ -201,16 +180,7 @@
         "phase": "regular",
         "opener": false,
         "record": "19-17-1",
-        "last": {
-          "date": "2026-12-22",
-          "day_of_week": "Tuesday",
-          "opponent": "Islanders",
-          "home": false,
-          "boston_score": 2,
-          "opponent_score": 5,
-          "result": "L",
-          "season_type": "regular"
-        },
+        "last": null,
         "next": {
           "date": "2026-12-26",
           "day_of_week": "Saturday",
@@ -218,8 +188,36 @@
           "opponent": "New York Islanders",
           "home": true,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-27T00:00:00Z"
+        }
+      },
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "23-8",
+        "last": {
+          "date": "2026-12-25",
+          "day_of_week": "Friday",
+          "opponent": "Miami Heat",
+          "home": true,
+          "boston_score": 131,
+          "opponent_score": 85,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-28",
+          "day_of_week": "Monday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Cleveland Cavaliers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-29T01:00:00Z"
         }
       },
       {
@@ -262,5 +260,5 @@
       }
     ]
   },
-  "date": "2026-12-25"
+  "date": "2026-12-26"
 }
