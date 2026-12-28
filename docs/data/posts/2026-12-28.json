@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-28",
+  "generated_at": "2026-12-28T18:17:01.203140+00:00",
+  "headline": "Patriots get demolished by Jets while Bruins find their scoring touch",
+  "morning_brew": [
+    "I watched that Patriots game yesterday through my fingers like I was witnessing a horror movie, and let me tell you, it was a special kind of misery. Getting shut out thirty-four to nothing by the Jets is the kind of disastah that makes you wonder what the hell we are doing out there. The offense couldn't move the chains, the defense was porous, and honestly, at this point I am watching these games the way you watch a car crash. You know it is coming, you cannot look away, and you just hope it ends quickly.",
+    "On a much brighter note, the Bruins finally look like a hockey team again after that four-to-one win over the Devils. Fraser Minten, Marat Khusnutdinov, Matthew Poitras, and David Pastrnak all found the back of the net, and seeing the team put together a dominant second period like that was a relief after all the sweating I have been doing lately. We never trailed, and Michael DiPietro was lights out in net with thirty-three saves. It is the kind of result that makes you feel a little better about sitting through the grind of a long season, kind of like when neighbor Rick finally stops talking about his umpiring conspiracy theories for five minutes.",
+    "Looking ahead to tonight, the Celtics are back at the Garden to host the Cleveland Cavaliers. We are riding high and playing some of the best basketball I have seen in a long time, but with this team, I know better than to get ahead of myself. I will be in my usual spot on the couch for eight o'clock tipoff, keeping my feet on the ground and knocking on wood because in this town, we know how fast things can turn. Let us see if the boys can keep this momentum rolling against a tough Cleveland squad."
+  ],
+  "news_digest": [
+    {
+      "headline": "Patriots' Drake Maye to remain out vs. Broncos but could return for season finale",
+      "url": "https://www.espn.com/nfl/story/_/id/50902045/patriots-qb-drake-maye-not-practicing-likely-vs-broncos",
+      "dans_take": "Tough break for the kid, but we have to hope he gets healthy before the year is out."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "David Pastrnak",
+      "trend": "Pastrnak buried a power play goal to help put the game away for Boston.",
+      "dans_take": "When he is finding the back of the net, this whole team looks a hell of a lot more dangerous."
+    },
+    {
+      "category": "Heater",
+      "player": "Matthew Poitras",
+      "trend": "Poitras had a goal and an assist to lead the charge during that big second period.",
+      "dans_take": "That is the kind of depth production we need if we want to survive this tough injury stretch."
+    },
+    {
+      "category": "Depth Watch",
+      "player": "Marat Khusnutdinov",
+      "trend": "Khusnutdinov logged a goal and an assist in a breakout performance against New Jersey.",
+      "dans_take": "He showed real poise out there and it was great to see him get rewarded for his effort."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-27",
+      "played": false,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Devils",
+      "away_team": "Boston Bruins",
+      "home_score": 1,
+      "away_score": 4,
+      "game_date": "2026-12-27",
+      "played": true,
+      "season_type": "regular"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-27",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": "New York Jets",
+      "away_team": "New England Patriots",
+      "home_score": 34,
+      "away_score": 0,
+      "game_date": "2026-12-27",
+      "played": true,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-28",
+      "matchup": "Cleveland Cavaliers at Boston Celtics",
+      "day_of_week": "Monday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2026-12-30",
+      "matchup": "Edmonton Oilers at Boston Bruins",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-30",
+      "matchup": "Boston Celtics at Chicago Bulls",
+      "day_of_week": "Wednesday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Bruins at Chicago Blackhawks",
+      "day_of_week": "Friday",
+      "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Celtics at Utah Jazz",
+      "day_of_week": "Friday",
+      "time_et": "9:30 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Bruins at Columbus Blue Jackets",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Celtics at Portland Trail Blazers",
+      "day_of_week": "Saturday",
+      "time_et": "10:00 PM ET"
+    },
+    {
+      "date": "2027-01-03",
+      "matchup": "Denver Broncos at New England Patriots",
+      "day_of_week": "Sunday",
+      "time_et": "8:20 PM ET"
+    },
+    {
+      "date": "2027-01-04",
+      "matchup": "Boston Celtics at Phoenix Suns",
+      "day_of_week": "Monday",
+      "time_et": "9:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-28",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "23-8",
+        "last": {
+          "date": "2026-12-25",
+          "day_of_week": "Friday",
+          "opponent": "Miami Heat",
+          "home": true,
+          "boston_score": 131,
+          "opponent_score": 85,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-28",
+          "day_of_week": "Monday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Cleveland Cavaliers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2026-12-29T01:00:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "21-17-1",
+        "last": {
+          "date": "2026-12-27",
+          "day_of_week": "Sunday",
+          "opponent": "Devils",
+          "home": false,
+          "boston_score": 4,
+          "opponent_score": 1,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-30",
+          "day_of_week": "Wednesday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Edmonton Oilers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-31T00:30:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "8-7",
+        "last": {
+          "date": "2026-12-27",
+          "day_of_week": "Sunday",
+          "opponent": "New York Jets",
+          "home": false,
+          "boston_score": 0,
+          "opponent_score": 34,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2027-01-03",
+          "day_of_week": "Sunday",
+          "time_et": "8:20 PM ET",
+          "opponent": "Denver Broncos",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2027-01-04T01:20:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}
