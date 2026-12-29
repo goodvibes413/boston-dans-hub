@@ -12,7 +12,6 @@ on:
       - 'scripts/**'
       - 'prompts/**'
       - 'tests/**'
-      - 'external/**'
       - 'requirements*'
       - 'security-constraints.txt'
       - '.github/workflows/tests.yml'

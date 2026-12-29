@@ -5,19 +5,13 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
-## 2026-12-29 — A morning trigger that is not GitHub's scheduler
+## 2026-12-29 — Staying on GitHub's scheduler
 
-Monday Dec 28's brew published at 1:17 PM ET: GitHub started nothing between 02:50 and
-18:13 UTC, and the watchdog's morning slots appear to have landed about ten hours late.
-- `external/watchdog-trigger/`: a Cloudflare Worker that dispatches the content watchdog at
-  07:30, 09:00 and 11:00 ET. **Not live until deployed by hand**; steps in
-  `docs/MONITORING.md`. Cloudflare over cron-job.org because it stores the token as an
-  encrypted secret, and the code can be tested here. Its crons are UTC only, so it fires at
-  both the EST and EDT hours and sends only at the Boston times.
-- The watchdog's job summary names the last external dispatch and calls the trigger dead
-  after 24 hours of silence. Advisory: it never changes the health verdict.
-- The brew's freshness gate and every existing cron are unchanged.
-- Tests: `TestExternalTrigger` runs the real Worker under node with `fetch` stubbed.
+Monday Dec 28's brew published at 1:17 PM ET because GitHub started nothing between 02:50
+and 18:13 UTC. An external trigger (a Cloudflare Worker dispatching the watchdog) was built
+and dropped the same day, never deployed: the project stays on GitHub Actions only. Late
+mornings remain possible when the scheduler lags. No code changed; the incident is recorded
+in `docs/MONITORING.md`.
 
 ## 2026-12-22 — The wrong night and the wrong hero
 

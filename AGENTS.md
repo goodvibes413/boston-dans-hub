@@ -33,7 +33,6 @@ Boston Dan's Hub is a public-facing static website featuring an AI-generated Bos
 │   ├── data/         # daily_output.json + posts/ + evals/ served to the frontend
 │   ├── index.html    # the site itself (app.js, style.css alongside)
 │   └── *.md          # internal docs (QUALITY_ROADMAP.md, MONITORING.md)
-├── external/         # Code that runs OUTSIDE GitHub (Cloudflare Worker that dispatches the watchdog)
 ├── tests/            # stdlib unittest suite (test_pipeline.py)
 │   └── fixtures/     # trimmed REAL API payloads (ESPN, NHL) that broke something
 ├── memory/           # Claude Code memory layer (see Memory Layer below)

@@ -9,15 +9,10 @@ shared-fate link.
 |---|---|---|---|
 | 1. In-job alerting (`morning_brew.yml`) | inside the pipeline job | steps that fail while the job runs | anything that stops the job from running; stale/fallback publishes (they exit 0) |
 | 2. Content watchdog (`content_watchdog.yml`) | separate Actions job, on its own schedule | stale/fallback content, missed days (and dispatches the brew itself), failed Pages deploy — regardless of what the pipeline reported | runner starvation (it needs a runner too); GitHub's scheduler firing nothing, unless something outside GitHub dispatches it |
-| 3a. External trigger (`external/watchdog-trigger`, a Cloudflare Worker) | outside GitHub; starts layer 2 | GitHub's scheduler running late or not at all | runner starvation; its own token expiring |
-| 3b. External uptime check | outside GitHub entirely | everything above, including runner starvation | nothing in this system — but it is third-party and needs its own account |
+| 3. External uptime check | outside GitHub entirely | everything above **plus** GitHub not scheduling anything at all | nothing in this system — but it is third-party and needs its own account |
 
-**What is live (2026-12-29):** layers 1 and 2. 3a is written and tested but **not
-deployed**: it needs the [setup steps](#setup-once-about-15-minutes) done by hand.
-3b is not set up.
-
-Layer 3 must run outside GitHub, or it would share the fate of what it watches. The
-source for 3a is kept in this repo; it runs at Cloudflare.
+Layers 1 and 2 are in this repo. Layer 3 is deliberately **not**, because
+putting it here would defeat its purpose.
 
 ---
 
@@ -82,11 +77,14 @@ No brew run started between Dec 27 19:15 UTC and Dec 28 18:13 UTC; Monday's post
 published at 18:17 UTC (1:17 PM ET). The watchdog's 02:50 UTC run was still Dec 27 in
 Boston, and its next was at 21:30 UTC. It then ran five times by 04:38 UTC, one for each
 of the day's five slots, which fits slots delivered about ten hours late rather than
-dropped. This is what the external trigger in layer 3 is for.
+dropped.
+
+Decided 2026-12-29: stay on GitHub Actions only, with no outside service to dispatch the
+watchdog. Accepted cost: when the scheduler lags, the brew publishes hours late.
 
 More watchdog slots do not help when the scheduler fires nothing at all, which is
 what happened on 2026-12-04. For that, the watchdog takes `workflow_dispatch`, and
-the layer-3 trigger below can start it with one API call.
+the layer-3 check below can start it with one API call.
 
 ---
 
@@ -206,85 +204,25 @@ print(f"ok — published {raw}")
 Wire the non-zero exit to whatever notifies you (email, Pushover, a Slack
 webhook). Stdlib only, no dependencies, same as the rest of this project.
 
-### The external trigger: it restarts things, not just alerts
+### Let it restart things, not just alert
 
-`external/watchdog-trigger/` is a Cloudflare Worker (free plan) that sends one API
-call at **07:30, 09:00 and 11:00 ET**, all year:
+The same external job can also start the watchdog, which then dispatches the
+brew on a missed day. This is the one path that works when GitHub's scheduler
+creates no runs at all, as on 2026-12-04. It needs a fine-grained token scoped
+to this repository with **Actions: read and write**, stored only in the external
+runner:
 
 ```
-POST /repos/goodvibes413/boston-dans-hub/actions/workflows/content_watchdog.yml/dispatches
-{"ref":"main"}
+curl -fsS -X POST \
+  -H "Authorization: Bearer $GH_DISPATCH_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/goodvibes413/boston-dans-hub/actions/workflows/content_watchdog.yml/dispatches \
+  -d '{"ref":"main"}'
 ```
 
-That starts the watchdog, which dispatches the brew if today has not published. On a
-healthy day it only confirms that. It is the one path that does not wait for GitHub's
-scheduler. It still needs GitHub to hand out a runner, so it does not cover runner
-starvation, and it does not alert anyone by itself.
-
-**Status, 2026-12-29: code ready, NOT deployed.** It goes live once the steps below
-are done by hand; change this line to the go-live date then.
-
-#### Setup (once, about 15 minutes)
-
-1. **Merge first.** The job-summary line that confirms the trigger only exists once
-   this code is on `main`.
-2. **Create the token.** GitHub → profile picture → Settings → Developer settings →
-   Personal access tokens → Fine-grained tokens → Generate new token.
-   - Name: `boston-dan-watchdog-trigger`. Resource owner: `goodvibes413`.
-   - Expiration: the longest you are comfortable with. Put the date in your calendar:
-     when it expires, the trigger stops.
-   - Repository access: **Only select repositories** → `boston-dans-hub`.
-   - Repository permissions: **Actions → Read and write**. Metadata: read-only is
-     added automatically. Nothing else.
-   - Generate, and copy the token. GitHub shows it once.
-3. **Test the token** (optional; this starts a real watchdog run). In a terminal, paste
-   the token at the prompt so it stays out of your shell history:
-
-   ```
-   read -rs GH_DISPATCH_TOKEN
-   curl -fsS -X POST -w '%{http_code}\n' \
-     -H "Authorization: Bearer $GH_DISPATCH_TOKEN" \
-     -H "Accept: application/vnd.github+json" \
-     https://api.github.com/repos/goodvibes413/boston-dans-hub/actions/workflows/content_watchdog.yml/dispatches \
-     -d '{"ref":"main"}'
-   ```
-
-   A 2xx is success. 401 means a bad token; 403 or 404 means the wrong repository or
-   permission.
-4. **Create a free Cloudflare account** at dash.cloudflare.com if you have none. No
-   domain and no card needed.
-5. **Deploy the Worker** from a checkout of `main` (needs Node.js):
-
-   ```
-   cd external/watchdog-trigger
-   npx wrangler login                          # opens the browser
-   npx wrangler deploy                         # uploads worker.js and its cron times
-   npx wrangler secret put GH_DISPATCH_TOKEN   # paste the token at the prompt
-   ```
-
-   The token lives only there, encrypted. Never put it in `wrangler.toml` or this repo.
-
-   Without Node.js, use the dashboard: Workers & Pages → create a Worker named
-   `boston-dan-watchdog-trigger`, replace its code with `worker.js` and deploy. In its
-   Settings, add `GH_DISPATCH_TOKEN` under Variables and Secrets with type **Secret**,
-   then add both cron lines from `wrangler.toml` under Triggers → Cron Triggers
-   (`30 11,12 * * *` and `0 13-16 * * *`).
-
-The Worker fires six times a day because Cloudflare crons are UTC only. It sends the
-call on the three that are 07:30, 09:00 and 11:00 in Boston and drops the others, so
-nothing changes at daylight saving.
-
-#### Is it alive?
-
-- **GitHub:** every watchdog job summary has a **Last external dispatch** line with the
-  time and age. Past 24 hours it says the trigger looks dead. GitHub records a manual
-  "Run workflow" the same way, so that counts as a dispatch too.
-- **Cloudflare:** the Worker → Settings → Trigger Events → View events. A refused call
-  is a failed event; its log has GitHub's status code. New Workers can take up to 30
-  minutes to show events.
-
-To rotate the token, generate a new one and run the `secret put` command again. To
-switch the trigger off, delete the Worker and revoke the token.
+Call it once or twice a day after 06:00 ET, for example at 07:15 and 10:15 ET.
+It is safe on a healthy day: the watchdog finds today published and closes any
+open alert.
 
 ### Recovery
 
