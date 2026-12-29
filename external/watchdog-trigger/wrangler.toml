@@ -1,0 +1,9 @@
+name = "boston-dan-watchdog-trigger"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false   # cron only, no public URL
+
+[triggers]
+# UTC. 07:30 ET is 11:30 (EDT) or 12:30 (EST); 09:00 and 11:00 ET are 13:00 and
+# 15:00 (EDT) or 14:00 and 16:00 (EST). worker.js drops the hours that do not apply.
+crons = ["30 11,12 * * *", "0 13-16 * * *"]

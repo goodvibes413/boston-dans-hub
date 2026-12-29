@@ -51,7 +51,9 @@ Env vars:
                 details=, post_day=, today_et= and dispatch_reason= for the
                 workflow to key its dispatch and issue text off.
   GITHUB_STEP_SUMMARY optional, receives the dispatch decision, so a run
-                that dispatched nothing says why in its job summary.
+                that dispatched nothing says why in its job summary, and
+                when something outside GitHub last dispatched this check.
+  GH_TOKEN, GH_REPO  optional, used only to look up that last dispatch.
 """
 
 import json
@@ -84,6 +86,10 @@ SITE_TIMEOUT_SECONDS = 20
 # and dispatched nothing. Monday's brew published at 3 PM ET.
 MISS_GRACE_ET_HOUR = 3
 MISSED_PREFIX = "No publish for today"
+
+# The external trigger (external/watchdog-trigger) dispatches at 07:30, 09:00 and
+# 11:00 ET, so its longest normal silence is 20.5 hours, overnight.
+EXTERNAL_SILENCE_HOURS = 24
 
 
 def _parse_iso(raw: str) -> datetime | None:
@@ -142,6 +148,40 @@ def dispatch_reason(problems: list, day: date | None, now: datetime) -> str:
         return (f"NO DISPATCH: it is {clock} in Boston, before {MISS_GRACE_ET_HOUR:02d}:00 ET, "
                 f"so yesterday's post ({day}) still counts")
     return f"NO DISPATCH: not a missed day ({clock} in Boston); see the problems above"
+
+
+def last_external_dispatch(now: datetime) -> str:
+    """
+    One line naming the last workflow_dispatch run of this watchdog, for the job
+    summary. Advisory: a failed lookup is reported in the line, never raised, and
+    nothing here changes the health verdict.
+
+    The trigger uses its owner's token, so GitHub records a run started by hand
+    exactly the same way; the line says so instead of claiming to know.
+    """
+    label = "Last external dispatch"
+    token, repo = os.environ.get("GH_TOKEN"), os.environ.get("GH_REPO")
+    if not token or not repo:
+        return f"{label}: unknown (GH_TOKEN or GH_REPO not set)"
+    url = (f"https://api.github.com/repos/{repo}/actions/workflows/"
+           "content_watchdog.yml/runs?event=workflow_dispatch&per_page=1")
+    try:
+        req = urllib.request.Request(url, headers={
+            "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=SITE_TIMEOUT_SECONDS) as resp:
+            runs = json.loads(resp.read().decode("utf-8"))["workflow_runs"]
+        if not runs:
+            return f"{label}: **never**. The external trigger is not running"
+        at = datetime.fromisoformat(runs[0]["created_at"].replace("Z", "+00:00"))
+    except Exception as e:  # HTTP, network, unexpected payload: all advisory
+        return f"{label}: unknown ({type(e).__name__}: {e})"
+    hours = (now - at).total_seconds() / 3600
+    line = (f"{label}: {at.strftime('%Y-%m-%d %H:%M UTC')} "
+            f"({at.astimezone(ET).strftime('%H:%M %Z')}), {hours:.1f}h ago")
+    if hours > EXTERNAL_SILENCE_HOURS:
+        return (f"{line}. **The external trigger looks dead**: it should dispatch every "
+                "morning (docs/MONITORING.md, layer 3)")
+    return f"{line} (a run started by hand counts too)"
 
 
 def fetch_live(url: str) -> tuple:
@@ -283,11 +323,14 @@ def main() -> int:
 
     step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if step_summary:
+        external = last_external_dispatch(now)
+        print(f"  {external}")
         with Path(step_summary).open("a") as fh:
             fh.write(f"### Content watchdog: {status}\n\n"
                      f"- Checked at {now.strftime('%Y-%m-%d %H:%M UTC')}; Boston date "
                      f"{today_et(now)}; post is for {_published_day(output_path) or 'unknown'}\n"
-                     f"- {decision}\n\n")
+                     f"- {decision}\n"
+                     f"- {external}\n\n")
 
     gh_output = os.environ.get("GITHUB_OUTPUT")
     if gh_output:
