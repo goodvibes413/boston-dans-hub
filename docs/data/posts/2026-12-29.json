@@ -1,0 +1,242 @@
+{
+  "date": "2026-12-29",
+  "generated_at": "2026-12-29T16:00:37.454401+00:00",
+  "headline": "Payton Pritchard leads the charge as Celtics win their twelfth straight",
+  "morning_brew": [
+    "I'm sitting here at my desk with a fresh cup of Dunks, still trying to wrap my head around what I watched at the Garden last night. The C's came out and absolutely dismantled the Cavaliers, one-hundred-thirty-four to one-hundred-twenty. Payton Pritchard was unconscious from deep, burying seven three-pointers on his way to a team-high twenty-eight points. It's the kind of performance that makes you realize this team isn't just winning, they're bullying the competition right now.",
+    "Twelve consecutive victories is nothing to sneeze at, and watching the way Paul George controlled the floor with twenty points, eight rebounds, and five steals was pure art. Every time Cleveland thought they had a run, someone in green would answer back with a big play or a crucial stop. The chemistry on this roster is reaching a level that I haven't seen in a long time, and honestly, it\u2019s making my morning a hell of a lot better than the misery we endured on the gridiron Sunday.",
+    "We have a night off to let the adrenaline settle before heading into Chicago for a matchup with the Bulls tomorrow. I'm not saying anything, I don't wanna jinx it, but this team is cooking right now. I'll be glued to the screen tomorrow night, hoping they keep this run alive and continue to show the league exactly what Boston basketball is all about."
+  ],
+  "news_digest": [
+    {
+      "headline": "Pritchard hits 7 3-pointers, Celtics extend win streak to 12 games with 134-120 win over Cavaliers",
+      "url": "http://www.espn.com/nba/recap?gameId=401910208",
+      "dans_take": "Twelve straight and counting, this team is playing at a different speed than everyone else."
+    },
+    {
+      "headline": "NBA MVP tiers: What coaches, execs say about eight players leading the race",
+      "url": "https://www.espn.com/nba/story/_/id/50900926/nba-mvp-race-tiers-luka-wemby-giannis",
+      "dans_take": "It's early, but if we keep playing like this, the individual awards are gonna follow."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Payton Pritchard",
+      "trend": "Pritchard exploded for twenty-eight points and drained seven three-pointers in a dominant win over the Cavaliers.",
+      "dans_take": "The man was shooting from the parking lot and I loved every second of it."
+    },
+    {
+      "category": "Heater",
+      "player": "Paul George",
+      "trend": "George put together a complete stat line with twenty points, eight rebounds, and five steals against Cleveland.",
+      "dans_take": "That level of defensive intensity is exactly what we need for a deep run."
+    },
+    {
+      "category": "Heater",
+      "player": "Neemias Queta",
+      "trend": "Queta provided a massive spark off the bench by hitting seven of his nine field goals and grabbing seven rebounds.",
+      "dans_take": "He owned the paint all night and gave us the kind of interior toughness that wins championships."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": "Boston Celtics",
+      "away_team": "Cleveland Cavaliers",
+      "home_score": 134,
+      "away_score": 120,
+      "game_date": "2026-12-28",
+      "played": true,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-28",
+      "played": false,
+      "season_type": "unknown"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-28",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-28",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2026-12-30",
+      "matchup": "Edmonton Oilers at Boston Bruins",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2026-12-30",
+      "matchup": "Boston Celtics at Chicago Bulls",
+      "day_of_week": "Wednesday",
+      "time_et": "8:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Bruins at Chicago Blackhawks",
+      "day_of_week": "Friday",
+      "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Celtics at Utah Jazz",
+      "day_of_week": "Friday",
+      "time_et": "9:30 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Bruins at Columbus Blue Jackets",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Celtics at Portland Trail Blazers",
+      "day_of_week": "Saturday",
+      "time_et": "10:00 PM ET"
+    },
+    {
+      "date": "2027-01-03",
+      "matchup": "Denver Broncos at New England Patriots",
+      "day_of_week": "Sunday",
+      "time_et": "8:20 PM ET"
+    },
+    {
+      "date": "2027-01-04",
+      "matchup": "Boston Celtics at Phoenix Suns",
+      "day_of_week": "Monday",
+      "time_et": "9:00 PM ET"
+    },
+    {
+      "date": "2027-01-05",
+      "matchup": "Buffalo Sabres at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "7:30 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-29",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "24-8",
+        "last": {
+          "date": "2026-12-28",
+          "day_of_week": "Monday",
+          "opponent": "Cleveland Cavaliers",
+          "home": true,
+          "boston_score": 134,
+          "opponent_score": 120,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-30",
+          "day_of_week": "Wednesday",
+          "time_et": "8:00 PM ET",
+          "opponent": "Chicago Bulls",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-31T01:00:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "21-17-1",
+        "last": {
+          "date": "2026-12-27",
+          "day_of_week": "Sunday",
+          "opponent": "Devils",
+          "home": false,
+          "boston_score": 4,
+          "opponent_score": 1,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2026-12-30",
+          "day_of_week": "Wednesday",
+          "time_et": "7:30 PM ET",
+          "opponent": "Edmonton Oilers",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2026-12-31T00:30:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "8-7",
+        "last": {
+          "date": "2026-12-27",
+          "day_of_week": "Sunday",
+          "opponent": "New York Jets",
+          "home": false,
+          "boston_score": 0,
+          "opponent_score": 34,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2027-01-03",
+          "day_of_week": "Sunday",
+          "time_et": "8:20 PM ET",
+          "opponent": "Denver Broncos",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2027-01-04T01:20:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}

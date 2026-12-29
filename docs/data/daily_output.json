@@ -1,57 +1,62 @@
 {
-  "headline": "Patriots get demolished by Jets while Bruins find their scoring touch",
+  "headline": "Payton Pritchard leads the charge as Celtics win their twelfth straight",
   "morning_brew": [
-    "I watched that Patriots game yesterday through my fingers like I was witnessing a horror movie, and let me tell you, it was a special kind of misery. Getting shut out thirty-four to nothing by the Jets is the kind of disastah that makes you wonder what the hell we are doing out there. The offense couldn't move the chains, the defense was porous, and honestly, at this point I am watching these games the way you watch a car crash. You know it is coming, you cannot look away, and you just hope it ends quickly.",
-    "On a much brighter note, the Bruins finally look like a hockey team again after that four-to-one win over the Devils. Fraser Minten, Marat Khusnutdinov, Matthew Poitras, and David Pastrnak all found the back of the net, and seeing the team put together a dominant second period like that was a relief after all the sweating I have been doing lately. We never trailed, and Michael DiPietro was lights out in net with thirty-three saves. It is the kind of result that makes you feel a little better about sitting through the grind of a long season, kind of like when neighbor Rick finally stops talking about his umpiring conspiracy theories for five minutes.",
-    "Looking ahead to tonight, the Celtics are back at the Garden to host the Cleveland Cavaliers. We are riding high and playing some of the best basketball I have seen in a long time, but with this team, I know better than to get ahead of myself. I will be in my usual spot on the couch for eight o'clock tipoff, keeping my feet on the ground and knocking on wood because in this town, we know how fast things can turn. Let us see if the boys can keep this momentum rolling against a tough Cleveland squad."
+    "I'm sitting here at my desk with a fresh cup of Dunks, still trying to wrap my head around what I watched at the Garden last night. The C's came out and absolutely dismantled the Cavaliers, one-hundred-thirty-four to one-hundred-twenty. Payton Pritchard was unconscious from deep, burying seven three-pointers on his way to a team-high twenty-eight points. It's the kind of performance that makes you realize this team isn't just winning, they're bullying the competition right now.",
+    "Twelve consecutive victories is nothing to sneeze at, and watching the way Paul George controlled the floor with twenty points, eight rebounds, and five steals was pure art. Every time Cleveland thought they had a run, someone in green would answer back with a big play or a crucial stop. The chemistry on this roster is reaching a level that I haven't seen in a long time, and honestly, it\u2019s making my morning a hell of a lot better than the misery we endured on the gridiron Sunday.",
+    "We have a night off to let the adrenaline settle before heading into Chicago for a matchup with the Bulls tomorrow. I'm not saying anything, I don't wanna jinx it, but this team is cooking right now. I'll be glued to the screen tomorrow night, hoping they keep this run alive and continue to show the league exactly what Boston basketball is all about."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "David Pastrnak",
-      "trend": "Pastrnak buried a power play goal to help put the game away for Boston.",
-      "dans_take": "When he is finding the back of the net, this whole team looks a hell of a lot more dangerous."
+      "player": "Payton Pritchard",
+      "trend": "Pritchard exploded for twenty-eight points and drained seven three-pointers in a dominant win over the Cavaliers.",
+      "dans_take": "The man was shooting from the parking lot and I loved every second of it."
     },
     {
       "category": "Heater",
-      "player": "Matthew Poitras",
-      "trend": "Poitras had a goal and an assist to lead the charge during that big second period.",
-      "dans_take": "That is the kind of depth production we need if we want to survive this tough injury stretch."
+      "player": "Paul George",
+      "trend": "George put together a complete stat line with twenty points, eight rebounds, and five steals against Cleveland.",
+      "dans_take": "That level of defensive intensity is exactly what we need for a deep run."
     },
     {
-      "category": "Depth Watch",
-      "player": "Marat Khusnutdinov",
-      "trend": "Khusnutdinov logged a goal and an assist in a breakout performance against New Jersey.",
-      "dans_take": "He showed real poise out there and it was great to see him get rewarded for his effort."
+      "category": "Heater",
+      "player": "Neemias Queta",
+      "trend": "Queta provided a massive spark off the bench by hitting seven of his nine field goals and grabbing seven rebounds.",
+      "dans_take": "He owned the paint all night and gave us the kind of interior toughness that wins championships."
     }
   ],
   "news_digest": [
     {
-      "headline": "Patriots' Drake Maye to remain out vs. Broncos but could return for season finale",
-      "url": "https://www.espn.com/nfl/story/_/id/50902045/patriots-qb-drake-maye-not-practicing-likely-vs-broncos",
-      "dans_take": "Tough break for the kid, but we have to hope he gets healthy before the year is out."
+      "headline": "Pritchard hits 7 3-pointers, Celtics extend win streak to 12 games with 134-120 win over Cavaliers",
+      "url": "http://www.espn.com/nba/recap?gameId=401910208",
+      "dans_take": "Twelve straight and counting, this team is playing at a different speed than everyone else."
+    },
+    {
+      "headline": "NBA MVP tiers: What coaches, execs say about eight players leading the race",
+      "url": "https://www.espn.com/nba/story/_/id/50900926/nba-mvp-race-tiers-luka-wemby-giannis",
+      "dans_take": "It's early, but if we keep playing like this, the individual awards are gonna follow."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-27",
-      "played": false,
+      "home_team": "Boston Celtics",
+      "away_team": "Cleveland Cavaliers",
+      "home_score": 134,
+      "away_score": 120,
+      "game_date": "2026-12-28",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Devils",
-      "away_team": "Boston Bruins",
-      "home_score": 1,
-      "away_score": 4,
-      "game_date": "2026-12-27",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-28",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -59,28 +64,22 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-27",
+      "game_date": "2026-12-28",
       "played": false,
       "season_type": "offseason"
     },
     "patriots": {
       "sport": "NFL",
-      "home_team": "New York Jets",
-      "away_team": "New England Patriots",
-      "home_score": 34,
-      "away_score": 0,
-      "game_date": "2026-12-27",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-28",
+      "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2026-12-28",
-      "matchup": "Cleveland Cavaliers at Boston Celtics",
-      "day_of_week": "Monday",
-      "time_et": "8:00 PM ET"
-    },
     {
       "date": "2026-12-30",
       "matchup": "Edmonton Oilers at Boston Bruins",
@@ -128,6 +127,12 @@
       "matchup": "Boston Celtics at Phoenix Suns",
       "day_of_week": "Monday",
       "time_et": "9:00 PM ET"
+    },
+    {
+      "date": "2027-01-05",
+      "matchup": "Buffalo Sabres at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "7:30 PM ET"
     }
   ],
   "_timings": [
@@ -135,8 +140,8 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 7.47,
-      "prompt_tokens": 54314,
+      "seconds": 4.12,
+      "prompt_tokens": 47639,
       "output_tokens": 1318,
       "thinking_tokens": null
     },
@@ -144,27 +149,27 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 5.13,
-      "prompt_tokens": 21135,
-      "output_tokens": 1342,
+      "seconds": 3.06,
+      "prompt_tokens": 21140,
+      "output_tokens": 1314,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "failed",
-  "generated_at": "2026-12-28T18:17:01.203140+00:00",
+  "_grounding": "off",
+  "generated_at": "2026-12-29T16:00:37.454401+00:00",
   "_regenerated": true,
   "_regeneration_reason": [
     {
-      "rule": 12,
-      "detail": "The morning_brew fails to mention the Bruins' 4-1 victory over the Devils on 2026-12-27, which is a required game coverage for yesterday."
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"keeping my feet on the ground and knocking on\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     },
     {
-      "rule": 12,
-      "detail": "coverage window: the bruins played Devils on 2026-12-27 and the morning_brew never mentions that game. Recap THAT game. Do not write up a game played today, even if you know the result."
+      "rule": 10,
+      "detail": "repetition: number-masked sentence skeleton \"because in this town we know how fast\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-28",
+    "as_of": "2026-12-29",
     "teams": [
       {
         "team": "celtics",
@@ -172,26 +177,26 @@
         "sport": "NBA",
         "phase": "regular",
         "opener": false,
-        "record": "23-8",
+        "record": "24-8",
         "last": {
-          "date": "2026-12-25",
-          "day_of_week": "Friday",
-          "opponent": "Miami Heat",
+          "date": "2026-12-28",
+          "day_of_week": "Monday",
+          "opponent": "Cleveland Cavaliers",
           "home": true,
-          "boston_score": 131,
-          "opponent_score": 85,
+          "boston_score": 134,
+          "opponent_score": 120,
           "result": "W",
           "season_type": "regular"
         },
         "next": {
-          "date": "2026-12-28",
-          "day_of_week": "Monday",
+          "date": "2026-12-30",
+          "day_of_week": "Wednesday",
           "time_et": "8:00 PM ET",
-          "opponent": "Cleveland Cavaliers",
-          "home": true,
+          "opponent": "Chicago Bulls",
+          "home": false,
           "season_type": "regular",
-          "is_today": true,
-          "datetime_utc": "2026-12-29T01:00:00Z"
+          "is_today": false,
+          "datetime_utc": "2026-12-31T01:00:00Z"
         }
       },
       {
@@ -262,5 +267,5 @@
       }
     ]
   },
-  "date": "2026-12-28"
+  "date": "2026-12-29"
 }
