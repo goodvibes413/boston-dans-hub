@@ -1,51 +1,45 @@
 {
-  "headline": "Payton Pritchard leads the charge as Celtics win their twelfth straight",
+  "headline": "Patriots in tatters while B's and C's bring the heat",
   "morning_brew": [
-    "I'm sitting here at my desk with a fresh cup of Dunks, still trying to wrap my head around what I watched at the Garden last night. The C's came out and absolutely dismantled the Cavaliers, one-hundred-thirty-four to one-hundred-twenty. Payton Pritchard was unconscious from deep, burying seven three-pointers on his way to a team-high twenty-eight points. It's the kind of performance that makes you realize this team isn't just winning, they're bullying the competition right now.",
-    "Twelve consecutive victories is nothing to sneeze at, and watching the way Paul George controlled the floor with twenty points, eight rebounds, and five steals was pure art. Every time Cleveland thought they had a run, someone in green would answer back with a big play or a crucial stop. The chemistry on this roster is reaching a level that I haven't seen in a long time, and honestly, it\u2019s making my morning a hell of a lot better than the misery we endured on the gridiron Sunday.",
-    "We have a night off to let the adrenaline settle before heading into Chicago for a matchup with the Bulls tomorrow. I'm not saying anything, I don't wanna jinx it, but this team is cooking right now. I'll be glued to the screen tomorrow night, hoping they keep this run alive and continue to show the league exactly what Boston basketball is all about."
+    "I'm staring at the schedule and honestly, the state of the Pats is enough to make you wanna swear off Sundays entirely. After that thirty-four to zero disaster against the Jets, watching the Broncos roll into Foxborough this weekend feels less like a game and more like a root canal without the gas. It's been a long, painful slog of a season and the boys are clearly searching for a pulse, let alone an identity. My pops always says you can't fix a leaky roof in a hurricane, but good hell, this offense needs to show *some* sign of life before the year ends.",
+    "Thankfully, the Bruins finally stopped making me watch through my fingers. That four to one win over the Devils was a massive breath of fresh air, and seeing Michael DiPietro stand on his head with thirty-three saves was exactly the kind of medicine we needed. It was a hell of a turnaround after the recent slump, and the Duck Boat fund just got a tiny, microscopic deposit. We've got the Oilers coming into the Garden tonight, and if we can bottle up that energy and keep the arson squad away from the crease, maybe we'll have ourselves a real night.",
+    "The C's are currently playing basketball on another planet, and I'm honestly terrified of jinxing them by even mentioning the win streak. Heading into the United Center tonight to take on the Bulls, you get the feeling they could beat a squad of Harlem Globetrotters if they really wanted to. It's a huge night for the Hub, and while I'm perpetually waiting for the other shoe to drop because that's just how we're wired in this town, I'm ready to see if these guys can keep this heater going right into the new year."
   ],
   "trend_watch": [
     {
       "category": "Heater",
       "player": "Payton Pritchard",
-      "trend": "Pritchard exploded for twenty-eight points and drained seven three-pointers in a dominant win over the Cavaliers.",
-      "dans_take": "The man was shooting from the parking lot and I loved every second of it."
+      "trend": "Pritchard buried seven shots from behind the arc and finished with a team-high twenty-eight points against the Cavaliers.",
+      "dans_take": "The man is playing out of his mind and right now he's the absolute engine for this offense."
     },
     {
       "category": "Heater",
-      "player": "Paul George",
-      "trend": "George put together a complete stat line with twenty points, eight rebounds, and five steals against Cleveland.",
-      "dans_take": "That level of defensive intensity is exactly what we need for a deep run."
-    },
-    {
-      "category": "Heater",
-      "player": "Neemias Queta",
-      "trend": "Queta provided a massive spark off the bench by hitting seven of his nine field goals and grabbing seven rebounds.",
-      "dans_take": "He owned the paint all night and gave us the kind of interior toughness that wins championships."
+      "player": "Michael DiPietro",
+      "trend": "DiPietro stood tall against the Devils and turned away thirty-three shots to secure a big win on the road.",
+      "dans_take": "He was lights out and gave the whole room enough confidence to actually play some hockey for once."
     }
   ],
   "news_digest": [
     {
-      "headline": "Pritchard hits 7 3-pointers, Celtics extend win streak to 12 games with 134-120 win over Cavaliers",
-      "url": "http://www.espn.com/nba/recap?gameId=401910208",
-      "dans_take": "Twelve straight and counting, this team is playing at a different speed than everyone else."
+      "headline": "Week 17 odds for every game: Bears early favorites over Lions",
+      "url": "https://www.espn.com/espn/betting/story/_/id/50901579/2026-nfl-week-17-schedule-odds-point-spreads-totals",
+      "dans_take": "The bookies can set whatever lines they want, I just wanna see our guys reach the end zone once before January."
     },
     {
-      "headline": "NBA MVP tiers: What coaches, execs say about eight players leading the race",
-      "url": "https://www.espn.com/nba/story/_/id/50900926/nba-mvp-race-tiers-luka-wemby-giannis",
-      "dans_take": "It's early, but if we keep playing like this, the individual awards are gonna follow."
+      "headline": "NFL Week 17 latest intel, buzz questions, coaching carousel updates, news, more",
+      "url": "https://www.espn.com/nfl/story/_/id/50909936/week-17-buzz-predictions-coaching-graziano-fowler-2026",
+      "dans_take": "There's enough noise about the coaching carousel to drive a man to drink, but let's just survive the next four quarters first."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Boston Celtics",
-      "away_team": "Cleveland Cavaliers",
-      "home_score": 134,
-      "away_score": 120,
-      "game_date": "2026-12-28",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-29",
+      "played": false,
       "season_type": "regular"
     },
     "bruins": {
@@ -54,7 +48,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-28",
+      "game_date": "2026-12-29",
       "played": false,
       "season_type": "unknown"
     },
@@ -64,7 +58,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-28",
+      "game_date": "2026-12-29",
       "played": false,
       "season_type": "offseason"
     },
@@ -74,7 +68,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-28",
+      "game_date": "2026-12-29",
       "played": false,
       "season_type": "regular"
     }
@@ -133,6 +127,12 @@
       "matchup": "Buffalo Sabres at Boston Bruins",
       "day_of_week": "Tuesday",
       "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2027-01-06",
+      "matchup": "Boston Bruins at Montr\u00e9al Canadiens",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
     }
   ],
   "_timings": [
@@ -140,36 +140,36 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.12,
-      "prompt_tokens": 47639,
-      "output_tokens": 1318,
+      "seconds": 6.98,
+      "prompt_tokens": 46231,
+      "output_tokens": 1323,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.06,
+      "seconds": 12.09,
       "prompt_tokens": 21140,
-      "output_tokens": 1314,
+      "output_tokens": 1390,
       "thinking_tokens": null
     }
   ],
   "_grounding": "off",
-  "generated_at": "2026-12-29T16:00:37.454401+00:00",
+  "generated_at": "2026-12-30T15:40:06.280256+00:00",
   "_regenerated": true,
   "_regeneration_reason": [
     {
-      "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"keeping my feet on the ground and knocking on\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "rule": 12,
+      "detail": "The morning_brew fails to mention the Bruins' 4-1 victory over the New Jersey Devils on 2026-12-27, which is a required game coverage for yesterday."
     },
     {
       "rule": 10,
-      "detail": "repetition: number-masked sentence skeleton \"because in this town we know how fast\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "repetition: number-masked sentence skeleton \"a hell of a lot better than the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-29",
+    "as_of": "2026-12-30",
     "teams": [
       {
         "team": "celtics",
@@ -195,7 +195,7 @@
           "opponent": "Chicago Bulls",
           "home": false,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-31T01:00:00Z"
         }
       },
@@ -223,7 +223,7 @@
           "opponent": "Edmonton Oilers",
           "home": true,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2026-12-31T00:30:00Z"
         }
       },
@@ -267,5 +267,5 @@
       }
     ]
   },
-  "date": "2026-12-29"
+  "date": "2026-12-30"
 }
