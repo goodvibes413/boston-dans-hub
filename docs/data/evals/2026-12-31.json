@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-31",
+  "generated_at": "2026-12-31T15:49:02.790282+00:00",
+  "outcome": "retry",
+  "winning_attempt": 1,
+  "total_attempts": 3,
+  "generation_seconds": 117.2,
+  "pre_pass": {
+    "repetition_check": "fail",
+    "schedule_check": "pass",
+    "gameday_check": "pass",
+    "weekday_check": "pass",
+    "venue_check": "pass",
+    "season_phase_check": "pass",
+    "game_flow_check": "pass",
+    "time_split_check": "pass",
+    "out_player_check": "pass",
+    "streak_check": "fail",
+    "out_claim_check": "pass",
+    "day_word_check": "pass",
+    "game_winner_check": "pass",
+    "flagged_phrases": [
+      {
+        "rule": 10,
+        "detail": "repetition: number-masked sentence skeleton \"waiting for the other shoe to drop because\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      },
+      {
+        "rule": 23,
+        "detail": "streak: \"Finishing the month with twelve straight victories is the kind of stuff that makes you wanna run through a brick wall, and watching the way they closed out last night proves they aren't slowing down for anyone.\" claims a winning streak of 12 for the Celtics, but their computed streak is W13. W13: a 13-game winning streak. Any number put on it must be 13. A win in the next game would make it 14, never more. Not counted: NBA Cup Final W vs San Antonio Spurs on 2026-12-11. It is not a regular-season game in the standings, so it is not part of this streak. Headlines and previews that count it are 1 higher (they call this run 14 and the next game number 15); the official numbers are 13 and 14. Never repeat theirs."
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 23,
+          "detail": "The Celtics' winning streak is officially 13 (W13), but the news_digest take claims \"Twelve straight wins to close out the year\" and the morning_brew claims \"finished a perfect twelve-and-zero December\"."
+        },
+        {
+          "rule": 15,
+          "detail": "phantom game: output claims patriots has a game today (2026-12-31); upcoming_schedule lists none (next game 2027-01-03). Sentence: As for the Pats, it's a quiet week leading up to the Broncos game on Sunday, but frankly, I\u2019m just happy we aren\u2019t playing today so I don't have to watch anothe"
+        },
+        {
+          "rule": 23,
+          "detail": "streak: \"Twelve straight wins to close out the year is the only thing keeping my blood pressure in check.\" claims a winning streak of 12 for the Celtics, but their computed streak is W13. W13: a 13-game winning streak. Any number put on it must be 13. A win in the next game would make it 14, never more. Not counted: NBA Cup Final W vs San Antonio Spurs on 2026-12-11. It is not a regular-season game in the standings, so it is not part of this streak. Headlines and previews that count it are 1 higher (they call this run 14 and the next game number 15); the official numbers are 13 and 14. Never repeat theirs."
+        },
+        {
+          "rule": 25,
+          "detail": "day word: \"today\" is wrong for Denver Broncos at New England Patriots. That game is \"Sunday\", 8:20 PM ET (Sunday, 2027-01-03; today is 2026-12-31). Write \"Sunday\". Sentence: As for the Pats, it's a quiet week leading up to the Broncos game on Sunday, but frankly, I\u2019m just happy we aren\u2019t playing today so I don't have to watch another thirty-four to zero nightmare."
+        }
+      ],
+      "duration_seconds": 5.4
+    },
+    {
+      "attempt": 2,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 15,
+          "detail": "phantom game: output claims patriots has a game today (2026-12-31); upcoming_schedule lists none (next game 2027-01-03). Sentence: As for the Pats, it is a quiet week leading up to the Broncos game on Sunday, but frankly, I\u2019m just happy we aren't playing today so I don't have to watch a rep"
+        },
+        {
+          "rule": 25,
+          "detail": "day word: \"today\" is wrong for Denver Broncos at New England Patriots. That game is \"Sunday\", 8:20 PM ET (Sunday, 2027-01-03; today is 2026-12-31). Write \"Sunday\". Sentence: As for the Pats, it is a quiet week leading up to the Broncos game on Sunday, but frankly, I\u2019m just happy we aren't playing today so I don't have to watch a repeat of the absolute misery from last tim"
+        }
+      ],
+      "duration_seconds": 7.8
+    },
+    {
+      "attempt": 3,
+      "verdict": "FAIL",
+      "severity": "medium",
+      "flags": [
+        {
+          "rule": 23,
+          "detail": "The Celtics' winning streak is officially 13 games (W13), but the headline and morning brew claim a \"perfect December\" of \"twelve straight victories\" and \"twelve straight victories\" respectively, which contradicts the official streak data."
+        },
+        {
+          "rule": 25,
+          "detail": "The morning brew states \"with a trip to Chicago ahead on Friday\" for the Bruins, but the upcoming schedule lists the Bruins' next game as Friday, 2027-01-01, which is \"tomorrow\"."
+        },
+        {
+          "rule": 10,
+          "detail": "repetition: number-masked sentence skeleton \"waiting for the other shoe to drop because\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+        },
+        {
+          "rule": 23,
+          "detail": "streak: \"Finishing the month with twelve straight victories is the kind of stuff that makes you wanna run through a brick wall, and watching the way they closed out last night proves they aren't slowing down for anyone.\" claims a winning streak of 12 for the Celtics, but their computed streak is W13. W13: a 13-game winning streak. Any number put on it must be 13. A win in the next game would make it 14, never more. Not counted: NBA Cup Final W vs San Antonio Spurs on 2026-12-11. It is not a regular-season game in the standings, so it is not part of this streak. Headlines and previews that count it are 1 higher (they call this run 14 and the next game number 15); the official numbers are 13 and 14. Never repeat theirs."
+        }
+      ],
+      "duration_seconds": 2.8
+    }
+  ]
+}

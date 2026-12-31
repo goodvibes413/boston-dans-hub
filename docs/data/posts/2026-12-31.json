@@ -1,0 +1,242 @@
+{
+  "date": "2026-12-31",
+  "generated_at": "2026-12-31T15:50:59.977087+00:00",
+  "headline": "Celtics cruise to perfect December as Bruins suffer ugly Oilers loss",
+  "morning_brew": [
+    "I'm sitting here on New Year's Eve, still trying to process the fact that the C's just finished a perfect twelve-and-zero December. Last night against the Bulls was another clinical display, with Payton Pritchard lighting it up for twenty-seven points while Paul George added twenty-five. I'm not sayin' a word about what that streak means for the spring, I don't wanna jinx it, but this team is cooking with gas right now, and watching them makes you feel like a genius for sitting through the preseason. My ma watched the first half and just said they look like they're playing on easy mode, and for once, she's absolutely right.",
+    "Switching over to the ice, the Bruins game last night was a total disastah. Losing four to one to the Oilers at the Garden is just plain unacceptable, especially when we never even held a lead. Michael DiPietro ended up with the loss, and despite the effort, the arson squad\u2014I mean, the defense\u2014looked like they were skating in cement. It's the kind of loss that makes you wanna spend New Year's Eve watching the game highlights on a loop just to figure out what the hell went wrong. We\u2019ve got a couple of days to stew on this one before we head to Chicago tomorrow.",
+    "As for the Pats, it's a quiet week leading up to the Broncos game on Sunday, but frankly, I\u2019m just happy we aren\u2019t playing today so I don't have to watch another thirty-four to zero nightmare. I'll be at Sully\u2019s party tonight, where he\u2019s already promising me a Super Bowl run next year\u2014the guy has been wrong about every single prediction since 2018, and watching him try to justify his logic is basically my main hobby. Here's to hoping 2027 brings us better luck than the tail end of this year, and that my New Year's resolution to yell at the TV less actually lasts past the first quarter of Sunday's kickoff."
+  ],
+  "news_digest": [
+    {
+      "headline": "Celtics cap perfect December with victory over Bulls",
+      "url": "https://www.espn.com/nba/story/_/id/50927537/celtics-cap-perfect-december-victory-bulls",
+      "dans_take": "Twelve straight wins to close out the year is the only thing keeping my blood pressure in check."
+    },
+    {
+      "headline": "2027 Pro Bowl rosters for AFC, NFC: Which of the NFL's top players made it?",
+      "url": "https://www.espn.com/nfl/story/_/id/50912722/2027-nfl-pro-bowl-rosters-afc-nfc-top-players",
+      "dans_take": "Seeing the guys get some love is fine, but I'd trade every single one of those shirts for a winning record."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Payton Pritchard",
+      "trend": "Pritchard exploded for twenty-seven points on ten-of-nineteen shooting and hit five three-pointers against the Bulls.",
+      "dans_take": "The man is playing like he's got a cheat code installed and it's wicked fun to watch."
+    },
+    {
+      "category": "Heater",
+      "player": "Paul George",
+      "trend": "George filled the stat sheet with twenty-five points, five rebounds, and three assists while shooting sixty percent from the field.",
+      "dans_take": "He's making the whole rotation look like they're playing against a junior varsity squad."
+    },
+    {
+      "category": "Cold Snap",
+      "player": "Michael DiPietro",
+      "trend": "DiPietro took the loss against the Oilers after allowing three goals on twenty-seven shots for an .889 save percentage.",
+      "dans_take": "Tough night at the office, but he was hung out to dry by the rest of the guys."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": "Chicago Bulls",
+      "away_team": "Boston Celtics",
+      "home_score": 100,
+      "away_score": 115,
+      "game_date": "2026-12-30",
+      "played": true,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Boston Bruins",
+      "away_team": "Oilers",
+      "home_score": 1,
+      "away_score": 4,
+      "game_date": "2026-12-30",
+      "played": true,
+      "season_type": "regular"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-30",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-30",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Bruins at Chicago Blackhawks",
+      "day_of_week": "Friday",
+      "time_et": "3:00 PM ET"
+    },
+    {
+      "date": "2027-01-01",
+      "matchup": "Boston Celtics at Utah Jazz",
+      "day_of_week": "Friday",
+      "time_et": "9:30 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Bruins at Columbus Blue Jackets",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Celtics at Portland Trail Blazers",
+      "day_of_week": "Saturday",
+      "time_et": "10:00 PM ET"
+    },
+    {
+      "date": "2027-01-03",
+      "matchup": "Denver Broncos at New England Patriots",
+      "day_of_week": "Sunday",
+      "time_et": "8:20 PM ET"
+    },
+    {
+      "date": "2027-01-04",
+      "matchup": "Boston Celtics at Phoenix Suns",
+      "day_of_week": "Monday",
+      "time_et": "9:00 PM ET"
+    },
+    {
+      "date": "2027-01-05",
+      "matchup": "Buffalo Sabres at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2027-01-06",
+      "matchup": "Boston Bruins at Montr\u00e9al Canadiens",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2027-01-07",
+      "matchup": "Boston Celtics at Los Angeles Lakers",
+      "day_of_week": "Thursday",
+      "time_et": "10:00 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2026-12-31",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "25-8",
+        "last": {
+          "date": "2026-12-30",
+          "day_of_week": "Wednesday",
+          "opponent": "Chicago Bulls",
+          "home": false,
+          "boston_score": 115,
+          "opponent_score": 100,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2027-01-01",
+          "day_of_week": "Friday",
+          "time_et": "9:30 PM ET",
+          "opponent": "Utah Jazz",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2027-01-02T02:30:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "21-18-1",
+        "last": {
+          "date": "2026-12-30",
+          "day_of_week": "Wednesday",
+          "opponent": "Oilers",
+          "home": true,
+          "boston_score": 1,
+          "opponent_score": 4,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2027-01-01",
+          "day_of_week": "Friday",
+          "time_et": "3:00 PM ET",
+          "opponent": "Chicago Blackhawks",
+          "home": false,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2027-01-01T20:00:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "8-7",
+        "last": {
+          "date": "2026-12-27",
+          "day_of_week": "Sunday",
+          "opponent": "New York Jets",
+          "home": false,
+          "boston_score": 0,
+          "opponent_score": 34,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2027-01-03",
+          "day_of_week": "Sunday",
+          "time_et": "8:20 PM ET",
+          "opponent": "Denver Broncos",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2027-01-04T01:20:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}
