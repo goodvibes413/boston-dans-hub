@@ -1,62 +1,67 @@
 {
-  "headline": "Celtics cruise to perfect December as Bruins suffer ugly Oilers loss",
+  "headline": "New Year dawns with Bruins and Celtics looking for fresh starts",
   "morning_brew": [
-    "I'm sitting here on New Year's Eve, still trying to process the fact that the C's just finished a perfect twelve-and-zero December. Last night against the Bulls was another clinical display, with Payton Pritchard lighting it up for twenty-seven points while Paul George added twenty-five. I'm not sayin' a word about what that streak means for the spring, I don't wanna jinx it, but this team is cooking with gas right now, and watching them makes you feel like a genius for sitting through the preseason. My ma watched the first half and just said they look like they're playing on easy mode, and for once, she's absolutely right.",
-    "Switching over to the ice, the Bruins game last night was a total disastah. Losing four to one to the Oilers at the Garden is just plain unacceptable, especially when we never even held a lead. Michael DiPietro ended up with the loss, and despite the effort, the arson squad\u2014I mean, the defense\u2014looked like they were skating in cement. It's the kind of loss that makes you wanna spend New Year's Eve watching the game highlights on a loop just to figure out what the hell went wrong. We\u2019ve got a couple of days to stew on this one before we head to Chicago tomorrow.",
-    "As for the Pats, it's a quiet week leading up to the Broncos game on Sunday, but frankly, I\u2019m just happy we aren\u2019t playing today so I don't have to watch another thirty-four to zero nightmare. I'll be at Sully\u2019s party tonight, where he\u2019s already promising me a Super Bowl run next year\u2014the guy has been wrong about every single prediction since 2018, and watching him try to justify his logic is basically my main hobby. Here's to hoping 2027 brings us better luck than the tail end of this year, and that my New Year's resolution to yell at the TV less actually lasts past the first quarter of Sunday's kickoff."
+    "Happy New Year to all the loyal readers out there. I am currently nursing a massive Dunkin' and trying to shake off the remnants of a festive night, while my cousin Jimmy is busy regretting his decision to do the L Street plunge in Southie on a dare. It is a new year and a clean slate for everyone, but my resolutions are simple: let's hope for fewer games where I have to watch through my fingers and maybe a little less drama at the trade deadline. We have a busy Friday ahead to kick off 2027, with both the B's and the C's back in action to see if they can start the year on the right foot.",
+    "The Bruins are out in Chicago this afternoon to take on the Blackhawks, and they have got some serious work to do after that rough showing at the Garden last time out. We are currently staring down a tough stretch and need to find our rhythm before heading to Columbus for another one tomorrow. I am hoping to see a complete sixty minutes from this group today, especially with the defense needing to tighten up. It is time to put the recent losses in the rearview mirror and start playing the kind of hockey that actually keeps us in the playoff mix.",
+    "Later on tonight, the C's take their show to the Delta Center to face off against the Jazz. We are riding a massive wave of momentum right now, and watching this team has been a complete joy compared to the usual anxiety I am accustomed to in the Hub. I will not tempt fate by talking about how far this run could go, but it is clear these guys are playing with a level of confidence that is wicked fun to witness. I will be glued to the tube tonight to see if we can keep this heater rolling against Utah."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "Payton Pritchard",
-      "trend": "Pritchard exploded for twenty-seven points on ten-of-nineteen shooting and hit five three-pointers against the Bulls.",
-      "dans_take": "The man is playing like he's got a cheat code installed and it's wicked fun to watch."
+      "player": "Jayson Tatum",
+      "trend": "Tatum has been playing at an elite level throughout this recent winning stretch for the team.",
+      "dans_take": "He is the engine driving this entire bus, and I am just hanging on for the ride of a lifetime."
+    },
+    {
+      "category": "Depth Watch",
+      "player": "Michael DiPietro",
+      "trend": "DiPietro has been forced into heavy action lately as the team deals with multiple injuries on the back end.",
+      "dans_take": "The poor kid is facing a shooting gallery out there and deserves a lot more help from the guys in front of him."
     },
     {
       "category": "Heater",
-      "player": "Paul George",
-      "trend": "George filled the stat sheet with twenty-five points, five rebounds, and three assists while shooting sixty percent from the field.",
-      "dans_take": "He's making the whole rotation look like they're playing against a junior varsity squad."
-    },
-    {
-      "category": "Cold Snap",
-      "player": "Michael DiPietro",
-      "trend": "DiPietro took the loss against the Oilers after allowing three goals on twenty-seven shots for an .889 save percentage.",
-      "dans_take": "Tough night at the office, but he was hung out to dry by the rest of the guys."
+      "player": "Payton Pritchard",
+      "trend": "Pritchard has been lights out from beyond the arc during this entire month of play.",
+      "dans_take": "When he is feeling it, the floor opens up like the Pike on a holiday and the rest of the rotation looks like geniuses."
     }
   ],
   "news_digest": [
     {
-      "headline": "Celtics cap perfect December with victory over Bulls",
-      "url": "https://www.espn.com/nba/story/_/id/50927537/celtics-cap-perfect-december-victory-bulls",
-      "dans_take": "Twelve straight wins to close out the year is the only thing keeping my blood pressure in check."
+      "headline": "Seven big questions that will shape the NBA season in 2027",
+      "url": "https://www.espn.com/nba/story/_/id/50920566/questions-wemby-flagg-76ers-celtics",
+      "dans_take": "The league is full of young talent, but I only care about whether our guys stay locked in."
     },
     {
-      "headline": "2027 Pro Bowl rosters for AFC, NFC: Which of the NFL's top players made it?",
-      "url": "https://www.espn.com/nfl/story/_/id/50912722/2027-nfl-pro-bowl-rosters-afc-nfc-top-players",
-      "dans_take": "Seeing the guys get some love is fine, but I'd trade every single one of those shirts for a winning record."
+      "headline": "NHL Power Rankings: The top January game for all 32 teams",
+      "url": "https://www.espn.com/nhl/story/_/id/50931920/nhl-2026-27-power-rankings-top-teams-players-statistics-trends-projections",
+      "dans_take": "Writing lists is easy work, but I would rather see the Bruins actually climb the standings for once."
+    },
+    {
+      "headline": "Week 17 betting preview: Analysis, best bets and touchdown predictions",
+      "url": "https://www.espn.com/espn/betting/story/_/id/50931366/week-17-nfl-odds-best-bets-touchdown-predictions",
+      "dans_take": "I do not care what the spread says, I am just praying for a boring, clean win on Sunday at Gillette."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": "Chicago Bulls",
-      "away_team": "Boston Celtics",
-      "home_score": 100,
-      "away_score": 115,
-      "game_date": "2026-12-30",
-      "played": true,
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-31",
+      "played": false,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": "Boston Bruins",
-      "away_team": "Oilers",
-      "home_score": 1,
-      "away_score": 4,
-      "game_date": "2026-12-30",
-      "played": true,
-      "season_type": "regular"
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2026-12-31",
+      "played": false,
+      "season_type": "unknown"
     },
     "redsox": {
       "sport": "MLB",
@@ -64,7 +69,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-30",
+      "game_date": "2026-12-31",
       "played": false,
       "season_type": "offseason"
     },
@@ -74,7 +79,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-30",
+      "game_date": "2026-12-31",
       "played": false,
       "season_type": "regular"
     }
@@ -140,44 +145,32 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.35,
-      "prompt_tokens": 52532,
-      "output_tokens": 1498,
+      "seconds": 4.2,
+      "prompt_tokens": 46802,
+      "output_tokens": 1546,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 9.01,
-      "prompt_tokens": 21354,
-      "output_tokens": 1509,
+      "seconds": 3.23,
+      "prompt_tokens": 21363,
+      "output_tokens": 1541,
       "thinking_tokens": null
     }
   ],
-  "_grounding": "quota_exhausted",
-  "generated_at": "2026-12-31T15:50:59.977087+00:00",
-  "_quality_warning": true,
-  "_quality_flags": [
+  "_grounding": "off",
+  "generated_at": "2027-01-01T17:38:27.933284+00:00",
+  "_regenerated": true,
+  "_regeneration_reason": [
     {
-      "rule": 23,
-      "detail": "The Celtics' winning streak is officially 13 (W13), but the news_digest take claims \"Twelve straight wins to close out the year\" and the morning_brew claims \"finished a perfect twelve-and-zero December\"."
-    },
-    {
-      "rule": 15,
-      "detail": "phantom game: output claims patriots has a game today (2026-12-31); upcoming_schedule lists none (next game 2027-01-03). Sentence: As for the Pats, it's a quiet week leading up to the Broncos game on Sunday, but frankly, I\u2019m just happy we aren\u2019t playing today so I don't have to watch anothe"
-    },
-    {
-      "rule": 23,
-      "detail": "streak: \"Twelve straight wins to close out the year is the only thing keeping my blood pressure in check.\" claims a winning streak of 12 for the Celtics, but their computed streak is W13. W13: a 13-game winning streak. Any number put on it must be 13. A win in the next game would make it 14, never more. Not counted: NBA Cup Final W vs San Antonio Spurs on 2026-12-11. It is not a regular-season game in the standings, so it is not part of this streak. Headlines and previews that count it are 1 higher (they call this run 14 and the next game number 15); the official numbers are 13 and 14. Never repeat theirs."
-    },
-    {
-      "rule": 25,
-      "detail": "day word: \"today\" is wrong for Denver Broncos at New England Patriots. That game is \"Sunday\", 8:20 PM ET (Sunday, 2027-01-03; today is 2026-12-31). Write \"Sunday\". Sentence: As for the Pats, it's a quiet week leading up to the Broncos game on Sunday, but frankly, I\u2019m just happy we aren\u2019t playing today so I don't have to watch another thirty-four to zero nightmare."
+      "rule": 10,
+      "detail": "repetition: formulaic paragraph opener \"as for the ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2026-12-31",
+    "as_of": "2027-01-01",
     "teams": [
       {
         "team": "celtics",
@@ -203,7 +196,7 @@
           "opponent": "Utah Jazz",
           "home": false,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2027-01-02T02:30:00Z"
         }
       },
@@ -231,7 +224,7 @@
           "opponent": "Chicago Blackhawks",
           "home": false,
           "season_type": "regular",
-          "is_today": false,
+          "is_today": true,
           "datetime_utc": "2027-01-01T20:00:00Z"
         }
       },
@@ -275,5 +268,5 @@
       }
     ]
   },
-  "date": "2026-12-31"
+  "date": "2027-01-01"
 }
