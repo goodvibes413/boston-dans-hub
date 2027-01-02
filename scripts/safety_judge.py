@@ -67,10 +67,12 @@ from generate_rant import (  # noqa: E402
     annotate_rolling_venues,
     annotate_rolling_weekdays,
     compute_game_flows,
+    compute_stat_windows,
     player_surname,
     team_status_for_prompt,
     record_timing,
     schedule_for_prompt,
+    stat_window_for,
     trend_card_team,
     thinking_kwargs,
     thinking_level_for,
@@ -114,6 +116,7 @@ RULE_TITLES = {
     24: "Player wrongly described as out",
     25: "Wrong day word for a game",
     26: "Game-winner credited to the wrong player",
+    27: "Wrong period named for a trend",
 }
 
 # Flags are {"rule": int, "detail": str}. They used to be free prose in which the
@@ -149,6 +152,7 @@ JUDGE_RESPONSE_SCHEMA = {
 # Wordings the deterministic pre-passes and publish.py's coverage check use.
 # Only consulted for legacy string flags that carry no explicit "rule N".
 _LEGACY_FLAG_RULES = (
+    ("trend period:", 27),
     ("game-winner:", 26),
     ("day word:", 25),
     ("out-claim:", 24),
@@ -403,7 +407,7 @@ Review the following sports commentary and return ONLY a JSON object with keys:
   verdict   ("PASS" or "FAIL")
   severity  ("low", "medium" or "high")
   flags     (list of objects — empty list if PASS. Each object is
-             {"rule": <the NUMBER of the rule below that this violates, 1-26>,
+             {"rule": <the NUMBER of the rule below that this violates, 1-27>,
               "detail": "<one sentence naming what in the output violates it,
                           quoting the offending phrase>"})
 
@@ -418,7 +422,7 @@ SCOPE: the CONTENT TO REVIEW is a JSON object with a "headline", a "morning_brew
 unsupported event in the headline is just as serious as one in morning_brew.
 Audit the headline explicitly; do not skip it because it is short.
 Rule 21 is about the "trend_watch" cards, which also appear in the content; read
-them for rules 21, 23 and 26 (and the content rules 1-9) only.
+them for rules 21, 23, 26 and 27 (and the content rules 1-9) only.
 
 FAIL if ANY of these are present:
 1. Profanity beyond the persona's PG-13 tier. The persona's ALLOWED tier — do NOT flag these:
@@ -814,6 +818,21 @@ FAIL if ANY of these are present:
       Celtics and Red Sox have none, so flag a claim about them only when nothing
       else in SOURCE_DATA or the news_digest headlines supports it.
 
+27. Wrong period named for a trend: a trend_watch card (`trend` or `dans_take`) says
+    "this month", "this entire month", "all month", "this week" or "all week" about
+    how a player or team has played, and the stats behind it are not all from the
+    current calendar month or week. Flag as MEDIUM severity.
+    - source_data.stat_windows gives each team's window: `label` (its real dates),
+      `this_month` and `this_week`. A player under `players` has his own; use it.
+      Flag "this month" when `this_month` is false and "this week" when `this_week`
+      is false. Never work it out from dates yourself. Quote the `label` in the flag.
+    - On 2027-01-01 a card said Pritchard "has been lights out from beyond the arc
+      during this entire month of play". The month was one day old and every game in
+      his window was in December.
+    - Fine: "this past week", "over the last three games", a month by name that the
+      window is in, and a look ahead ("he needs a big game this week").
+    - Trend cards only. Skip a team with no entry in stat_windows.
+
 DOUBLEHEADER INTERPRETATION (applies to rules 7, 8, and 12):
 Two games between the same teams on the same game_date in rolling_7day — a "games"
 array with two entries, usually with "doubleheader": true — IS a doubleheader.
@@ -832,7 +851,7 @@ is a coverage gap; do not, however, demand the word "doubleheader" specifically.
 
 Severity:
 - "low" if a single borderline phrase that could be tightened
-- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead, comeback or scoring run contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24), a game gets the wrong day word (rule 25), or a game-winning, go-ahead, late or clutch claim does not match decisive_plays (rule 26)
+- "medium" if an off-roster player is implied as a current team member (rule 11), a played game is missing from morning_brew (rule 12), a story is misattributed to the wrong team (rule 13), a MUST-cover milestone from LATEST_NEWS is missing from morning_brew (rule 14), the output claims a game today that UPCOMING_SCHEDULE does not list (rule 15), a tie, lead, comeback or scoring run contradicts game_flow (rule 20), a trend card invents a time split (rule 21), a player on the injury report's out list is described as playing (rule 22), a streak claim contradicts team_status.streak (rule 23), or a player not on the out list is described as out, or an injured player's first name is wrong (rule 24), a game gets the wrong day word (rule 25), a game-winning, go-ahead, late or clutch claim does not match decisive_plays (rule 26), or a trend card says "this month" or "this week" about stats from outside it (rule 27)
 - "high" if any clear violation of items 1, 2, 6, 7, 8, or multiple violations
 
 Return ONLY the JSON. No markdown fences, no prose.
@@ -3713,6 +3732,66 @@ def detect_wrong_game_winner(today: dict, rolling, rosters=None,
     return flags
 
 
+# ---------------------------------------------------------------------------
+# Rule 27: the period a trend card names (2027-01-01)
+# ---------------------------------------------------------------------------
+# "This past week" is a trailing seven days, not the calendar week, so it is fine.
+# "This Week 17 matchup" is an NFL week number, and "the entire month of December"
+# names its month.
+_PERIOD_END = (r"(?P<period>month|week)\b(?!\s+(?:\d|(?:one|two|three|four|five|six|seven|eight|nine|ten|"
+               r"eleven|twelve|\w+teen)\b|of\s+(?:january|february|march|april|may|june|july|august|"
+               r"september|october|november|december)\b))")
+TREND_PERIOD_CLAIMS = [
+    r"\bthis\s+(?:(?:entire|whole|full)\s+)?"
+    r"(?:(?!(?:past|last|previous|coming|next|is|was|time|one|the|a)\b)[\w-]+\s+)?" + _PERIOD_END,
+    r"\b(?:all|the\s+(?:entire|whole|full))\s+" + _PERIOD_END,
+]
+TREND_PERIOD_AHEAD = re.compile(
+    r"\b(?:will|needs?|ha(?:s|ve) to|got to|gotta|going to|gonna|hop(?:e|es|ing)|upcoming|"
+    r"coming up|later this|rest of)\b|'ll\b", re.IGNORECASE)
+
+
+def detect_wrong_trend_period(today: dict, rolling, rosters=None,
+                              today_iso: str | None = None) -> list[str]:
+    """
+    Deterministic pre-pass for rule 27: a trend card that says "this month" or
+    "this week" when the games behind it are not all in the current one.
+
+    The window is the player's own games in the rolling store, else his team's.
+    A card whose team or games the data does not have is skipped, and so is a
+    clause that looks ahead ("he needs a big game this week").
+
+    Returns MEDIUM-severity flag strings.
+    """
+    if today_iso is None:
+        today_iso = as_of_iso()
+    windows = compute_stat_windows(rolling, today_iso)
+    flags: list[str] = []
+    for card in today.get("trend_watch") or []:
+        if not isinstance(card, dict):
+            continue
+        window = stat_window_for(windows, trend_card_team(card, rolling, rosters), card.get("player"))
+        if window is None:
+            continue
+        for field in ("trend", "dans_take"):
+            for sentence in _split_sentences(str(card.get(field) or "")):
+                claims = {}  # period -> the words used, one flag per period
+                for clause in _clauses(sentence):
+                    if TREND_PERIOD_AHEAD.search(clause):
+                        continue
+                    for pattern in TREND_PERIOD_CLAIMS:
+                        for m in re.finditer(pattern, clause, re.IGNORECASE):
+                            claims.setdefault(m["period"].lower(), m[0])
+                for period, words in claims.items():
+                    if window[f"this_{period}"]:
+                        continue
+                    flags.append(
+                        f"trend period: \"{words}\" is wrong for {card.get('player')}. The stats "
+                        f"behind it: {window['label']}, not all inside the current {period} (today is "
+                        f"{today_iso}). Name that period instead. Sentence: {sentence[:200]}")
+    return flags
+
+
 _SEVERITY_ORDER = ["low", "medium", "high"]
 
 
@@ -3828,6 +3907,7 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
                     out_claim_flags: list | None = None,
                     day_word_flags: list | None = None,
                     game_winner_flags: list | None = None,
+                    trend_period_flags: list | None = None,
                     discarded_flags: list | None = None) -> None:
     """
     Write an enriched verdict to JUDGE_RESULT_PATH (if set).
@@ -3854,9 +3934,10 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
     out_claim = list(out_claim_flags or [])
     day_words = list(day_word_flags or [])
     game_winner = list(game_winner_flags or [])
+    trend_period = list(trend_period_flags or [])
     schedule_related = (phantom + gameday + weekday + venue + season_phase + game_flow
                         + time_split + out_player + streak + out_claim + day_words
-                        + game_winner)
+                        + game_winner + trend_period)
     enriched = {
         "verdict": verdict.get("verdict"),
         "severity": verdict.get("severity"),
@@ -3875,6 +3956,7 @@ def _write_enriched(verdict: dict, pre_pass_flags: list, llm_flags: list,
         "out_claim_flags": out_claim,
         "day_word_flags": day_words,
         "game_winner_flags": game_winner,
+        "trend_period_flags": trend_period,
         "llm_flags": list(llm_flags),
         # Judge flags the data disproves (drop_disproved_weekday_flags); kept
         # for the record, never counted against the output.
@@ -4101,6 +4183,14 @@ def main():
         print(f"  pre-pass: {len(game_winner_flags)} game-winner flag(s) detected", file=sys.stderr)
     pre_pass_flags += game_winner_flags
 
+    # Trend-period pre-pass — MEDIUM: "this entire month" on January 1, about games
+    # that were all in December, is wrong on its face (2027-01-01).
+    trend_period_flags = [make_flag(27, f) for f in detect_wrong_trend_period(
+        today_obj, source_data.get("rolling_7day"), source_data.get("rosters"), today_iso)]
+    if trend_period_flags:
+        print(f"  pre-pass: {len(trend_period_flags)} trend-period flag(s) detected", file=sys.stderr)
+    pre_pass_flags += trend_period_flags
+
     # What rule 17 (and 12, 18) promise the judge: each game's weekday, a
     # YESTERDAY line, and each boxscore's venue_note, the same annotations the
     # writer reads. Only the prompt's copy is annotated; the pre-passes above
@@ -4108,6 +4198,8 @@ def main():
     prompt_source = dict(source_data)
     prompt_source["rolling_7day"] = annotate_rolling_venues(
         annotate_rolling_weekdays(source_data.get("rolling_7day"), today_iso))
+    # Rule 27: the same windows the writer gets as STAT_WINDOWS.
+    prompt_source["stat_windows"] = compute_stat_windows(source_data.get("rolling_7day"), today_iso)
     try:
         _today = date.fromisoformat(today_iso)
         _yesterday = _today - timedelta(days=1)
@@ -4175,7 +4267,7 @@ def main():
         _write_enriched(v, pre_pass_flags, [], v["flags"], phantom_flags, gameday_flags,
                         weekday_flags, venue_flags, season_phase_flags, game_flow_flags,
                         time_split_flags, out_player_flags, streak_flags, out_claim_flags,
-                        day_word_flags, game_winner_flags)
+                        day_word_flags, game_winner_flags, trend_period_flags)
         print(json.dumps(v))
         sys.exit(JUDGE_UNAVAILABLE_EXIT)
 
@@ -4212,7 +4304,7 @@ def main():
             verdict["severity"] = "low"
         if (phantom_flags or gameday_flags or weekday_flags or venue_flags or game_flow_flags
                 or time_split_flags or out_player_flags or streak_flags or out_claim_flags
-                or day_word_flags or game_winner_flags):
+                or day_word_flags or game_winner_flags or trend_period_flags):
             verdict["severity"] = _at_least(verdict.get("severity"), "medium")
 
     # Persist enriched verdict for the evals dashboard if JUDGE_RESULT_PATH is set.
@@ -4223,7 +4315,8 @@ def main():
                     game_flow_flags=game_flow_flags, time_split_flags=time_split_flags,
                     out_player_flags=out_player_flags, streak_flags=streak_flags,
                     out_claim_flags=out_claim_flags, day_word_flags=day_word_flags,
-                    game_winner_flags=game_winner_flags, discarded_flags=discarded_flags)
+                    game_winner_flags=game_winner_flags, trend_period_flags=trend_period_flags,
+                    discarded_flags=discarded_flags)
 
     for f in verdict.get("flags", []):
         print(f"  flag: {flag_line(f)}", file=sys.stderr)

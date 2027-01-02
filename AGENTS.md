@@ -499,6 +499,7 @@ something out from it:
 | 2026-09-26 | where does `"home": true` put us? | `venue_note`, `home_or_away` |
 | 2026-12-22 | is `2026-12-22` tonight or tomorrow? | `day_word`, `GAME_DAYS` |
 | 2026-12-22 | which touchdown won it, and whose was it? | `decisive_plays`, `DECISIVE_PLAYS` |
+| 2027-01-01 | which dates do these stats cover? | `compute_stat_windows()`, `STAT_WINDOWS` |
 
 **If you put a fact in front of Dan that needs a second step to be useful, take the
 second step in Python first.** A derivation he performs correctly nine days out of ten is
@@ -1094,6 +1095,7 @@ Written alongside each post archive file by `publish.py`. Captures the full pipe
     "out_claim_check": "pass",  // detect_wrong_out_claim (rule 24)
     "day_word_check": "pass",   // detect_wrong_day_word (rule 25)
     "game_winner_check": "pass", // detect_wrong_game_winner (rule 26)
+    "trend_period_check": "pass", // detect_wrong_trend_period (rule 27)
     "flagged_phrases": []       // every deterministic pre-pass flag, all checks merged
   },
   "attempts": [
@@ -1497,6 +1499,15 @@ is; a passer or assist man may stand alone. Games with no `decisive_plays` (Celt
 are left to the LLM half. Over 103 archived posts, rule 25 fired on two, both real errors
 (2026-10-08 was the other).
 
+**Rule 27: the period a trend covers is data.** On 2027-01-01 Pritchard's card said "during
+this entire month of play" about December games. `compute_stat_windows()` labels each team's
+games in the rolling store with their real dates ("last 3 games (Dec 26-30)"), gives a player
+his own label when his numbers come from fewer games, and says whether the whole window is
+inside the current calendar month and week (Monday to Sunday). The writer gets it as
+`STAT_WINDOWS`, the judge as `stat_windows`. `detect_wrong_trend_period()` (MEDIUM, `trend
+period:`) checks trend cards only. The store holds seven days, so no label is ever a whole
+month: a real monthly trend needs a new data source first.
+
 **Weekdays are DATA, in both directions, and they have to exist before they can be
 copied.** `fetch_schedule.py` writes `day_of_week` on every upcoming game;
 `generate_rant.annotate_rolling_weekdays()` writes `game_day_of_week` beside every
@@ -1509,7 +1520,7 @@ reads, add its weekday next to it.
 
 **Severity logic:**
 - `low` → borderline phrase; retry once with tighter prompt
-- `medium` → factual/coverage error (rules 11–18, 20–26); regenerates, and publishes with a `_quality_warning` if no attempt clears
+- `medium` → factual/coverage error (rules 11–18, 20–27); regenerates, and publishes with a `_quality_warning` if no attempt clears
 - `high` → clear violation; immediate fallback, no retry
 
 ---

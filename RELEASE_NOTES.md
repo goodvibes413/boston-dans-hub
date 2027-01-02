@@ -5,6 +5,22 @@ Running log of what shipped and why. Reverse-chronological. Updated after each s
 
 ---
 
+## 2027-01-02 — "This entire month", on January 1
+
+Pritchard's Jan 1 trend card said he "has been lights out from beyond the arc during this
+entire month of play". The month was one day old. No prompt block said which dates the stats
+covered. There was also no monthly stat behind it: the writer gets a 7-day rolling store and
+nothing longer, so "entire month" was the model's own stretch.
+- `compute_stat_windows()` labels each team's and player's games with their Boston dates
+  ("last 3 games (Dec 26-30)") and says whether they all fall in the current calendar month
+  and week. The writer gets it as `STAT_WINDOWS` and names the period from the label. There is
+  no "December 2026" label, because seven days of games cannot support one.
+- New judge rule 27, with `detect_wrong_trend_period()` ahead of the LLM call, on trend cards
+  only. In the brew "all week" is usually about Rick or the news. MEDIUM, like rules 25 and 26.
+- Weeks run Monday to Sunday. "This past week" is fine, and so is a look ahead.
+- The punch-up pass may not add "this month" or "this week" to a card's take.
+- Tests: `TestTrendPeriodsComeFromTheData`.
+
 ## 2026-12-22 — The wrong night and the wrong hero
 
 Two errors in the Dec 22 post. "The Bruins are back at it tomorrow on the road against the

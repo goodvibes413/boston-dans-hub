@@ -174,6 +174,34 @@ def day_word(game_date, today_iso: str, time_et=None) -> str | None:
 
 
 # ---------------------------------------------------------------------------
+# The period a set of stats covers: "last 3 games (Dec 26-30)"
+# ---------------------------------------------------------------------------
+# On 2027-01-01 a trend card said Pritchard had been hot "during this entire
+# month of play". Every game behind it was in December, and January was one day
+# old. Nothing in the prompt said which dates the stats covered.
+
+def date_span(first: date, last: date) -> str:
+    """'Dec 30', 'Dec 26-30' or 'Dec 28-Jan 2'."""
+    start = f"{first.strftime('%b')} {first.day}"
+    if first == last:
+        return start
+    if (first.year, first.month) == (last.year, last.month):
+        return f"{start}-{last.day}"
+    return f"{start}-{last.strftime('%b')} {last.day}"
+
+
+def in_current_period(first: date, last: date, today: date, period: str) -> bool:
+    """
+    True when first..last sits wholly inside `today`'s calendar "month" or "week".
+    Weeks run Monday to Sunday, so Sunday's post can call Monday's game "this week".
+    """
+    if period == "month":
+        return all((d.year, d.month) == (today.year, today.month) for d in (first, last))
+    monday = today - timedelta(days=today.weekday())
+    return monday <= first and last <= monday + timedelta(days=6)
+
+
+# ---------------------------------------------------------------------------
 # Which games are still ahead of this run
 # ---------------------------------------------------------------------------
 # The 2026-12-03 post's Upcoming list led with "WED 2 Charlotte Hornets at Boston

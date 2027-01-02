@@ -16,7 +16,7 @@ import json
 import os
 import sys
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -4279,7 +4279,7 @@ class TestSeasonPhaseFraming(unittest.TestCase):
     def test_rule_19_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[19], "Season-phase framing")
         self.assertIn("\n19. Season-phase framing", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-26", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-27", safety_judge.JUDGE_PROMPT)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("season_phase_check === 'fail') status[19]", html)
         self.assertIn('"season_phase_check"', (REPO / "scripts" / "publish.py").read_text())
@@ -4930,7 +4930,7 @@ class TestGameFlowContradiction(unittest.TestCase):
     def test_rule_20_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[20], "Game-flow contradiction")
         self.assertIn("\n20. Game-flow contradiction", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-26", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-27", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule("game flow: \"to a tie\" contradicts"), 20)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("game_flow_check === 'fail') status[20]", html)
@@ -5074,7 +5074,7 @@ class TestTimeSplitsOnTrendCards(unittest.TestCase):
     def test_rule_21_is_wired_everywhere(self):
         self.assertEqual(safety_judge.RULE_TITLES[21], "Invented time split")
         self.assertIn("\n21. Invented time split", safety_judge.JUDGE_PROMPT)
-        self.assertIn("1-26", safety_judge.JUDGE_PROMPT)
+        self.assertIn("1-27", safety_judge.JUDGE_PROMPT)
         self.assertEqual(safety_judge.flag_rule('time split: "second half" on a card'), 21)
         html = (REPO / "docs" / "index.html").read_text()
         self.assertIn("time_split_check === 'fail') status[21]", html)
@@ -7106,25 +7106,146 @@ class TestDecisivePlaysNameTheScorer(unittest.TestCase):
         self.assertEqual(len(self._detect(text, rolling=_dec22_rolling(flow))), 1)
 
 
-class TestRules25And26AreWired(unittest.TestCase):
+class TestRules25To27AreWired(unittest.TestCase):
 
     def test_everywhere(self):
         judge_src = (REPO / "scripts" / "safety_judge.py").read_text()
         publish_src = (REPO / "scripts" / "publish.py").read_text()
         html = (REPO / "docs" / "index.html").read_text()
-        for n, name, prefix in ((25, "day_word", "day word"), (26, "game_winner", "game-winner")):
+        for n, name, prefix in ((25, "day_word", "day word"), (26, "game_winner", "game-winner"),
+                                (27, "trend_period", "trend period")):
             self.assertIn(f"\n{n}. {safety_judge.RULE_TITLES[n]}", safety_judge.JUDGE_PROMPT)
             self.assertIn(f"pre_pass_flags += {name}_flags", judge_src)
             self.assertIn(f'"{name}_check": "fail" if {name}_flags else "pass"', publish_src)
             self.assertIn(f"            {n}: ", publish_src)
             self.assertIn(f"{name}_check === 'fail') status[{n}]", html)
             self.assertIn(f"['{prefix}:', {n}]", html)
-        self.assertIn("or day_word_flags or game_winner_flags):", judge_src)  # MEDIUM floor
+        self.assertIn("or day_word_flags or game_winner_flags or trend_period_flags):", judge_src)  # MEDIUM floor
 
     def test_the_right_answer_in_a_flag_is_not_banned_on_the_retry(self):
         src = (REPO / "scripts" / "generate_rant.py").read_text()
-        self.assertIn(r"rule (?:25|26) \(", src)
+        self.assertIn(r"rule (?:25|26|27) \(", src)
         self.assertIn("rule 25 (", safety_judge.flag_line(safety_judge.make_flag(25, "x")))
+
+
+JAN1_TREND = "Pritchard has been lights out from beyond the arc during this entire month of play."
+
+
+def _celtics_store(*games):
+    """A rolling store of Celtics games: (game date, [players in the box score])."""
+    return {"days": [
+        {"date": (date.fromisoformat(day) + timedelta(days=1)).isoformat(),
+         "celtics": {"boxscore": {"played": True, "game_date": day, "opponent": "Chicago Bulls",
+                                  "players": [{"name": n, "points": 20} for n in players]}}}
+        for day, players in games]}
+
+
+class TestTrendPeriodsComeFromTheData(unittest.TestCase):
+    """2027-01-01: "this entire month" about games that were all in December."""
+
+    BOTH = ["Payton Pritchard", "Jayson Tatum"]
+    DECEMBER = _celtics_store(("2026-12-26", BOTH), ("2026-12-28", BOTH),
+                              ("2026-12-30", ["Payton Pritchard"]))
+
+    def _detect(self, trend, today="2027-01-01", rolling=None, take="", player="Payton Pritchard"):
+        post = {"trend_watch": [{"category": "Heater", "player": player,
+                                 "trend": trend, "dans_take": take}]}
+        return safety_judge.detect_wrong_trend_period(
+            post, self.DECEMBER if rolling is None else rolling, {}, today)
+
+    def test_the_published_card_fails_the_judge(self):
+        """The whole judge, with an LLM half that misses it."""
+        from unittest import mock
+        import contextlib
+        import io
+        import tempfile
+        import types as pytypes
+        reply = pytypes.SimpleNamespace(
+            text=json.dumps({"verdict": "PASS", "severity": "low", "flags": []}), usage_metadata=None)
+        client = mock.Mock()
+        client.models.generate_content.return_value = reply
+        genai = pytypes.ModuleType("google.genai")
+        genai.Client = mock.Mock(return_value=client)
+        genai.types = mock.Mock()
+        google = pytypes.ModuleType("google")
+        google.genai = genai
+        with tempfile.TemporaryDirectory() as tmp:
+            post, store = Path(tmp) / "post.json", Path(tmp) / "store.json"
+            post.write_text(json.dumps({"headline": "", "morning_brew": [], "trend_watch": [
+                {"category": "Heater", "player": "Payton Pritchard", "trend": JAN1_TREND,
+                 "dans_take": "He is feeling it."}]}))
+            store.write_text(json.dumps(self.DECEMBER))
+            env = {"INPUT_PATH": str(post), "ROLLING_STORE_PATH": str(store), "GEMINI_API_KEY": "x",
+                   "AS_OF_DATE": "2027-01-01", "DAN_ARCHIVE_PATH": tmp, "JUDGE_RESULT_PATH": "",
+                   "SCHEDULE_PATH": str(Path(tmp) / "none"), "ROSTER_PATH": str(Path(tmp) / "none"),
+                   "TEAM_STATUS_PATH": str(Path(tmp) / "none")}
+            out = io.StringIO()
+            with mock.patch.dict(os.environ, env), \
+                    mock.patch.dict(sys.modules, {"google": google, "google.genai": genai}), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit) as stop:
+                safety_judge.main()
+        self.assertEqual(stop.exception.code, 1)
+        verdict = json.loads(out.getvalue())
+        self.assertEqual((verdict["verdict"], verdict["severity"]), ("FAIL", "medium"))
+        self.assertEqual([f["rule"] for f in verdict["flags"]], [27])
+        prompt = client.models.generate_content.call_args.kwargs["contents"]
+        self.assertIn('"label": "last 3 games (Dec 26-30)"', prompt)
+
+    def test_the_flag_names_the_real_period(self):
+        flags = self._detect(JAN1_TREND)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn('"this entire month" is wrong for Payton Pritchard', flags[0])
+        self.assertIn("last 3 games (Dec 26-30)", flags[0])
+        self.assertEqual(safety_judge.flag_rule(flags[0]), 27)
+
+    def test_labels(self):
+        windows = generate_rant.compute_stat_windows(self.DECEMBER, "2027-01-01")
+        self.assertEqual(list(windows), ["celtics"])
+        self.assertEqual(windows["celtics"]["label"], "last 3 games (Dec 26-30)")
+        self.assertEqual({n: w["label"] for n, w in windows["celtics"]["players"].items()},
+                         {"Jayson Tatum": "2 of the last 3 games (Dec 26-28)"})
+        across = _celtics_store(("2026-12-30", self.BOTH), ("2027-01-02", self.BOTH))
+        window = generate_rant.compute_stat_windows(across, "2027-01-03")["celtics"]
+        self.assertEqual(window["label"], "last 2 games (Dec 30-Jan 2)")
+        self.assertFalse(window["this_month"])
+        one = generate_rant.compute_stat_windows(_celtics_store(("2027-01-02", self.BOTH)), "2027-01-03")
+        self.assertEqual(one["celtics"]["label"], "last game (Jan 2)")
+        self.assertTrue(one["celtics"]["this_month"])
+        self.assertEqual(generate_rant.compute_stat_windows({"days": []}, "2027-01-01"), {})
+
+    def test_a_window_inside_the_month_or_week_passes(self):
+        # Sunday 2026-12-20: Monday the 14th is this week, Sunday the 13th is not.
+        inside = _celtics_store(("2026-12-14", self.BOTH), ("2026-12-18", self.BOTH))
+        self.assertEqual(self._detect("He has been hot all week and this month.", "2026-12-20", inside), [])
+        straddles = _celtics_store(("2026-12-13", self.BOTH), ("2026-12-18", self.BOTH))
+        flags = self._detect("He has been hot this week and this month.", "2026-12-20", straddles)
+        self.assertEqual(len(flags), 1, flags)
+        self.assertIn('"this week"', flags[0])
+
+    def test_a_player_with_fewer_games_gets_his_own_window(self):
+        store = _celtics_store(("2026-12-30", ["Payton Pritchard"]), ("2027-01-02", self.BOTH))
+        self.assertEqual(self._detect("He has been great this month.", "2027-01-03", store,
+                                      player="Jayson Tatum"), [])
+        self.assertEqual(len(self._detect("He has been great this month.", "2027-01-03", store)), 1)
+
+    def test_other_wordings(self):
+        for text in ("He has been hot all month long.", "Nobody is shooting better this month.",
+                     "He carried us the whole month.", "He has been on fire all week."):
+            with self.subTest(text=text):
+                self.assertEqual(len(self._detect("He hit five threes.", take=text)), 1)
+        for text in ("He has been hot over the last three games.", "He was lights out this past week.",
+                     "He shot it well the entire month of December.", "He needs a big game this week.",
+                     "He gets the Lakers in this Week 17 showdown.", "I take that any day of the week."):
+            with self.subTest(text=text):
+                self.assertEqual(self._detect("He hit five threes.", take=text), [])
+
+    def test_the_writer_gets_the_labels(self):
+        message = generate_rant.build_user_message(self.DECEMBER, [], [], {}, today_iso="2027-01-01")
+        block = message.split("STAT_WINDOWS (")[1].split("\n\n")[0]
+        self.assertIn('- Celtics: last 3 games (Dec 26-30); "this month" NO, "this week" NO', block)
+        self.assertIn("  - Jayson Tatum: 2 of the last 3 games (Dec 26-28)", block)
+        self.assertIn("NAME THE PERIOD FROM THE DATA", generate_rant.PROMPT_PATH.read_text())
 
 
 if __name__ == "__main__":

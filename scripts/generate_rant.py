@@ -28,7 +28,8 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from game_context import neutral_matchup, special_reason
-from pipeline_dates import as_of_iso, day_word, et_date_iso, is_upcoming_game
+from pipeline_dates import (as_of_iso, date_span, day_word, et_date_iso, in_current_period,
+                            is_upcoming_game)
 from us_holidays import DEFAULT_TRADITIONS, compute_holiday_context, load_traditions
 from pathlib import Path
 
@@ -916,8 +917,8 @@ def _norm_name(name) -> str:
     return " ".join(re.sub(r"[^a-z' ]+", " ", text.lower().replace(".", "")).split())
 
 
-def _boxscore_names(game: dict) -> set:
-    """Normalized names of the BOSTON players a flattened boxscore mentions."""
+def _boxscore_players(game: dict) -> dict:
+    """{normalized name: name as written} for the BOSTON players a flattened boxscore mentions."""
     raw = []
     raw += [p.get("name") for p in game.get("players") or [] if isinstance(p, dict)]  # NBA
     leaders = game.get("leaders") if isinstance(game.get("leaders"), dict) else {}
@@ -930,7 +931,12 @@ def _boxscore_names(game: dict) -> set:
         if isinstance(g, dict) and g.get("team") in ("BOS", "", None):
             raw += [g.get("scorer")] + list(g.get("assists") or [])
     raw += [p.get("name") for p in game.get("goalies") or [] if isinstance(p, dict)]
-    return {_norm_name(n) for n in raw if n}
+    return {_norm_name(n): str(n) for n in raw if n}
+
+
+def _boxscore_names(game: dict) -> set:
+    """Normalized names of the BOSTON players a flattened boxscore mentions."""
+    return set(_boxscore_players(game))
 
 
 def trend_card_team(card, rolling=None, rosters=None) -> str | None:
@@ -1722,6 +1728,79 @@ def compute_game_days(rolling, schedule, today_iso: str) -> list[str]:
     return lines + [line for _, line in sorted(played, key=lambda p: p[0], reverse=True)]
 
 
+def compute_stat_windows(rolling, today_iso: str) -> dict:
+    """
+    The real dates behind each team's stats, in Boston calendar days:
+    {"celtics": {"label": "last 3 games (Dec 26-30)", "start": ..., "end": ...,
+                 "this_month": False, "this_week": False,
+                 "players": {"Jayson Tatum": {"label": "2 of the last 3 games (Dec 26-28)", ...}}}}
+
+    `players` lists only those whose numbers come from fewer games than the team's.
+    `this_month` / `this_week` say whether the whole window is inside the calendar
+    month or week of `today_iso`. A team with no played game has no entry.
+
+    The rolling store holds seven days, so no window is ever a full month. Labels
+    name the games there are and never a month the data does not cover.
+    """
+    try:
+        today = date.fromisoformat(today_iso)
+    except (TypeError, ValueError):
+        return {}
+
+    def window(days: list, label: str) -> dict:
+        first, last = min(days), max(days)
+        return {"label": f"{label} ({date_span(first, last)})",
+                "start": first.isoformat(), "end": last.isoformat(),
+                "this_month": in_current_period(first, last, today, "month"),
+                "this_week": in_current_period(first, last, today, "week")}
+
+    windows = {}
+    for team_key in TEAM_KEYS:
+        team_days, player_days, names = [], {}, {}
+        for game in _extract_team_games(rolling, team_key):
+            try:
+                day = date.fromisoformat(str(game.get("game_date", ""))[:10])
+            except ValueError:
+                continue
+            if not game.get("played") or day >= today:
+                continue
+            team_days.append(day)
+            for key, name in _boxscore_players(game).items():
+                names[key] = name
+                player_days.setdefault(key, []).append(day)
+        if not team_days:
+            continue
+        total = len(team_days)
+        last_n = "last game" if total == 1 else f"last {total} games"
+        entry = window(team_days, last_n)
+        entry["players"] = {
+            names[key]: window(days, f"{len(days)} of the {last_n}")
+            for key, days in sorted(player_days.items()) if len(days) < total}
+        windows[team_key] = entry
+    return windows
+
+
+def stat_window_for(windows: dict, team_key: str | None, player) -> dict | None:
+    """The window behind a trend card: the player's own if he has one, else his team's."""
+    entry = (windows or {}).get(team_key)
+    if not entry:
+        return None
+    wanted = _norm_name(player)
+    return next((w for name, w in entry["players"].items() if _norm_name(name) == wanted), entry)
+
+
+def stat_window_lines(windows: dict) -> list[str]:
+    """compute_stat_windows() as prompt lines, with a yes or no for each period word."""
+    def line(name, w):
+        month, week = ("yes" if w[k] else "NO" for k in ("this_month", "this_week"))
+        return f"{name}: {w['label']}; \"this month\" {month}, \"this week\" {week}"
+    lines = []
+    for team_key, entry in windows.items():
+        lines.append("- " + line(BOSTON_TEAM_DISPLAY_NAMES.get(team_key, team_key), entry))
+        lines += ["  - " + line(name, w) for name, w in entry["players"].items()]
+    return lines
+
+
 def compute_decisive_plays(rolling, today_iso: str | None = None) -> list[str]:
     """
     The scores that may be called game-winning, go-ahead, late or final-drive, in
@@ -2088,6 +2167,17 @@ def build_user_message(rolling, schedule, news, season_memory, draft_picks=None,
         "ROLLING_7DAY:\n"
         f"{json.dumps(rolling, indent=2)}\n\n"
     )
+    stat_windows = compute_stat_windows(rolling, today_iso)
+    if stat_windows:
+        message += (
+            "STAT_WINDOWS (the real dates behind every stat in ROLLING_7DAY. In trend_watch, "
+            "name the period a trend covers with its label here, in words: 'over the last "
+            "three games', 'in the last three games of December'. A player listed under his "
+            "team has numbers from fewer games: use his own line. Write 'this month', 'all "
+            "month', 'this week' or 'all week' about a trend ONLY where the line says yes. "
+            "You have no stats older than these dates, so never claim a longer stretch):\n"
+            + "\n".join(stat_window_lines(stat_windows)) + "\n\n"
+        )
     game_flows = compute_game_flows(rolling, today_iso)
     if game_flows:
         message += (
@@ -2468,6 +2558,7 @@ HARD CONSTRAINTS:
 - Keep every day word (tonight, tomorrow, last night, a weekday) exactly as the draft has it.
 - Do not call a play or player game-winning, go-ahead, late, last-second, final-drive or clutch
   unless the draft already does, about that same player.
+- Do not add "this month", "all month", "this week" or "all week" to a trend card's dans_take.
 - Do not touch box_scores or schedule.
 - All voice rules still apply: PG-13 tier, no em dashes, never start a sentence with a digit.
 
@@ -2716,10 +2807,10 @@ def main():
         print(f"  correction mode: regenerating with judge feedback")
         # Extract any numbers from the flags so Dan can't re-use them
         import re as _re
-        # Rules 25 and 26 quote the correct time and score in the flag itself;
+        # Rules 25-27 quote the correct time, score or dates in the flag itself;
         # listing those as unverifiable would ban the fix.
         checkable = "\n".join(line for line in correction_notes.splitlines()
-                              if not _re.search(r"\brule (?:25|26) \(", line))
+                              if not _re.search(r"\brule (?:25|26|27) \(", line))
         flagged_numbers = sorted(set(_re.findall(r"\b\d+(?:\.\d+)?\b", checkable)))
         numbers_warning = ""
         if flagged_numbers:
