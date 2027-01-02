@@ -1,0 +1,242 @@
+{
+  "date": "2027-01-02",
+  "generated_at": "2027-01-02T14:53:37.194443+00:00",
+  "headline": "Celtics look electric in Salt Lake while Bruins fall flat in Chicago",
+  "morning_brew": [
+    "New Year's Day was one hell of a ride, and I'm still buzzing from watching the C's absolutely dismantle the Jazz in Salt Lake City. It's a fresh year, and seeing Paul George drop thirty-three points like he was playing in his driveway really sets the bar for what this squad can do. We were sharp, we were suffocating on D, and honestly, watching them play with this much swagger is the best cure for a holiday hangover I've ever found. I know we have a long road ahead, but if this is how we're kicking off January, I'm not gonna be the one to bet against this group.",
+    "The Bruins had a much worse time of it against the Blackhawks, dropping a three-to-two heartbreaker that has me staring at the ceiling in total frustration. We just couldn't shake off the rust after falling into that early hole in the second period, and despite a frantic late push with a goal from Frederic Brunet, the mountain was just too damn steep. Jeremy Swayman did his level best to keep us alive with twenty-five saves, but it wasn't enough to end this losing skid. We've got another test tonight in Columbus, and I'm praying for a full sixty minutes that doesn't leave me pulling my hair out by the second intermission.",
+    "As for tonight, the Hub is gonna be jumping with both the Bruins and the C's back at it on the road. The B's are skating in Columbus against the Blue Jackets, and the C's are heading to the Moda Center to face the Trail Blazers. I am hoping my cardiac health can handle another night of scoreboard watching, but given how this season has gone, I will be glued to the screen for both. Let's hope the teams put on a better show for us tonight, because I'm definitely ready for a couple of wins to help me settle into this new year."
+  ],
+  "news_digest": [
+    {
+      "headline": "Paul George scores 33 points as Celtics top Jazz 121-107",
+      "url": "http://www.espn.com/nba/recap?gameId=401910240",
+      "dans_take": "Watching Paul George dominate is becoming my favorite way to spend an evening, especially when the scoreboard looks like that."
+    },
+    {
+      "headline": "NHL Tonight: Keys to all 14 games on Saturday's massive slate",
+      "url": "https://www.espn.com/nhl/story/_/id/50939462/nhl-2026-27-today-games-schedule-matchups-stats-top-players-betting",
+      "dans_take": "I don't need a national writer to tell me that tonight in Columbus is a must-win for the B's."
+    }
+  ],
+  "trend_watch": [
+    {
+      "category": "Heater",
+      "player": "Paul George",
+      "trend": "Paul George scored thirty-three points and grabbed eight rebounds to keep the Celtics surging on Friday night.",
+      "dans_take": "He stepped up when we needed him and carried the offense like he was auditioning for a statue outside the Garden."
+    },
+    {
+      "category": "Heater",
+      "player": "Derrick White",
+      "trend": "Derrick White poured in twenty-eight points and dished out seven assists during the win against Utah.",
+      "dans_take": "He is the heartbeat of this team and is playing some of the cleanest basketball I've ever seen from a guard."
+    },
+    {
+      "category": "Depth Watch",
+      "player": "Frederic Brunet",
+      "trend": "Frederic Brunet scored his goal in the third period against the Blackhawks to give us a fighting chance.",
+      "dans_take": "Nice to see a depth guy find the net, but my neighbor Rick's conspiracy theory is that we're allergic to multi-goal leads."
+    }
+  ],
+  "box_scores": {
+    "celtics": {
+      "sport": "NBA",
+      "home_team": "Utah Jazz",
+      "away_team": "Boston Celtics",
+      "home_score": 107,
+      "away_score": 121,
+      "game_date": "2027-01-01",
+      "played": true,
+      "season_type": "regular"
+    },
+    "bruins": {
+      "sport": "NHL",
+      "home_team": "Blackhawks",
+      "away_team": "Boston Bruins",
+      "home_score": 3,
+      "away_score": 2,
+      "game_date": "2027-01-01",
+      "played": true,
+      "season_type": "regular"
+    },
+    "redsox": {
+      "sport": "MLB",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2027-01-01",
+      "played": false,
+      "season_type": "offseason"
+    },
+    "patriots": {
+      "sport": "NFL",
+      "home_team": null,
+      "away_team": null,
+      "home_score": null,
+      "away_score": null,
+      "game_date": "2027-01-01",
+      "played": false,
+      "season_type": "regular"
+    }
+  },
+  "schedule": [
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Bruins at Columbus Blue Jackets",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2027-01-02",
+      "matchup": "Boston Celtics at Portland Trail Blazers",
+      "day_of_week": "Saturday",
+      "time_et": "10:00 PM ET"
+    },
+    {
+      "date": "2027-01-03",
+      "matchup": "Denver Broncos at New England Patriots",
+      "day_of_week": "Sunday",
+      "time_et": "8:20 PM ET"
+    },
+    {
+      "date": "2027-01-04",
+      "matchup": "Boston Celtics at Phoenix Suns",
+      "day_of_week": "Monday",
+      "time_et": "9:00 PM ET"
+    },
+    {
+      "date": "2027-01-05",
+      "matchup": "Buffalo Sabres at Boston Bruins",
+      "day_of_week": "Tuesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2027-01-06",
+      "matchup": "Boston Bruins at Montr\u00e9al Canadiens",
+      "day_of_week": "Wednesday",
+      "time_et": "7:30 PM ET"
+    },
+    {
+      "date": "2027-01-07",
+      "matchup": "Boston Celtics at Los Angeles Lakers",
+      "day_of_week": "Thursday",
+      "time_et": "10:00 PM ET"
+    },
+    {
+      "date": "2027-01-09",
+      "matchup": "Boston Bruins at Detroit Red Wings",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2027-01-09",
+      "matchup": "Boston Celtics at LA Clippers",
+      "day_of_week": "Saturday",
+      "time_et": "10:30 PM ET"
+    }
+  ],
+  "playoff_race": null,
+  "team_pulse": {
+    "as_of": "2027-01-02",
+    "teams": [
+      {
+        "team": "celtics",
+        "label": "Celtics",
+        "sport": "NBA",
+        "phase": "regular",
+        "opener": false,
+        "record": "26-8",
+        "last": {
+          "date": "2027-01-01",
+          "day_of_week": "Friday",
+          "opponent": "Utah Jazz",
+          "home": false,
+          "boston_score": 121,
+          "opponent_score": 107,
+          "result": "W",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2027-01-02",
+          "day_of_week": "Saturday",
+          "time_et": "10:00 PM ET",
+          "opponent": "Portland Trail Blazers",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2027-01-03T03:00:00Z"
+        }
+      },
+      {
+        "team": "bruins",
+        "label": "Bruins",
+        "sport": "NHL",
+        "phase": "regular",
+        "opener": false,
+        "record": "21-19-1",
+        "last": {
+          "date": "2027-01-01",
+          "day_of_week": "Friday",
+          "opponent": "Blackhawks",
+          "home": false,
+          "boston_score": 2,
+          "opponent_score": 3,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2027-01-02",
+          "day_of_week": "Saturday",
+          "time_et": "7:00 PM ET",
+          "opponent": "Columbus Blue Jackets",
+          "home": false,
+          "season_type": "regular",
+          "is_today": true,
+          "datetime_utc": "2027-01-03T00:00:00Z"
+        }
+      },
+      {
+        "team": "patriots",
+        "label": "Patriots",
+        "sport": "NFL",
+        "phase": "regular",
+        "opener": false,
+        "record": "8-7",
+        "last": {
+          "date": "2026-12-27",
+          "day_of_week": "Sunday",
+          "opponent": "New York Jets",
+          "home": false,
+          "boston_score": 0,
+          "opponent_score": 34,
+          "result": "L",
+          "season_type": "regular"
+        },
+        "next": {
+          "date": "2027-01-03",
+          "day_of_week": "Sunday",
+          "time_et": "8:20 PM ET",
+          "opponent": "Denver Broncos",
+          "home": true,
+          "season_type": "regular",
+          "is_today": false,
+          "datetime_utc": "2027-01-04T01:20:00Z"
+        }
+      },
+      {
+        "team": "redsox",
+        "label": "Red Sox",
+        "sport": "MLB",
+        "phase": "offseason",
+        "opener": false,
+        "record": null,
+        "last": null,
+        "next": null
+      }
+    ]
+  },
+  "_stale": null,
+  "_fallback": null
+}

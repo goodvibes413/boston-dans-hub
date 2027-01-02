@@ -1,67 +1,62 @@
 {
-  "headline": "New Year dawns with Bruins and Celtics looking for fresh starts",
+  "headline": "Celtics look electric in Salt Lake while Bruins fall flat in Chicago",
   "morning_brew": [
-    "Happy New Year to all the loyal readers out there. I am currently nursing a massive Dunkin' and trying to shake off the remnants of a festive night, while my cousin Jimmy is busy regretting his decision to do the L Street plunge in Southie on a dare. It is a new year and a clean slate for everyone, but my resolutions are simple: let's hope for fewer games where I have to watch through my fingers and maybe a little less drama at the trade deadline. We have a busy Friday ahead to kick off 2027, with both the B's and the C's back in action to see if they can start the year on the right foot.",
-    "The Bruins are out in Chicago this afternoon to take on the Blackhawks, and they have got some serious work to do after that rough showing at the Garden last time out. We are currently staring down a tough stretch and need to find our rhythm before heading to Columbus for another one tomorrow. I am hoping to see a complete sixty minutes from this group today, especially with the defense needing to tighten up. It is time to put the recent losses in the rearview mirror and start playing the kind of hockey that actually keeps us in the playoff mix.",
-    "Later on tonight, the C's take their show to the Delta Center to face off against the Jazz. We are riding a massive wave of momentum right now, and watching this team has been a complete joy compared to the usual anxiety I am accustomed to in the Hub. I will not tempt fate by talking about how far this run could go, but it is clear these guys are playing with a level of confidence that is wicked fun to witness. I will be glued to the tube tonight to see if we can keep this heater rolling against Utah."
+    "New Year's Day was one hell of a ride, and I'm still buzzing from watching the C's absolutely dismantle the Jazz in Salt Lake City. It's a fresh year, and seeing Paul George drop thirty-three points like he was playing in his driveway really sets the bar for what this squad can do. We were sharp, we were suffocating on D, and honestly, watching them play with this much swagger is the best cure for a holiday hangover I've ever found. I know we have a long road ahead, but if this is how we're kicking off January, I'm not gonna be the one to bet against this group.",
+    "The Bruins had a much worse time of it against the Blackhawks, dropping a three-to-two heartbreaker that has me staring at the ceiling in total frustration. We just couldn't shake off the rust after falling into that early hole in the second period, and despite a frantic late push with a goal from Frederic Brunet, the mountain was just too damn steep. Jeremy Swayman did his level best to keep us alive with twenty-five saves, but it wasn't enough to end this losing skid. We've got another test tonight in Columbus, and I'm praying for a full sixty minutes that doesn't leave me pulling my hair out by the second intermission.",
+    "As for tonight, the Hub is gonna be jumping with both the Bruins and the C's back at it on the road. The B's are skating in Columbus against the Blue Jackets, and the C's are heading to the Moda Center to face the Trail Blazers. I am hoping my cardiac health can handle another night of scoreboard watching, but given how this season has gone, I will be glued to the screen for both. Let's hope the teams put on a better show for us tonight, because I'm definitely ready for a couple of wins to help me settle into this new year."
   ],
   "trend_watch": [
     {
       "category": "Heater",
-      "player": "Jayson Tatum",
-      "trend": "Tatum has been playing at an elite level throughout this recent winning stretch for the team.",
-      "dans_take": "He is the engine driving this entire bus, and I am just hanging on for the ride of a lifetime."
-    },
-    {
-      "category": "Depth Watch",
-      "player": "Michael DiPietro",
-      "trend": "DiPietro has been forced into heavy action lately as the team deals with multiple injuries on the back end.",
-      "dans_take": "The poor kid is facing a shooting gallery out there and deserves a lot more help from the guys in front of him."
+      "player": "Paul George",
+      "trend": "Paul George scored thirty-three points and grabbed eight rebounds to keep the Celtics surging on Friday night.",
+      "dans_take": "He stepped up when we needed him and carried the offense like he was auditioning for a statue outside the Garden."
     },
     {
       "category": "Heater",
-      "player": "Payton Pritchard",
-      "trend": "Pritchard has been lights out from beyond the arc during this entire month of play.",
-      "dans_take": "When he is feeling it, the floor opens up like the Pike on a holiday and the rest of the rotation looks like geniuses."
+      "player": "Derrick White",
+      "trend": "Derrick White poured in twenty-eight points and dished out seven assists during the win against Utah.",
+      "dans_take": "He is the heartbeat of this team and is playing some of the cleanest basketball I've ever seen from a guard."
+    },
+    {
+      "category": "Depth Watch",
+      "player": "Frederic Brunet",
+      "trend": "Frederic Brunet scored his goal in the third period against the Blackhawks to give us a fighting chance.",
+      "dans_take": "Nice to see a depth guy find the net, but my neighbor Rick's conspiracy theory is that we're allergic to multi-goal leads."
     }
   ],
   "news_digest": [
     {
-      "headline": "Seven big questions that will shape the NBA season in 2027",
-      "url": "https://www.espn.com/nba/story/_/id/50920566/questions-wemby-flagg-76ers-celtics",
-      "dans_take": "The league is full of young talent, but I only care about whether our guys stay locked in."
+      "headline": "Paul George scores 33 points as Celtics top Jazz 121-107",
+      "url": "http://www.espn.com/nba/recap?gameId=401910240",
+      "dans_take": "Watching Paul George dominate is becoming my favorite way to spend an evening, especially when the scoreboard looks like that."
     },
     {
-      "headline": "NHL Power Rankings: The top January game for all 32 teams",
-      "url": "https://www.espn.com/nhl/story/_/id/50931920/nhl-2026-27-power-rankings-top-teams-players-statistics-trends-projections",
-      "dans_take": "Writing lists is easy work, but I would rather see the Bruins actually climb the standings for once."
-    },
-    {
-      "headline": "Week 17 betting preview: Analysis, best bets and touchdown predictions",
-      "url": "https://www.espn.com/espn/betting/story/_/id/50931366/week-17-nfl-odds-best-bets-touchdown-predictions",
-      "dans_take": "I do not care what the spread says, I am just praying for a boring, clean win on Sunday at Gillette."
+      "headline": "NHL Tonight: Keys to all 14 games on Saturday's massive slate",
+      "url": "https://www.espn.com/nhl/story/_/id/50939462/nhl-2026-27-today-games-schedule-matchups-stats-top-players-betting",
+      "dans_take": "I don't need a national writer to tell me that tonight in Columbus is a must-win for the B's."
     }
   ],
   "box_scores": {
     "celtics": {
       "sport": "NBA",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-31",
-      "played": false,
+      "home_team": "Utah Jazz",
+      "away_team": "Boston Celtics",
+      "home_score": 107,
+      "away_score": 121,
+      "game_date": "2027-01-01",
+      "played": true,
       "season_type": "regular"
     },
     "bruins": {
       "sport": "NHL",
-      "home_team": null,
-      "away_team": null,
-      "home_score": null,
-      "away_score": null,
-      "game_date": "2026-12-31",
-      "played": false,
-      "season_type": "unknown"
+      "home_team": "Blackhawks",
+      "away_team": "Boston Bruins",
+      "home_score": 3,
+      "away_score": 2,
+      "game_date": "2027-01-01",
+      "played": true,
+      "season_type": "regular"
     },
     "redsox": {
       "sport": "MLB",
@@ -69,7 +64,7 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-31",
+      "game_date": "2027-01-01",
       "played": false,
       "season_type": "offseason"
     },
@@ -79,24 +74,12 @@
       "away_team": null,
       "home_score": null,
       "away_score": null,
-      "game_date": "2026-12-31",
+      "game_date": "2027-01-01",
       "played": false,
       "season_type": "regular"
     }
   },
   "schedule": [
-    {
-      "date": "2027-01-01",
-      "matchup": "Boston Bruins at Chicago Blackhawks",
-      "day_of_week": "Friday",
-      "time_et": "3:00 PM ET"
-    },
-    {
-      "date": "2027-01-01",
-      "matchup": "Boston Celtics at Utah Jazz",
-      "day_of_week": "Friday",
-      "time_et": "9:30 PM ET"
-    },
     {
       "date": "2027-01-02",
       "matchup": "Boston Bruins at Columbus Blue Jackets",
@@ -138,6 +121,18 @@
       "matchup": "Boston Celtics at Los Angeles Lakers",
       "day_of_week": "Thursday",
       "time_et": "10:00 PM ET"
+    },
+    {
+      "date": "2027-01-09",
+      "matchup": "Boston Bruins at Detroit Red Wings",
+      "day_of_week": "Saturday",
+      "time_et": "7:00 PM ET"
+    },
+    {
+      "date": "2027-01-09",
+      "matchup": "Boston Celtics at LA Clippers",
+      "day_of_week": "Saturday",
+      "time_et": "10:30 PM ET"
     }
   ],
   "_timings": [
@@ -145,32 +140,32 @@
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 4.2,
-      "prompt_tokens": 46802,
-      "output_tokens": 1546,
+      "seconds": 4.14,
+      "prompt_tokens": 53386,
+      "output_tokens": 1489,
       "thinking_tokens": null
     },
     {
       "label": "generate[nogrounding]",
       "model": "gemini-3.1-flash-lite",
       "thinking_level": "minimal",
-      "seconds": 3.23,
-      "prompt_tokens": 21363,
-      "output_tokens": 1541,
+      "seconds": 3.18,
+      "prompt_tokens": 21316,
+      "output_tokens": 1499,
       "thinking_tokens": null
     }
   ],
   "_grounding": "off",
-  "generated_at": "2027-01-01T17:38:27.933284+00:00",
-  "_regenerated": true,
-  "_regeneration_reason": [
+  "generated_at": "2027-01-02T14:53:37.194443+00:00",
+  "_quality_warning": true,
+  "_quality_flags": [
     {
       "rule": 10,
-      "detail": "repetition: formulaic paragraph opener \"as for the ...\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
+      "detail": "repetition: number-masked sentence skeleton \"i will be glued to the\" recurs in today's output and 1 of the last 3 day(s) (threshold: 2 consecutive days)"
     }
   ],
   "team_pulse": {
-    "as_of": "2027-01-01",
+    "as_of": "2027-01-02",
     "teams": [
       {
         "team": "celtics",
@@ -178,26 +173,26 @@
         "sport": "NBA",
         "phase": "regular",
         "opener": false,
-        "record": "25-8",
+        "record": "26-8",
         "last": {
-          "date": "2026-12-30",
-          "day_of_week": "Wednesday",
-          "opponent": "Chicago Bulls",
+          "date": "2027-01-01",
+          "day_of_week": "Friday",
+          "opponent": "Utah Jazz",
           "home": false,
-          "boston_score": 115,
-          "opponent_score": 100,
+          "boston_score": 121,
+          "opponent_score": 107,
           "result": "W",
           "season_type": "regular"
         },
         "next": {
-          "date": "2027-01-01",
-          "day_of_week": "Friday",
-          "time_et": "9:30 PM ET",
-          "opponent": "Utah Jazz",
+          "date": "2027-01-02",
+          "day_of_week": "Saturday",
+          "time_et": "10:00 PM ET",
+          "opponent": "Portland Trail Blazers",
           "home": false,
           "season_type": "regular",
           "is_today": true,
-          "datetime_utc": "2027-01-02T02:30:00Z"
+          "datetime_utc": "2027-01-03T03:00:00Z"
         }
       },
       {
@@ -206,26 +201,26 @@
         "sport": "NHL",
         "phase": "regular",
         "opener": false,
-        "record": "21-18-1",
+        "record": "21-19-1",
         "last": {
-          "date": "2026-12-30",
-          "day_of_week": "Wednesday",
-          "opponent": "Oilers",
-          "home": true,
-          "boston_score": 1,
-          "opponent_score": 4,
+          "date": "2027-01-01",
+          "day_of_week": "Friday",
+          "opponent": "Blackhawks",
+          "home": false,
+          "boston_score": 2,
+          "opponent_score": 3,
           "result": "L",
           "season_type": "regular"
         },
         "next": {
-          "date": "2027-01-01",
-          "day_of_week": "Friday",
-          "time_et": "3:00 PM ET",
-          "opponent": "Chicago Blackhawks",
+          "date": "2027-01-02",
+          "day_of_week": "Saturday",
+          "time_et": "7:00 PM ET",
+          "opponent": "Columbus Blue Jackets",
           "home": false,
           "season_type": "regular",
           "is_today": true,
-          "datetime_utc": "2027-01-01T20:00:00Z"
+          "datetime_utc": "2027-01-03T00:00:00Z"
         }
       },
       {
@@ -268,5 +263,5 @@
       }
     ]
   },
-  "date": "2027-01-01"
+  "date": "2027-01-02"
 }
